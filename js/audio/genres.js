@@ -678,112 +678,84 @@ const GENRES = {
     },
   },
 
-  // B0809+74 (od 8.12.2026, pod ?dev): „pustka”, wzór z nagrania autora (Ambient, 8.12.2026; pomiar: prawie cała energia
-  // poniżej 500 Hz, najmocniej sub 20–60 Hz, jeden ton z oktawą i kwintą przez cały czas, f-moll, fala co ok. 10 s, cicha
-  // melodia wysoko nad dronem, bez perkusji). Autor: „bit możemy dodać normalnie, tak jak mamy teraz”, więc każdy błysk
-  // (46 na minutę) to miękkie, stłumione uderzenie. Taśmowy Ambient (wcześniej na B0809) w GENRES.tape.
-  // Kosmiczny ambient z nagrania autora (11.12.2026, ScreenRecording 18-57-52: „tło, pady i bit, bo czuć przestrzeń kosmosu”;
-  // melodię z nagrania pomijamy, gra nasza z wiatru). Pomiar nagrania: 83,5–84 uderzeń na minutę, równo; po każdym uderzeniu
-  // całość przysiada o 9–12 dB (pompowanie); 79% energii poniżej 250 Hz, 98% poniżej 500 Hz, nad 1 kHz prawie nic;
-  // b-moll / Des-dur, bas B♭1 i C#2, akordy zmieniają się co kilka sekund. Najpierw pod ?dev (B1946+35, 83,6 błysku/min).
+  // Kosmiczny ambient na B1946+35, od nowa 12.12.2026 (autor: poprzednie poprawki „zepsuły tę kompozycję”, zacząć od
+  // pierwszej wersji z 11.12, ale bez syntezy, na samych próbkach). Szkielet pierwszej wersji: stopa na każdym błysku,
+  // po niej wszystko przysiada; pady co 2 takty z wiatru; szum przestrzeni; bas trzyma podstawę akordu; melodia z wiatru.
+  // Próbki z VCSL (CC0, opis w audio/README.md): bęben ramowy, psałterium smyczkowe (wybór autora), ocean drum,
+  // didgeridoo, dzwonki ręczne. Pierwsza wersja z syntezy i późniejsze (bas z melodią, smyczki, śpiewający szum) w historii gita.
   deepspace: {
-    label: "Ambient", level: -4, /* 12.12.2026 ze śpiewającym szumem: przy −3,5 +0,7 od mediany; wcześniej przy −2 ze smyczkami +2,3 od mediany (przed smyczkami −6 dB); wcześniej: z pomiaru 11.12.2026: przy 0 +0,9 od mediany, przy −1 −0,2 (przed głośniejszym basem, +7 dB) */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
-    how: (psr) => `Deep space ambient. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, deep beat, and everything breathes in after it. Dark pads drift slowly through a wide reverb, a low wash of noise fills the space, and a low, humming bass glides through the melody written by the solar wind, which a soft, dark voice repeats in the middle. Far behind, the solar wind itself sings the chords: a soft noise tuned to the notes, purer when the wind is slow and breathier when it is fast.`,
+    label: "Ambient", level: -1, /* do pomiaru */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muted frame drum, and everything breathes in after it. A bowed psaltery holds slow, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
-      // Stopa: głęboka i okrągła, stłumiona; decay + release krótsze niż odstęp błysków (0,717 s).
-      const kF = new Tone.Filter({ type: "lowpass", frequency: 260 }).connect(B.lim);
-      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 2.5, envelope: { attack: 0.004, decay: 0.55, sustain: 0, release: 0.08 } }), -4).connect(kF);
-      // Bas: ciągłe mruczenie zamiast uderzeń (autor, 11.12.2026: „basu nie słychać, mógłby to być mruczenie, a nie uderzenia
-      // w tle”; wcześniej czysty sinus mocno przysiadał pod stopą). Dwa lekko rozstrojone głosy z alikwotami (wolne dudnienie)
-      // przez ciemny filtr, który wolno pływa, nasycone; pod stopą prawie nie przysiada.
-      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.45 }).connect(pumped(B.lim, 0.85));
-      const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24, Q: 1.2 }).connect(bSat);
-      const bLfo = new Tone.LFO({ frequency: 0.08, min: 150, max: 320 }).connect(bF.frequency).start();
-      // Bas gra melodię z wiatru (autor, 11.12.2026: „co jakbyśmy basem grali też melodię”, jak w Dubie): jeden głos,
-      // nuta do nuty z poślizgiem (legato), trzyma ostatnią nutę w pauzach; dwie oktawy pod środkową melodią.
-      // Głos włączony raz i już nie zwalniany (po Stop i szybkim Play Tone 14 rzucał „Start time must be strictly greater…”,
-      // bo oscylator jeszcze wybrzmiewał): ciszę po Stop robi bramka.
-      const bGate = new Tone.Gain(0).connect(bF);
-      const bass = vol(new Tone.Synth({ portamento: 0.12, oscillator: { type: "fatcustom", partials: [1, 0.55, 0.3, 0.2, 0.12], count: 2, spread: 9 }, envelope: { attack: 0.25, decay: 0.5, sustain: 1, release: 2 } }), -12).connect(bGate); // z pomiaru: przy −12 −0,6 względem stopy, przy −15 −3,6; +3 dB (autor, 12.12.2026: „bas głośniej”)
-      let bassOn = false, gateOpen = false; /* +3 dB (autor, 11.12.2026: „głośniej bas”; przy −15 −5,6 względem stopy) */ // z pomiaru: przy −22 −10,4 względem stopy, cel ok. −3 (autor: „basu nie słychać”)
-      // Pady: ciemne piły nisko (z septymą i noną) przez ciemny filtr i wolny chorus, głównie w pogłosie, bez błota pod 120 Hz;
-      // przysiadają pod stopą mocno, jak w nagraniu (9–12 dB).
-      const padHp = new Tone.Filter({ type: "highpass", frequency: 70 }); // 70 zamiast 120: wiolonczele oktawę niżej (autor, 11.12.2026: „akordy niżej, wyłącz wysokie”, skrzypce usunięte)
-      // Akordy jako ciche pomruki daleko z tyłu (autor, 11.12.2026: „akordy mnie tu męczą… lekkie pomruki w tle, z tyłu
-      // bardzo”): głównie w pogłosie, wprost tylko odrobina.
-      const padDry = new Tone.Gain(0.35).connect(pumped(B.lim, 0.3));
-      padHp.connect(pumped(B.rev, 0.3)); padHp.connect(padDry);
-      const padCh = new Tone.Chorus(0.4, 4, 0.6).start().connect(padHp);
-      const padF = new Tone.Filter({ type: "lowpass", frequency: 600, rolloff: -24, Q: 0.7 }).connect(padCh);
-      const padLfo = new Tone.LFO({ frequency: 0.06, min: 700, max: 1300 }).connect(padF.frequency).start();
-      // Pady ze smyczków z próbek (autor, 11.12.2026: synteza „brzmi sztuczniej”, tło za podobne do B1541+09, który dostał
-      // organy): wiolonczele grają tercję, kwintę i septymę, oktawę niżej (skrzypce z noną usunięte 11.12.2026); próbki 6 s, akord 2 takty (5,7 s). Wcześniej
-      // piła z syntezy (przy −24,5 −5,0 względem stopy).
-      // Akordy: śpiewający szum (autor, 12.12.2026, z trzech pomysłów na „bardziej oryginalny dźwięk” wybrał ten; wcześniej
-      // wiolonczele z próbek): różowy szum przez cztery wąskie filtry nastrojone na nuty akordu, jak wiatr świszczący w rurach,
-      // ale w tonacji. Wiatr słoneczny gra akord dosłownie: wolny wiatr śpiewa czysto (wąskie filtry), szybki szumi (szersze),
-      // gęstość wyznacza, ile go jest. Przy zmianie akordu filtry płyną do nowych nut przez 2 s.
-      const pad = vol(new Tone.Noise("pink"), -35).start(); // z pomiaru (dwie rundy), akordy ok. −18 względem stopy (pomruki z tyłu, autor)
-      const padSum = new Tone.Gain(14).connect(padF), padDens = new Tone.Volume(0).connect(padSum);
-      const bands = [0, 1, 2, 3].map(() => new Tone.Filter({ type: "bandpass", frequency: 200, Q: 40 }).connect(padDens));
-      bands.forEach((b) => pad.connect(b));
-      // Tło: niski szum jak przestrzeń, wolno pływający filtr, cały w pogłosie i trochę wprost; też przysiada. Gęstość wiatru
-      // wyznacza, ile go jest (autor, 11.12.2026: tło z danych, ale „nie zupełnie wyciąć”): od −5 do +3 dB wokół poziomu
-      // z pomiaru, w skali logarytmicznej (0,5 → 15 p/cm³), zmiana przez 8 s.
-      const nF = new Tone.Filter({ type: "lowpass", frequency: 380, rolloff: -24 });
+      // Stopa: bęben ramowy, uderzenie wytłumione ręką, trochę niżej (0,8 = ok. 73 Hz) i bez góry; trzy próbki na zmianę.
+      const kF = new Tone.Filter({ type: "lowpass", frequency: 900 }).connect(B.lim);
+      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -2).connect(kF);
+      // Pady: psałterium smyczkowe (metalowe struny grane smyczkiem), akord z septymą i noną, w wolnym chorusie i dużym
+      // pogłosie, bez błota pod 150 Hz; przysiadają pod stopą.
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 150 });
+      padHp.connect(pumped(B.rev, 0.3)); padHp.connect(pumped(new Tone.Gain(0.6).connect(B.lim), 0.3));
+      const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 2600, rolloff: -12 }).connect(padCh);
+      const padLfo = new Tone.LFO({ frequency: 0.05, min: 1800, max: 3200 }).connect(padF.frequency).start();
+      const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -14).connect(padF);
+      pad.attack = 0.6;
+      // Tło: ocean drum w pętli jak szum przestrzeni, przez wolno pływający filtr, głównie w pogłosie; ile go jest, wyznacza
+      // gęstość wiatru (od −5 do +3 dB, nigdy nie znika; autor, 11.12.2026). Przysiada pod stopą.
+      const nF = new Tone.Filter({ type: "lowpass", frequency: 1400, rolloff: -24 });
       nF.connect(pumped(B.rev, 0.45)); nF.connect(pumped(B.lim, 0.45));
-      const nHp = new Tone.Filter({ type: "highpass", frequency: 90 }).connect(nF);
-      const nLfo = new Tone.LFO({ frequency: 0.035, min: 220, max: 520 }).connect(nF.frequency).start();
-      const nDens = new Tone.Volume(0).connect(nHp); // gęstość na osobnym węźle: głośność warstwy zostaje dla wyciszania i pomiaru
-      const noise = vol(new Tone.Noise("brown"), -27).connect(nDens).start(); // z pomiaru −7,8 względem stopy przy −24; −3 dB (autor, 11.12.2026: tło za podobne do B1541+09)
-      // Melodia: miękki, ciemny dźwięk w środku (poniżej 1 kHz, jak cała barwa nagrania): FM z małym indeksem, wolne
-      // wejście, długie wybrzmienie, w pogłosie i echu, w głosie z By.
-      const mF = new Tone.Filter({ type: "lowpass", frequency: 950, rolloff: -24 });
-      mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.5).connect(B.lim))); mF.connect(new Tone.Gain(0.35).connect(B.delay));
-      const melody = vol(new Tone.PolySynth(Tone.FMSynth, { harmonicity: 2, modulationIndex: 1.4, oscillator: { type: "sine" }, modulation: { type: "triangle" }, envelope: { attack: 0.06, decay: 1.6, sustain: 0.35, release: 2.2 }, modulationEnvelope: { attack: 0.05, decay: 0.8, sustain: 0.3, release: 1.5 } }), -24.5).connect(mF); /* −6 dB (autor, 12.12.2026: „znacznie ciszej”; przy −18,5 −10,6) */ // z pomiaru: przy −16 −4,7, przy −23 −13,6 (autor: „nie słychać melodii”), cel ok. −9
+      const nLfo = new Tone.LFO({ frequency: 0.035, min: 700, max: 2000 }).connect(nF.frequency).start();
+      const nDens = new Tone.Volume(0).connect(nF);
+      const nHp = new Tone.Filter({ type: "highpass", frequency: 90 }).connect(nDens);
+      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -12).connect(nHp);
+      // Bas: didgeridoo w pętli (niskie „mmmm”), trzyma podstawę akordu i płynnie na nią przechodzi (zmiana prędkości
+      // odtwarzania, próbka gra C#2 +6 centów = 69,54 Hz); oktawa tak, żeby nuta była blisko próbki (A#1–A2). Nasycony,
+      // pod stopą przysiada lekko.
+      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(pumped(B.lim, 0.8));
+      const bF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24 }).connect(bSat);
+      bF.connect(new Tone.Gain(0.2).connect(B.rev));
+      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -12).connect(bF);
+      const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() / 69.54; };
+      // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
+      const mF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
+      mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.6).connect(B.lim))); mF.connect(new Tone.Gain(0.3).connect(B.delay));
+      const melody = vol(sampler({ C4: "ds-chime-C4", D4: "ds-chime-D4", E4: "ds-chime-E4", "F#4": "ds-chime-Fs4", "G#4": "ds-chime-Gs4", "A#4": "ds-chime-As4", C5: "ds-chime-C5", D5: "ds-chime-D5", E5: "ds-chime-E5", "F#5": "ds-chime-Fs5", "G#5": "ds-chime-Gs5", A5: "ds-chime-A5", C6: "ds-chime-C6", D6: "ds-chime-D6", E6: "ds-chime-E6", "F#6": "ds-chime-Fs6", "G#6": "ds-chime-Gs6", "A#6": "ds-chime-As6", C7: "ds-chime-C7" }, 2.5), -16).connect(mF);
       const prog = [0, 5, 3, 6];
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [0, 7], 0.35);
       return {
-        mix: { Melodia: melody, Akordy: pad, "Tło": noise, Bas: bass, Stopa: kick },
-        nodes: [kF, kick, bSat, bF, bLfo, bass, bGate, { releaseAll() { const now = Tone.now(); bGate.gain.cancelScheduledValues(now); bGate.gain.setTargetAtTime(0, now, 0.15); gateOpen = false; }, dispose() {} }, padDry, padHp, padCh, padF, padLfo, pad, padSum, padDens, ...bands, nF, nHp, nLfo, nDens, noise, mF, melody, ...pumps.map(([g]) => g)],
-        tun: [kick, bass, melody], // próbki smyczków bez strojenia w centach
+        mix: { Melodia: melody, Akordy: pad, "Tło": ocean, Bas: didge, Stopa: kick },
+        nodes: [kF, kick, padHp, padCh, padF, padLfo, pad, nF, nLfo, nDens, nHp, ocean, bSat, bF, didge, mF, melody, ...pumps.map(([g]) => g)],
+        tun: [],
         step(t, s, bar) {
+          // Pętle (tło i bas) ruszają, gdy próbki są już wczytane, i grają bez przerwy (po Stop wstrzymuje się cały dźwięk).
+          for (const p of [ocean, didge]) if (p.loaded && p.state !== "started") p.start(t);
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
-          if (s === 0) {
-            const k = clamp(Math.log(Math.max(cur.dens, 0.1) / 0.5) / Math.log(30), 0, 1);
-            nDens.volume.rampTo(-5 + k * 8, 8, t); nLfo.min = 180 + k * 120; nLfo.max = 420 + k * 220;
-          }
-          // Akord co 2 takty (ok. 5,7 s, jak w nagraniu): z wiatru, a bez danych z kolejki; pad z septymą i noną, sub na podstawie.
+          // Akord co 2 takty (ok. 5,7 s): z wiatru, a bez danych z kolejki; pad z septymą i noną, bas na podstawie.
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
-            padLfo.min = 650 + E.bright() * 200; padLfo.max = 1150 + E.bright() * 500;
-            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1)), two = Tone.Time("2m").toSeconds();
-            // Podstawa nisko, tercja, kwinta i septyma oktawę wyżej (w wąskim paśmie szum śpiewa wyraźniej trochę wyżej).
-            const sing = [E.n(chordDeg, -2), ...notes.slice(1, 4)], q = 55 - E.bright() * 30;
-            bands.forEach((b, k) => { b.frequency.rampTo(Tone.Frequency(sing[k]).toFrequency(), 2, t); b.Q.rampTo(q, 2, t); });
+            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, 0));
+            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.03, 0.45 + E.busy() * 0.2);
+            didge.playbackRate = bassRate(chordDeg);
             const dk = clamp(Math.log(Math.max(cur.dens, 0.1) / 0.5) / Math.log(30), 0, 1);
-            padDens.volume.rampTo(-5 + dk * 8, 6, t); void two;
+            nDens.volume.rampTo(-5 + dk * 8, 6, t);
             E.chord(notes, t);
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.35);
-          // Melodia: pomiar wiatru na ósemkę, fraza na dwa takty; nuta wybrzmiewa długo.
+          // Melodia: pomiar wiatru na ósemkę, fraza na dwa takty; dzwonek wybrzmiewa długo.
           if (s % 2) return;
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? mel[i] : chance(0.4) ? motif.at(s) : null;
           if (d == null) return;
           const n = E.n(d, 0);
-          melody.triggerAttackRelease(n, Tone.Time("4n").toSeconds() * 1.2, t, mel ? 0.45 + Math.min(windChange(i) / 12, 1) * 0.3 : 0.5);
-          const bn = E.n(d, -2);
-          if (bassOn) bass.setNote(bn, t); else { bass.triggerAttack(bn, t, 0.85); bassOn = true; }
-          if (!gateOpen) { bGate.gain.cancelScheduledValues(t); bGate.gain.setTargetAtTime(1, t, 0.12); gateOpen = true; }
+          melody.triggerAttackRelease(n, 2.5, t, mel ? 0.45 + Math.min(windChange(i) / 12, 1) * 0.3 : 0.5);
           E.note(n, t); if (mel) E.mel(i, t, n);
         },
-        // Każdy błysk to głęboka stopa; pady, tło i bas przysiadają i wracają przed następnym błyskiem.
+        // Każdy błysk to stłumiony bęben ramowy; pady, tło i bas przysiadają i wracają przed następnym błyskiem.
         pulse(t) {
-          kick.triggerAttackRelease(E.n(0, -3), 0.4, t, beat++ % 4 === 0 ? 0.95 : 0.8 + Math.random() * 0.1);
+          const k = kick.player(beat % 4 === 0 ? "a" : beat % 2 ? "c" : "b"); beat++;
+          if (k.loaded) { k.playbackRate = 0.8; k.start(t); }
           for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t + 0.005); g.gain.exponentialRampToValueAtTime(1, t + 0.55); }
         },
       };
