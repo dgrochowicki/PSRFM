@@ -684,7 +684,7 @@ const GENRES = {
   // Próbki z VCSL (CC0, opis w audio/README.md): bęben ramowy, psałterium smyczkowe (wybór autora), ocean drum,
   // didgeridoo, dzwonki ręczne. Pierwsza wersja z syntezy i późniejsze (bas z melodią, smyczki, śpiewający szum) w historii gita.
   deepspace: {
-    label: "Ambient", level: -1, /* do pomiaru */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -2, /* z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muted frame drum, and everything breathes in after it. A bowed psaltery holds slow, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
     make(B) {
       const pumps = [];
@@ -699,7 +699,7 @@ const GENRES = {
       const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
       const padF = new Tone.Filter({ type: "lowpass", frequency: 2600, rolloff: -12 }).connect(padCh);
       const padLfo = new Tone.LFO({ frequency: 0.05, min: 1800, max: 3200 }).connect(padF.frequency).start();
-      const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -14).connect(padF);
+      const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -17.5) /* z pomiaru: przy −14 −0,7 względem stopy, cel −4 jak w pierwszej wersji */.connect(padF);
       pad.attack = 0.6;
       // Tło: ocean drum w pętli jak szum przestrzeni, przez wolno pływający filtr, głównie w pogłosie; ile go jest, wyznacza
       // gęstość wiatru (od −5 do +3 dB, nigdy nie znika; autor, 11.12.2026). Przysiada pod stopą.
@@ -708,19 +708,19 @@ const GENRES = {
       const nLfo = new Tone.LFO({ frequency: 0.035, min: 700, max: 2000 }).connect(nF.frequency).start();
       const nDens = new Tone.Volume(0).connect(nF);
       const nHp = new Tone.Filter({ type: "highpass", frequency: 90 }).connect(nDens);
-      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -12).connect(nHp);
+      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -19) /* z pomiaru: przy −12 −0,8, cel −8 */.connect(nHp);
       // Bas: didgeridoo w pętli (niskie „mmmm”), trzyma podstawę akordu i płynnie na nią przechodzi (zmiana prędkości
       // odtwarzania, próbka gra C#2 +6 centów = 69,54 Hz); oktawa tak, żeby nuta była blisko próbki (A#1–A2). Nasycony,
       // pod stopą przysiada lekko.
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(pumped(B.lim, 0.8));
       const bF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24 }).connect(bSat);
       bF.connect(new Tone.Gain(0.2).connect(B.rev));
-      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -12).connect(bF);
+      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -17.5) /* z pomiaru: przy −12 +1,5, cel −4 */.connect(bF);
       const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() / 69.54; };
       // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.6).connect(B.lim))); mF.connect(new Tone.Gain(0.3).connect(B.delay));
-      const melody = vol(sampler({ C4: "ds-chime-C4", D4: "ds-chime-D4", E4: "ds-chime-E4", "F#4": "ds-chime-Fs4", "G#4": "ds-chime-Gs4", "A#4": "ds-chime-As4", C5: "ds-chime-C5", D5: "ds-chime-D5", E5: "ds-chime-E5", "F#5": "ds-chime-Fs5", "G#5": "ds-chime-Gs5", A5: "ds-chime-A5", C6: "ds-chime-C6", D6: "ds-chime-D6", E6: "ds-chime-E6", "F#6": "ds-chime-Fs6", "G#6": "ds-chime-Gs6", "A#6": "ds-chime-As6", C7: "ds-chime-C7" }, 2.5), -16).connect(mF);
+      const melody = vol(sampler({ C4: "ds-chime-C4", D4: "ds-chime-D4", E4: "ds-chime-E4", "F#4": "ds-chime-Fs4", "G#4": "ds-chime-Gs4", "A#4": "ds-chime-As4", C5: "ds-chime-C5", D5: "ds-chime-D5", E5: "ds-chime-E5", "F#5": "ds-chime-Fs5", "G#5": "ds-chime-Gs5", A5: "ds-chime-A5", C6: "ds-chime-C6", D6: "ds-chime-D6", E6: "ds-chime-E6", "F#6": "ds-chime-Fs6", "G#6": "ds-chime-Gs6", "A#6": "ds-chime-As6", C7: "ds-chime-C7" }, 2.5), -31) /* z pomiaru: przy −16 +2,9, cel −12 */.connect(mF);
       const prog = [0, 5, 3, 6];
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [0, 7], 0.35);
