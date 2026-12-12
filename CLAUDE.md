@@ -105,7 +105,7 @@ Przegląd wszystkich stacji (ile, jakie, gatunek, dostęp, czy już w nowej jako
 6. syntezatory z sustain 0 krótsze niż odstęp uderzeń (Tone 14 rzuca „Start time must be strictly greater…”).
 Przeróbka istniejącej stacji najpierw pod `?dev` (pole `devGenre` w `js/pulsars.js`), autor porównuje w dwóch kartach. 7.12.2026 próby pod `?proba` (Deep house z kongami i echem akordów z przodu, Minimal suchy z klikami i rimshotem) autor odrzucił: w Deep house „nie ma basu”, Minimal obecny „czystszy i jaśniejszy”; z próby został tylko Minimal bez pogłosu na organach (melodia „lepiej leci”). Kod prób w historii gita (4ecb9e3).
 
-**Zasada autora (12.12.2026): pulsar robi styl, ton i brzmienie, a Słońce dodaje melodię po drodze.** Pulsary mają dawać dość ciemny klimat (akordy i tło nisko); dane ze Słońca prowadzą melodię i zmiany, a nie wyznaczają charakteru stacji.
+**Zasada autora (12.12.2026): pulsar robi styl, ton i brzmienie, a Słońce dodaje melodię po drodze.** W Ambiencie i Experimental pulsary mają dawać dość ciemny klimat (akordy i tło nisko; autor: „i tak już mamy, dobrze idzie”); dane ze Słońca prowadzą melodię i zmiany, a nie wyznaczają charakteru stacji.
 
 **Zasada autora (3.11.2026): jedne dane, jedna melodia.** Nuty i pauzy melodii są wspólne dla wszystkich gatunków (`windMelody()`) i zmieniają się przy nowym pomiarze; styl należy do gatunku.
 
