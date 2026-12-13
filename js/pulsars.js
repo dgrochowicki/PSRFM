@@ -68,11 +68,11 @@ const PULSARS = [
     dist: 0.432, desc: "A pulsar in Camelopardalis, so far north that it never sets over Europe. About 120 million years old, it is one of the calmest pulsars known: its pulses march slowly and steadily across the beam. It turns 46 times a minute." },
   // Kosmiczny ambient z nagrania autora (11.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 11.12.2026): P0 0,717311174 s,
   // RA 19:48:25,0, Dec +35:40:11, DM 129,37, DIST 7,651 kpc (z DM, YMW16), wiek 1,61e6 lat, odkryty 1970.
-  { id: "B1946", genre: "deepspace", dev: true, tune: "exact", name: "PSR B1946+35", short: "B1946+35", P: 0.717311174, ra: 19.80695, dec: 35.66974, dist: 7.651, dm: 129.37,
+  { id: "B1946", genre: "deepspace", tune: "exact", /* na mapie dla wszystkich od 13.12.2026 (autor) */ name: "PSR B1946+35", short: "B1946+35", P: 0.717311174, ra: 19.80695, dec: 35.66974, dist: 7.651, dm: 129.37,
     desc: "A pulsar in Cygnus, deep in the Milky Way, about 25,000 light years away. Its pulses cross so much gas on their way to us that they arrive smeared, low frequencies last. Discovered in 1970, about 1.6 million years old. It turns 84 times a minute." },
   // Pulsujące akordy z nagrania autora (11.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 11.12.2026): P0 0,748449 s,
   // RAJD 235,9117°, DECJD +9,4879°, DM 34,98, DIST 5,9 kpc, S1400 5,9 mJy, wiek 2,73e7 lat, odkryty 1969.
-  { id: "B1541", genre: "pulsechords", dev: true, name: "PSR B1541+09", short: "B1541+09", P: 0.748449, ra: 15.72745, dec: 9.48794, dist: 5.9, dm: 34.98,
+  { id: "B1541", genre: "pulsechords", tune: "key", /* na mapie dla wszystkich od 13.12.2026 (autor); F z pulsara bez centów (autor: „zostaw F”) */ name: "PSR B1541+09", short: "B1541+09", P: 0.748449, ra: 15.72745, dec: 9.48794, dist: 5.9, dm: 34.98,
     desc: "A pulsar in Serpens, found in 1969, two years after the first pulsar was discovered. About 19,000 light years away and some 27 million years old, it sends us an unusually wide beam. It turns 80 times a minute." },
   // Na mapie zostaje, ale nie gra, dopóki nie ma swojej eksperymentalnej muzyki.
   { id: "J0437", genre: "orbit2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „zostawimy po zmianach i puszczamy”); stary w GENRES.orbit
@@ -99,8 +99,9 @@ const NOTE_PL = { "C#": "Cis", "D#": "Dis", "F#": "Fis", "G#": "Gis", "A#": "B",
 let KEY_DEV = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location.search) && (() => { try { return localStorage.getItem("pfm.key") !== "D"; } catch (e) { return true; } })();
 function musicFor(p) {
   // tune: "exact" (B1946+35, autor 13.12.2026): tonacja z pulsara zawsze i z centami; próbki stacji są przestrojone o tyle samo,
-  // a centy dostają też warstwy wspólne (bas z Bz, poświata, wybuchy) i syntezatory z listy tun.
-  if (p.P >= 0.2 && (KEY_DEV || p.tune === "exact")) {
+  // a centy dostają też warstwy wspólne (bas z Bz, poświata, wybuchy) i syntezatory z listy tun. tune: "key" (B1541+09):
+  // tonacja z pulsara zawsze, bez centów.
+  if (p.P >= 0.2 && (KEY_DEV || p.tune)) {
     let oct = 0, fh = 1 / p.P;
     while (fh < 200) { fh *= 2; oct++; }
     const midi = 69 + 12 * Math.log2(fh / 440), root = Math.round(midi);
