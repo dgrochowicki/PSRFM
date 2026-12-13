@@ -686,7 +686,7 @@ const GENRES = {
   // podniesiony o 8 oktaw to 356,9 Hz, F +37,6 centów; próbki przestrojone o tyle (pole tune: "exact" w js/pulsars.js).
   // Wcześniejsze wersje (z syntezy, bas z melodią, smyczki, śpiewający szum, ocean drum) w historii gita.
   deepspace: {
-    label: "Ambient", level: -0.5, /* 13.12.2026 po ściszeniu stopy i tła: przy −3 −2,3 od mediany; przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "locrian"], /* ciemniej (autor, 13.12.2026: „brzmi jak coś przyjaznego”): frygijska, przy Bz na południe lokrycka */
+    label: "Ambient", level: 1, /* 13.12.2026 z kieliszkami: przy −0,5 −1,1 od mediany (przed ściszeniem kieliszków o 7 dB); po ściszeniu stopy i tła: przy −3 −2,3 od mediany; przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "locrian"], /* ciemniej (autor, 13.12.2026: „brzmi jak coś przyjaznego”): frygijska, przy Bz na południe lokrycka */
     how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, bowed wine glasses, two octaves down, hold a clear, dark tone underneath, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind. The whole track is tuned to the pulsar itself: its spin, raised eight octaves, is an F, 37 cents sharp.`,
     make(B) {
       const pumps = [];
@@ -712,7 +712,7 @@ const GENRES = {
       nF.connect(pumped(B.rev, 0.45)); nF.connect(pumped(new Tone.Gain(0.5).connect(B.lim), 0.45));
       const nLfo = new Tone.LFO({ frequency: 0.035, min: 700, max: 2000 }).connect(nF.frequency).start();
       const nDens = new Tone.Volume(0).connect(nF);
-      const glass = vol(sampler({ "D#5": "ds-glass-Ds5", "F#5": "ds-glass-Fs5", "A#5": "ds-glass-As5", D6: "ds-glass-D6" }, 4), -22).connect(nDens); // poziom do pomiaru
+      const glass = vol(sampler({ "D#5": "ds-glass-Ds5", "F#5": "ds-glass-Fs5", "A#5": "ds-glass-As5", D6: "ds-glass-D6" }, 4), -29).connect(nDens); // z pomiaru: przy −22 −3,2 względem stopy, cel ok. −10 (cichsze tło)
       glass.attack = 1.5;
       // Bas: didgeridoo w pętli (niskie „mmmm”), trzyma podstawę akordu i płynnie na nią przechodzi (zmiana prędkości
       // odtwarzania, próbka gra C#2 +6 centów = 69,54 Hz); oktawa tak, żeby nuta była blisko próbki (A#1–A2). Czysty,
