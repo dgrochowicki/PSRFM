@@ -684,7 +684,7 @@ const GENRES = {
   // Próbki z VCSL (CC0, opis w audio/README.md): bęben ramowy, psałterium smyczkowe (wybór autora), ocean drum,
   // didgeridoo, dzwonki ręczne. Pierwsza wersja z syntezy i późniejsze (bas z melodią, smyczki, śpiewający szum) w historii gita.
   deepspace: {
-    label: "Ambient", level: -3, /* 13.12.2026: przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -3, /* 13.12.2026: przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "locrian"], /* ciemniej (autor, 13.12.2026: „brzmi jak coś przyjaznego”): frygijska, przy Bz na południe lokrycka */
     how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
     make(B) {
       const pumps = [];
@@ -692,7 +692,7 @@ const GENRES = {
       // Stopa: niska i miękka (autor, 12.12.2026: „wolę niską miękką niż bęben”; bęben ramowy odrzucony): wielki bęben
       // koncertowy grany cicho (ton ok. 42 Hz), przycięty do 0,65 s i ścięty filtrem do samego dołu; trzy próbki na zmianę.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 160, rolloff: -24 }).connect(B.lim);
-      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -11) /* z pomiaru 13.12.2026: wielki bęben przy −2 o 5,2 dB głośniej od ramowego; przy −7 reszta dalej ok. 4 dB za cicho (kompresor ściskał stopę) */.connect(kF);
+      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -14) /* −3 dB (autor, 13.12.2026: „stopa za głośno”); wcześniej: z pomiaru 13.12.2026: wielki bęben przy −2 o 5,2 dB głośniej od ramowego; przy −7 reszta dalej ok. 4 dB za cicho (kompresor ściskał stopę) */.connect(kF);
       // Pady: psałterium smyczkowe (metalowe struny grane smyczkiem), akord z septymą i noną, w wolnym chorusie i dużym
       // pogłosie, bez błota pod 150 Hz; przysiadają pod stopą. Oktawę niżej i ciemniej (autor, 12.12.2026: „akordy za
       // wysoko”, ciemny klimat w Ambiencie): psałterium gra naprawdę od A#4, więc niżej to wolniejsze odtwarzanie próbek.
@@ -710,7 +710,7 @@ const GENRES = {
       const nLfo = new Tone.LFO({ frequency: 0.035, min: 700, max: 2000 }).connect(nF.frequency).start();
       const nDens = new Tone.Volume(0).connect(nF);
       const nHp = new Tone.Filter({ type: "highpass", frequency: 90 }).connect(nDens);
-      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -23) /* z pomiaru: przy −12 −0,8, cel −8; −4 dB (autor, 13.12.2026: „szum jest za głośny”) */.connect(nHp);
+      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -26) /* −3 dB (autor, 13.12.2026: „tło za głośno”); wcześniej: z pomiaru: przy −12 −0,8, cel −8; −4 dB (autor, 13.12.2026: „szum jest za głośny”) */.connect(nHp);
       // Bas: didgeridoo w pętli (niskie „mmmm”), trzyma podstawę akordu i płynnie na nią przechodzi (zmiana prędkości
       // odtwarzania, próbka gra C#2 +6 centów = 69,54 Hz); oktawa tak, żeby nuta była blisko próbki (A#1–A2). Czysty,
       // pod stopą przysiada lekko.
@@ -719,8 +719,8 @@ const GENRES = {
       const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -17.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”); +3 dB (autor, 13.12.2026: „bas za cicho”); −5 dB, bo z +3 zagłuszał */.connect(bF);
       const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() / 69.54; };
       // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
-      const mF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
-      mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.6).connect(B.lim))); mF.connect(new Tone.Gain(0.3).connect(B.delay));
+      const mF = new Tone.Filter({ type: "lowpass", frequency: 2000 });
+      mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.35).connect(B.lim))); mF.connect(new Tone.Gain(0.3).connect(B.delay));
       const melody = vol(sampler({ C4: "ds-chime-C4", D4: "ds-chime-D4", E4: "ds-chime-E4", "F#4": "ds-chime-Fs4", "G#4": "ds-chime-Gs4", "A#4": "ds-chime-As4", C5: "ds-chime-C5", D5: "ds-chime-D5", E5: "ds-chime-E5", "F#5": "ds-chime-Fs5", "G#5": "ds-chime-Gs5", A5: "ds-chime-A5", C6: "ds-chime-C6", D6: "ds-chime-D6", E6: "ds-chime-E6", "F#6": "ds-chime-Fs6", "G#6": "ds-chime-Gs6", "A#6": "ds-chime-As6", C7: "ds-chime-C7" }, 2.5), -29) /* z pomiaru: przy −16 +2,9, cel −12; +2 dB (autor, 13.12.2026: „melodia delikatnie za cicho”) */.connect(mF);
       const prog = [0, 5, 3, 6];
       let chordDeg = 0, beat = 0;
@@ -749,7 +749,7 @@ const GENRES = {
           if (s % 2) return;
           const i = (bar % 2) * 8 + (s >> 1), mel = windMelody(), d = mel ? mel[i] : chance(0.4) ? motif.at(s) : null;
           if (d == null) return;
-          const n = E.n(d, 0);
+          const n = E.n(d, -1); // oktawę niżej, dalej w pogłosie: ciemniej (autor, 13.12.2026)
           melody.triggerAttackRelease(n, 2.5, t, mel ? 0.45 + Math.min(windChange(i) / 12, 1) * 0.3 : 0.5);
           E.note(n, t); if (mel) E.mel(i, t, n);
         },

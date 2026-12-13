@@ -5,6 +5,7 @@
 const SCALES = {
   lydian: [0, 2, 4, 6, 7, 9, 11], major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10],
   aeolian: [0, 2, 3, 5, 7, 8, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], mixo: [0, 2, 4, 5, 7, 9, 10],
+  locrian: [0, 1, 3, 5, 6, 8, 10], // najciemniejsza: mała sekunda i zmniejszona kwinta (B1946+35 przy Bz na południe, 13.12.2026)
 };
 const midiOf = (root, scale, deg) => {
   const n = scale.length, o = Math.floor(deg / n), i = ((deg % n) + n) % n;
