@@ -28,8 +28,10 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, devi
 // Okienko powitalne (pierwsze wejście) zasłaniałoby przyciski: test udaje, że już tu był.
 await page.addInitScript(() => localStorage.setItem("pfm.seen", "1"));
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+// Przy błędzie także stacja, która wtedy grała, i miejsce w kodzie (13.12.2026: błąd Tone „Start time…” wracał losowo).
+const where = async () => { try { return await page.evaluate(() => (typeof psr !== "undefined" && psr ? psr.id : "?")); } catch (e) { return "?"; } };
+page.on("pageerror", async (e) => errors.push(`${e.message} [stacja ${await where()}] ${(e.stack || "").split("\n").slice(1, 6).map((l) => l.trim()).join(" < ")}`));
+page.on("console", async (m) => { if (m.type() !== "error") return; const l = m.location() || {}; errors.push(`${m.text()} [stacja ${await where()}] ${l.url || ""}:${l.lineNumber ?? ""}`); });
 
 await page.goto("http://localhost:4174/");
 await page.waitForTimeout(6000);
