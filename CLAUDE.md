@@ -107,6 +107,8 @@ Przeróbka istniejącej stacji najpierw pod `?dev` (pole `devGenre` w `js/pulsar
 
 **Zasada autora (12.12.2026): pulsar robi styl, ton i brzmienie, a Słońce dodaje melodię po drodze.** W Ambiencie i Experimental pulsary mają dawać dość ciemny klimat (akordy i tło nisko; autor: „i tak już mamy, dobrze idzie”); dane ze Słońca prowadzą melodię i zmiany, a nie wyznaczają charakteru stacji.
 
+**Zasada autora (13.12.2026): bez nowych podkategorii gatunków.** Stacje dostają ogólne nazwy („Ambient”, „Techno”, „Experimental”), a nie „Dark ambient”, „Space ambient” itp. (autor: „nie chcę rozdzielać na nowe kategorie, bo będzie tego za dużo”; tak samo przy Techno 6.12.2026). Odcień stylu opisuje „How it plays” i komentarz pod filmem.
+
 **Zasada autora (3.11.2026): jedne dane, jedna melodia.** Nuty i pauzy melodii są wspólne dla wszystkich gatunków (`windMelody()`) i zmieniają się przy nowym pomiarze; styl należy do gatunku.
 
 **Zasada autora (3.11.2026): każdy pulsar to inna muzyka.** Gatunki mogą być podobne, ale zawsze coś musi być inne, poza tempem przede wszystkim instrumenty.
