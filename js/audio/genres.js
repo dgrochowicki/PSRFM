@@ -684,7 +684,7 @@ const GENRES = {
   // Próbki z VCSL (CC0, opis w audio/README.md): bęben ramowy, psałterium smyczkowe (wybór autora), ocean drum,
   // didgeridoo, dzwonki ręczne. Pierwsza wersja z syntezy i późniejsze (bas z melodią, smyczki, śpiewający szum) w historii gita.
   deepspace: {
-    label: "Ambient", level: -2, /* z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -2.5, /* 13.12.2026 z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
     make(B) {
       const pumps = [];
@@ -692,7 +692,7 @@ const GENRES = {
       // Stopa: niska i miękka (autor, 12.12.2026: „wolę niską miękką niż bęben”; bęben ramowy odrzucony): wielki bęben
       // koncertowy grany cicho (ton ok. 42 Hz), przycięty do 0,65 s i ścięty filtrem do samego dołu; trzy próbki na zmianę.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 160, rolloff: -24 }).connect(B.lim);
-      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -2).connect(kF);
+      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -7) /* z pomiaru 13.12.2026: wielki bęben przy −2 o 5,2 dB głośniej od ramowego */.connect(kF);
       // Pady: psałterium smyczkowe (metalowe struny grane smyczkiem), akord z septymą i noną, w wolnym chorusie i dużym
       // pogłosie, bez błota pod 150 Hz; przysiadają pod stopą. Oktawę niżej i ciemniej (autor, 12.12.2026: „akordy za
       // wysoko”, ciemny klimat w Ambiencie): psałterium gra naprawdę od A#4, więc niżej to wolniejsze odtwarzanie próbek.
@@ -701,7 +701,7 @@ const GENRES = {
       const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
       const padF = new Tone.Filter({ type: "lowpass", frequency: 1300, rolloff: -12 }).connect(padCh);
       const padLfo = new Tone.LFO({ frequency: 0.05, min: 900, max: 1800 }).connect(padF.frequency).start();
-      const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -17.5) /* z pomiaru: przy −14 −0,7 względem stopy, cel −4 jak w pierwszej wersji */.connect(padF);
+      const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -16.5) /* z pomiaru: przy −14 −0,7 względem stopy, cel −4 jak w pierwszej wersji; oktawę niżej +1 dB */.connect(padF);
       pad.attack = 0.6;
       // Tło: ocean drum w pętli jak szum przestrzeni, przez wolno pływający filtr, głównie w pogłosie; ile go jest, wyznacza
       // gęstość wiatru (od −5 do +3 dB, nigdy nie znika; autor, 11.12.2026). Przysiada pod stopą.
