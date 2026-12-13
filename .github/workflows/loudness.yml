@@ -41,7 +41,9 @@ jobs:
             # Dla porównania warstwy obecnej wersji (bez ?dev): przy przeróbce stacji (devGenre) proporcje mają zostać jak w niej.
             { echo; echo "== Obecna wersja (bez ?dev) =="; PFM_QUERY= node tests/loudness.mjs --psr "$STACJA" --target "$MEDIANA" --layers --cond gęsto --sec 20 2>&1 | sed -n '/^Warstwy/,$p'; } | tee -a loud.log
           else
-            node tests/loudness.mjs 2>&1 | tee loud.log
+            # Pełny pomiar: wersja dla wszystkich (bez ?dev). Pod ?dev działa próba tonacji z pulsara (KEY_DEV), więc stacje grały
+            # w innych tonacjach niż na stronie i 13.12.2026 rozjechały się o 4,7 dB.
+            PFM_QUERY= node tests/loudness.mjs 2>&1 | tee loud.log
           fi
           code=${PIPESTATUS[0]}
           { echo '```'; cat loud.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
