@@ -68,7 +68,7 @@ const PULSARS = [
     dist: 0.432, desc: "A pulsar in Camelopardalis, so far north that it never sets over Europe. About 120 million years old, it is one of the calmest pulsars known: its pulses march slowly and steadily across the beam. It turns 46 times a minute." },
   // Kosmiczny ambient z nagrania autora (11.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 11.12.2026): P0 0,717311174 s,
   // RA 19:48:25,0, Dec +35:40:11, DM 129,37, DIST 7,651 kpc (z DM, YMW16), wiek 1,61e6 lat, odkryty 1970.
-  { id: "B1946", genre: "deepspace", dev: true, name: "PSR B1946+35", short: "B1946+35", P: 0.717311174, ra: 19.80695, dec: 35.66974, dist: 7.651, dm: 129.37,
+  { id: "B1946", genre: "deepspace", dev: true, tune: "exact", name: "PSR B1946+35", short: "B1946+35", P: 0.717311174, ra: 19.80695, dec: 35.66974, dist: 7.651, dm: 129.37,
     desc: "A pulsar in Cygnus, deep in the Milky Way, about 25,000 light years away. Its pulses cross so much gas on their way to us that they arrive smeared, low frequencies last. Discovered in 1970, about 1.6 million years old. It turns 84 times a minute." },
   // Pulsujące akordy z nagrania autora (11.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 11.12.2026): P0 0,748449 s,
   // RAJD 235,9117°, DECJD +9,4879°, DM 34,98, DIST 5,9 kpc, S1400 5,9 mJy, wiek 2,73e7 lat, odkryty 1969.
@@ -98,14 +98,16 @@ const NOTE_PL = { "C#": "Cis", "D#": "Dis", "F#": "Fis", "G#": "Gis", "A#": "B",
 // zapamiętany w localStorage (pfm.key). ?dev&stary zawsze D.
 let KEY_DEV = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location.search) && (() => { try { return localStorage.getItem("pfm.key") !== "D"; } catch (e) { return true; } })();
 function musicFor(p) {
-  if (p.P >= 0.2 && KEY_DEV) {
+  // tune: "exact" (B1946+35, autor 13.12.2026): tonacja z pulsara zawsze i z centami; próbki stacji są przestrojone o tyle samo,
+  // a centy dostają też warstwy wspólne (bas z Bz, poświata, wybuchy) i syntezatory z listy tun.
+  if (p.P >= 0.2 && (KEY_DEV || p.tune === "exact")) {
     let oct = 0, fh = 1 / p.P;
     while (fh < 200) { fh *= 2; oct++; }
-    const root = Math.round(69 + 12 * Math.log2(fh / 440));
+    const midi = 69 + 12 * Math.log2(fh / 440), root = Math.round(midi);
     // Najwyżej 2 półtony pod D (autor, 9.12.2026: pod ?dev stacje buczą; B1133 w A, 5 półtonów niżej, a Bas z Bz schodził do 27 Hz).
     let tr = (((root - 62) % 12) + 12) % 12; if (tr > 9) tr -= 12;
     const name = NOTE_NAMES[((root % 12) + 12) % 12];
-    return { kind: "tempo", tr, cents: 0, f: 1 / p.P, oct, fh, note: name }; // nazwy angielskie, jak w interfejsie
+    return { kind: "tempo", tr, cents: p.tune === "exact" ? (midi - root) * 100 : 0, f: 1 / p.P, oct, fh, note: name }; // nazwy angielskie, jak w interfejsie
   }
   if (p.P >= 0.2) return { kind: "tempo", tr: 0, cents: 0, f: 1 / p.P };
   const f = 1 / p.P;

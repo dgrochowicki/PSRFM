@@ -681,43 +681,46 @@ const GENRES = {
   // Kosmiczny ambient na B1946+35, od nowa 12.12.2026 (autor: poprzednie poprawki „zepsuły tę kompozycję”, zacząć od
   // pierwszej wersji z 11.12, ale bez syntezy, na samych próbkach). Szkielet pierwszej wersji: stopa na każdym błysku,
   // po niej wszystko przysiada; pady co 2 takty z wiatru; szum przestrzeni; bas trzyma podstawę akordu; melodia z wiatru.
-  // Próbki z VCSL (CC0, opis w audio/README.md): bęben ramowy, psałterium smyczkowe (wybór autora), ocean drum,
-  // didgeridoo, dzwonki ręczne. Pierwsza wersja z syntezy i późniejsze (bas z melodią, smyczki, śpiewający szum) w historii gita.
+  // Próbki z VCSL (CC0, opis w audio/README.md): wielki bęben, psałterium smyczkowe (wybór autora), kieliszki, didgeridoo,
+  // dzwonki ręczne. Strój z pulsara (13.12.2026, autor: „weźmy jego częstotliwość i dajmy mu tonację”): obrót 1,394 Hz
+  // podniesiony o 8 oktaw to 356,9 Hz, F +37,6 centów; próbki przestrojone o tyle (pole tune: "exact" w js/pulsars.js).
+  // Wcześniejsze wersje (z syntezy, bas z melodią, smyczki, śpiewający szum, ocean drum) w historii gita.
   deepspace: {
     label: "Ambient", level: -0.5, /* 13.12.2026 po ściszeniu stopy i tła: przy −3 −2,3 od mediany; przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "locrian"], /* ciemniej (autor, 13.12.2026: „brzmi jak coś przyjaznego”): frygijska, przy Bz na południe lokrycka */
-    how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
+    how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, bowed wine glasses, two octaves down, hold a clear, dark tone underneath, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind. The whole track is tuned to the pulsar itself: its spin, raised eight octaves, is an F, 37 cents sharp.`,
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
       // Stopa: niska i miękka (autor, 12.12.2026: „wolę niską miękką niż bęben”; bęben ramowy odrzucony): wielki bęben
       // koncertowy grany cicho (ton ok. 42 Hz), przycięty do 0,65 s i ścięty filtrem do samego dołu; trzy próbki na zmianę.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 160, rolloff: -24 }).connect(B.lim);
-      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -14) /* −3 dB (autor, 13.12.2026: „stopa za głośno”); wcześniej: z pomiaru 13.12.2026: wielki bęben przy −2 o 5,2 dB głośniej od ramowego; przy −7 reszta dalej ok. 4 dB za cicho (kompresor ściskał stopę) */.connect(kF);
+      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -17) /* −3 dB (autor, 13.12.2026: „ścisz bit”); −3 dB (autor, 13.12.2026: „stopa za głośno”); wcześniej: z pomiaru 13.12.2026: wielki bęben przy −2 o 5,2 dB głośniej od ramowego; przy −7 reszta dalej ok. 4 dB za cicho (kompresor ściskał stopę) */.connect(kF);
       // Pady: psałterium smyczkowe (metalowe struny grane smyczkiem), akord z septymą i noną, w wolnym chorusie i dużym
       // pogłosie, bez błota pod 150 Hz; przysiadają pod stopą. Oktawę niżej i ciemniej (autor, 12.12.2026: „akordy za
       // wysoko”, ciemny klimat w Ambiencie): psałterium gra naprawdę od A#4, więc niżej to wolniejsze odtwarzanie próbek.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       padHp.connect(pumped(B.rev, 0.3)); padHp.connect(pumped(new Tone.Gain(0.6).connect(B.lim), 0.3));
       const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
-      const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padCh);
-      const padLfo = new Tone.LFO({ frequency: 0.05, min: 600, max: 1200 }).connect(padF.frequency).start();
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24 }).connect(padCh);
+      const padLfo = new Tone.LFO({ frequency: 0.05, min: 380, max: 750 }).connect(padF.frequency).start();
       const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -19.5) /* z pomiaru: przy −14 −0,7 względem stopy, cel −4 jak w pierwszej wersji; oktawę niżej +1 dB; −3 dB (autor, 13.12.2026: „akordy za głośno i za wysoko”) */.connect(padF);
       pad.attack = 0.6;
-      // Tło: ocean drum w pętli jak szum przestrzeni, przez wolno pływający filtr, głównie w pogłosie; ile go jest, wyznacza
-      // gęstość wiatru (od −5 do +3 dB, nigdy nie znika; autor, 11.12.2026). Przysiada pod stopą.
+      // Tło: kieliszki grane smyczkiem (zamiast ocean drum; autor, 13.12.2026: „szum za głośny, robi się brudno”), dwie
+      // oktawy niżej, podstawa i kwinta akordu: czysty, ciemny, lekko pulsujący ton. Ile go jest, wyznacza gęstość wiatru
+      // (od −5 do +3 dB, nigdy nie znika). Przysiada pod stopą.
       const nF = new Tone.Filter({ type: "lowpass", frequency: 1400, rolloff: -24 });
-      nF.connect(pumped(B.rev, 0.45)); nF.connect(pumped(B.lim, 0.45));
+      nF.connect(pumped(B.rev, 0.45)); nF.connect(pumped(new Tone.Gain(0.5).connect(B.lim), 0.45));
       const nLfo = new Tone.LFO({ frequency: 0.035, min: 700, max: 2000 }).connect(nF.frequency).start();
       const nDens = new Tone.Volume(0).connect(nF);
-      const nHp = new Tone.Filter({ type: "highpass", frequency: 90 }).connect(nDens);
-      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -26) /* −3 dB (autor, 13.12.2026: „tło za głośno”); wcześniej: z pomiaru: przy −12 −0,8, cel −8; −4 dB (autor, 13.12.2026: „szum jest za głośny”) */.connect(nHp);
+      const glass = vol(sampler({ "D#5": "ds-glass-Ds5", "F#5": "ds-glass-Fs5", "A#5": "ds-glass-As5", D6: "ds-glass-D6" }, 4), -22).connect(nDens); // poziom do pomiaru
+      glass.attack = 1.5;
       // Bas: didgeridoo w pętli (niskie „mmmm”), trzyma podstawę akordu i płynnie na nią przechodzi (zmiana prędkości
       // odtwarzania, próbka gra C#2 +6 centów = 69,54 Hz); oktawa tak, żeby nuta była blisko próbki (A#1–A2). Czysty,
       // pod stopą przysiada lekko.
       const bSat = new Tone.Gain(1).connect(pumped(B.lim, 0.8)); // bez nasycenia i bez pogłosu (autor, 13.12.2026: „bas zagłusza i brudzi całość”)
       const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24 }).connect(bSat);
       const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -17.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”); +3 dB (autor, 13.12.2026: „bas za cicho”); −5 dB, bo z +3 zagłuszał */.connect(bF);
-      const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() / 69.54; };
+      const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() * 2 ** (M.cents / 1200) / 69.54; }; // M.cents: strój z pulsara
       // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 2000 });
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.35).connect(B.lim))); mF.connect(new Tone.Gain(0.3).connect(B.delay));
@@ -726,13 +729,13 @@ const GENRES = {
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [0, 7], 0.35);
       return {
-        mix: { Melodia: melody, Akordy: pad, "Tło": ocean, Bas: didge, Stopa: kick },
-        nodes: [kF, kick, padHp, padCh, padF, padLfo, pad, nF, nLfo, nDens, nHp, ocean, bSat, bF, didge, mF, melody, ...pumps.map(([g]) => g)],
+        mix: { Melodia: melody, Akordy: pad, "Tło": glass, Bas: didge, Stopa: kick },
+        nodes: [kF, kick, padHp, padCh, padF, padLfo, pad, nF, nLfo, nDens, glass, bSat, bF, didge, mF, melody, ...pumps.map(([g]) => g)],
         tun: [],
         step(t, s, bar) {
-          // Pętle (tło i bas) ruszają, gdy próbki są już wczytane, i grają bez przerwy (po Stop wstrzymuje się cały dźwięk).
+          // Pętla basu rusza, gdy próbki są już wczytane, i grają bez przerwy (po Stop wstrzymuje się cały dźwięk).
           // Raz na całe granie (flaga, nie p.state: stan liczony „teraz” jeszcze nie widzi startu zaplanowanego na za chwilę).
-          for (const p of [ocean, didge]) if (p.loaded && !p.__on) { p.start(t); p.__on = true; }
+          for (const p of [didge]) if (p.loaded && !p.__on) { p.start(t); p.__on = true; }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           // Akord co 2 takty (ok. 5,7 s): z wiatru, a bez danych z kolejki; pad z septymą i noną, bas na podstawie.
           if (s === 0 && bar % 2 === 0) {
@@ -740,6 +743,7 @@ const GENRES = {
             chordDeg = windChord(part) ?? prog[part];
             const notes = chordDegs(chordDeg, 3).map((d) => E.n(d, -1)); // bez septymy i nony: ciemniej, góra akordu niżej (autor, 13.12.2026)
             pad.releaseAll(t); pad.triggerAttack(notes, t + 0.03, 0.45 + E.busy() * 0.2);
+            glass.releaseAll(t); glass.triggerAttack([E.n(chordDeg, -1), E.n(chordDeg + 4, -1)], t + 0.03, 0.6);
             didge.playbackRate = bassRate(chordDeg);
             const dk = clamp(Math.log(Math.max(cur.dens, 0.1) / 0.5) / Math.log(30), 0, 1);
             nDens.volume.rampTo(-5 + dk * 8, 6, t);
