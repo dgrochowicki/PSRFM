@@ -686,7 +686,7 @@ const GENRES = {
   // podniesiony o 8 oktaw to 356,9 Hz, F +37,6 centów; próbki przestrojone o tyle (pole tune: "exact" w js/pulsars.js).
   // Wcześniejsze wersje (z syntezy, bas z melodią, smyczki, śpiewający szum, ocean drum) w historii gita.
   deepspace: {
-    label: "Ambient", level: 1, /* 13.12.2026 z kieliszkami: przy −0,5 −1,1 od mediany (przed ściszeniem kieliszków o 7 dB); po ściszeniu stopy i tła: przy −3 −2,3 od mediany; przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "locrian"], /* ciemniej (autor, 13.12.2026: „brzmi jak coś przyjaznego”): frygijska, przy Bz na południe lokrycka */
+    label: "Ambient", level: 1.5, /* 13.12.2026: przy 1 −0,4 od mediany; z kieliszkami: przy −0,5 −1,1 od mediany (przed ściszeniem kieliszków o 7 dB); po ściszeniu stopy i tła: przy −3 −2,3 od mediany; przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["phrygian", "locrian"], /* ciemniej (autor, 13.12.2026: „brzmi jak coś przyjaznego”): frygijska, przy Bz na południe lokrycka */
     how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, bowed wine glasses, two octaves down, hold a clear, dark tone underneath, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind. The whole track is tuned to the pulsar itself: its spin, raised eight octaves, is an F, 37 cents sharp.`,
     make(B) {
       const pumps = [];
@@ -719,7 +719,7 @@ const GENRES = {
       // pod stopą przysiada lekko.
       const bSat = new Tone.Gain(1).connect(pumped(B.lim, 0.8)); // bez nasycenia i bez pogłosu (autor, 13.12.2026: „bas zagłusza i brudzi całość”)
       const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24 }).connect(bSat);
-      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -17.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”); +3 dB (autor, 13.12.2026: „bas za cicho”); −5 dB, bo z +3 zagłuszał */.connect(bF);
+      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -19.5) /* −2 dB (autor, 13.12.2026: „bas bym jeszcze delikatniej ściągnął”); wcześniej: z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”); +3 dB (autor, 13.12.2026: „bas za cicho”); −5 dB, bo z +3 zagłuszał */.connect(bF);
       const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() * 2 ** (M.cents / 1200) / 69.54; }; // M.cents: strój z pulsara
       // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 2000 });
