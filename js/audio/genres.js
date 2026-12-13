@@ -773,7 +773,7 @@ const GENRES = {
   // akordy grane jakby z echem”). Pomiar nagrania: ok. 80 na minutę, akordy równo ósemkami (160/min), bez wyraźnej stopy
   // i bez pompowania; 71% energii 100–250 Hz, nad 500 Hz 3%; es-moll, bas B♭, E♭, F#. Najpierw pod ?dev (B1541+09, 80,2/min).
   pulsechords: {
-    label: "Ambient", level: -1.5, /* z pomiaru 11.12.2026: przy −1,5 +0,5 (przed melodią −5); przy −0,5 +1,0; przy 0 −0,3 od mediany; przy −3 −2,4, potem −2,7 (akordy +7), przy −1 −2,2; przy 1 (miękka melodia) +2,1, potem melodia −3,5 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -1, /* pełny pomiar 13.12.2026: przy −1,5 −0,6 od mediany; z pomiaru 11.12.2026: przy −1,5 +0,5 (przed melodią −5); przy −0,5 +1,0; przy 0 −0,3 od mediany; przy −3 −2,4, potem −2,7 (akordy +7), przy −1 −2,2; przy 1 (miękka melodia) +2,1, potem melodia −3,5 */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Pulsing chords in a deep space echo. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, distant beat, and between the flashes soft chords pulse in sixteenth notes and spill into a stereo echo. The top note of each chord follows the melody written by the solar wind, and the chords themselves change with the wind. A low, warm hum holds the root, and a quiet wash of noise grows with the density of the wind.`,
     make(B) {
       // Stopa: miękka i daleka, cicho (w nagraniu bitu prawie nie czuć); decay + release krótsze niż odstęp błysków (0,748 s).
@@ -1245,7 +1245,7 @@ const GENRES = {
   // z chorusem (jak obrotowy głośnik) i pogłosem, tło szersze (chorus) bez błota w dole, hi-hat z lekkim swingiem i otwarty
   // między stopami; akordy tła z septymą. Miks z pomiaru warstw względem stopy.
   minimal: {
-    label: "Minimal techno", level: -1.5, pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
+    label: "Minimal techno", level: -1, /* pełny pomiar 13.12.2026: przy −1,5 −0,7 od mediany */ pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     make(B) {
       // Miks z pomiaru warstw solo (7.12.2026), względem stopy: bas −3, melodia −10, tło −13, otwarty hi-hat −13, klaps −12,
       // hi-hat −14, szepty ok. −20 (pojawiają się tylko przy zmianie wiatru, więc w LUFS wychodzą ciszej).
