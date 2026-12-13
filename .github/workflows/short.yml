@@ -1,0 +1,44 @@
+# Short na YouTube „przed i po” (autor, 13.12.2026): samo tykanie B0329, potem muzyka na tym samym błysku, Vela, J0437,
+# napis i powrót do tykania (pętla). Rusza po zmianie tools/short.json albo ręcznie. Wynik: paczka „short” (short.mp4).
+# Rendery w pionie bez napisów aplikacji (--clean), sklejenie i napisy: tools/short.py.
+name: Short
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/short.json", "tools/short.py", ".github/workflows/short.yml"]
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Google Chrome, ffmpeg i czcionka
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
+          unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Regular.ttf -d font
+      - name: Rendery w pionie
+        run: |
+          set -o pipefail
+          j() { node -e "console.log(require('./tools/short.json')['$1'])"; }
+          R="node tools/render.mjs --size 1080x1920 --clean --min 0.5 --fps 30"
+          export FFMPEG=$(which ffmpeg)
+          $R --psr B0329 --style "$(j styl_b0329)" --lufs off --name b0329 2>&1 | tail -5
+          $R --psr B0329 --style marble --lufs off --audio-only --name b0329t \
+            --mute "Melodia,Tło,Bas,Bas rytmiczny,Stopa,Werbel,Bas z Bz,Poświata z Kp" 2>&1 | tail -5
+          $R --psr Vela --style "$(j styl_vela)" --jasno 2 --name vela 2>&1 | tail -5
+          $R --psr J0437 --style "$(j styl_j0437)" --jasno 2 --name j0437 2>&1 | tail -5
+          ls -la renders/*
+      - name: Sklejenie
+        run: python3 tools/short.py renders/b0329 renders/b0329t renders/vela renders/j0437 font/JetBrainsMono-Regular.ttf renders/short.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short
+          path: renders/short.mp4
+          retention-days: 14
