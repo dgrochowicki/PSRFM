@@ -710,14 +710,13 @@ const GENRES = {
       const nLfo = new Tone.LFO({ frequency: 0.035, min: 700, max: 2000 }).connect(nF.frequency).start();
       const nDens = new Tone.Volume(0).connect(nF);
       const nHp = new Tone.Filter({ type: "highpass", frequency: 90 }).connect(nDens);
-      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -19) /* z pomiaru: przy −12 −0,8, cel −8 */.connect(nHp);
+      const ocean = vol(new Tone.Player({ url: "audio/ds-ocean.m4a", loop: true, fadeIn: 2 }), -23) /* z pomiaru: przy −12 −0,8, cel −8; −4 dB (autor, 13.12.2026: „szum jest za głośny”) */.connect(nHp);
       // Bas: didgeridoo w pętli (niskie „mmmm”), trzyma podstawę akordu i płynnie na nią przechodzi (zmiana prędkości
-      // odtwarzania, próbka gra C#2 +6 centów = 69,54 Hz); oktawa tak, żeby nuta była blisko próbki (A#1–A2). Nasycony,
+      // odtwarzania, próbka gra C#2 +6 centów = 69,54 Hz); oktawa tak, żeby nuta była blisko próbki (A#1–A2). Czysty,
       // pod stopą przysiada lekko.
-      const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(pumped(B.lim, 0.8));
-      const bF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24 }).connect(bSat);
-      bF.connect(new Tone.Gain(0.2).connect(B.rev));
-      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -12.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”); +3 dB (autor, 13.12.2026: „bas za cicho”) */.connect(bF);
+      const bSat = new Tone.Gain(1).connect(pumped(B.lim, 0.8)); // bez nasycenia i bez pogłosu (autor, 13.12.2026: „bas zagłusza i brudzi całość”)
+      const bF = new Tone.Filter({ type: "lowpass", frequency: 220, rolloff: -24 }).connect(bSat);
+      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -17.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”); +3 dB (autor, 13.12.2026: „bas za cicho”); −5 dB, bo z +3 zagłuszał */.connect(bF);
       const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() / 69.54; };
       // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
