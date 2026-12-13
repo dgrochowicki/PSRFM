@@ -685,20 +685,22 @@ const GENRES = {
   // didgeridoo, dzwonki ręczne. Pierwsza wersja z syntezy i późniejsze (bas z melodią, smyczki, śpiewający szum) w historii gita.
   deepspace: {
     label: "Ambient", level: -2, /* z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
-    how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a soft, muted frame drum, and everything breathes in after it. A bowed psaltery holds slow, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
+    how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
-      // Stopa: bęben ramowy, uderzenie wytłumione ręką, trochę niżej (0,8 = ok. 73 Hz) i bez góry; trzy próbki na zmianę.
-      const kF = new Tone.Filter({ type: "lowpass", frequency: 900 }).connect(B.lim);
+      // Stopa: niska i miękka (autor, 12.12.2026: „wolę niską miękką niż bęben”; bęben ramowy odrzucony): wielki bęben
+      // koncertowy grany cicho (ton ok. 42 Hz), przycięty do 0,65 s i ścięty filtrem do samego dołu; trzy próbki na zmianę.
+      const kF = new Tone.Filter({ type: "lowpass", frequency: 160, rolloff: -24 }).connect(B.lim);
       const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -2).connect(kF);
       // Pady: psałterium smyczkowe (metalowe struny grane smyczkiem), akord z septymą i noną, w wolnym chorusie i dużym
-      // pogłosie, bez błota pod 150 Hz; przysiadają pod stopą.
+      // pogłosie, bez błota pod 150 Hz; przysiadają pod stopą. Oktawę niżej i ciemniej (autor, 12.12.2026: „akordy za
+      // wysoko”, ciemny klimat w Ambiencie): psałterium gra naprawdę od A#4, więc niżej to wolniejsze odtwarzanie próbek.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       padHp.connect(pumped(B.rev, 0.3)); padHp.connect(pumped(new Tone.Gain(0.6).connect(B.lim), 0.3));
       const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
-      const padF = new Tone.Filter({ type: "lowpass", frequency: 2600, rolloff: -12 }).connect(padCh);
-      const padLfo = new Tone.LFO({ frequency: 0.05, min: 1800, max: 3200 }).connect(padF.frequency).start();
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 1300, rolloff: -12 }).connect(padCh);
+      const padLfo = new Tone.LFO({ frequency: 0.05, min: 900, max: 1800 }).connect(padF.frequency).start();
       const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -17.5) /* z pomiaru: przy −14 −0,7 względem stopy, cel −4 jak w pierwszej wersji */.connect(padF);
       pad.attack = 0.6;
       // Tło: ocean drum w pętli jak szum przestrzeni, przez wolno pływający filtr, głównie w pogłosie; ile go jest, wyznacza
@@ -715,7 +717,7 @@ const GENRES = {
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(pumped(B.lim, 0.8));
       const bF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24 }).connect(bSat);
       bF.connect(new Tone.Gain(0.2).connect(B.rev));
-      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -17.5) /* z pomiaru: przy −12 +1,5, cel −4 */.connect(bF);
+      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -15.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”) */.connect(bF);
       const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() / 69.54; };
       // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
@@ -736,7 +738,7 @@ const GENRES = {
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
-            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, 0));
+            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1));
             pad.releaseAll(t); pad.triggerAttack(notes, t + 0.03, 0.45 + E.busy() * 0.2);
             didge.playbackRate = bassRate(chordDeg);
             const dk = clamp(Math.log(Math.max(cur.dens, 0.1) / 0.5) / Math.log(30), 0, 1);
@@ -752,10 +754,10 @@ const GENRES = {
           melody.triggerAttackRelease(n, 2.5, t, mel ? 0.45 + Math.min(windChange(i) / 12, 1) * 0.3 : 0.5);
           E.note(n, t); if (mel) E.mel(i, t, n);
         },
-        // Każdy błysk to stłumiony bęben ramowy; pady, tło i bas przysiadają i wracają przed następnym błyskiem.
+        // Każdy błysk to niskie, miękkie uderzenie; pady, tło i bas przysiadają i wracają przed następnym błyskiem.
         pulse(t) {
           const k = kick.player(beat % 4 === 0 ? "a" : beat % 2 ? "c" : "b"); beat++;
-          if (k.loaded) { k.playbackRate = 0.8; k.start(t); }
+          if (k.loaded) k.start(t);
           for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t + 0.005); g.gain.exponentialRampToValueAtTime(1, t + 0.55); }
         },
       };
