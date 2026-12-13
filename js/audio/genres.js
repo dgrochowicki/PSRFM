@@ -684,7 +684,7 @@ const GENRES = {
   // Próbki z VCSL (CC0, opis w audio/README.md): bęben ramowy, psałterium smyczkowe (wybór autora), ocean drum,
   // didgeridoo, dzwonki ręczne. Pierwsza wersja z syntezy i późniejsze (bas z melodią, smyczki, śpiewający szum) w historii gita.
   deepspace: {
-    label: "Ambient", level: -2.5, /* 13.12.2026 z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
+    label: "Ambient", level: -3, /* 13.12.2026: przy −2,5 i stopie −7 +1,8 od mediany; z nową stopą przy −2 +3,4 od mediany (stopa potem −5 dB); wcześniej z pomiaru 12.12.2026: przy −1 i głośniejszych warstwach +3,2 od mediany; po ściszeniu warstw do sprawdzenia */ pulseRole: "Stopa", thin: true, scales: ["aeolian", "phrygian"],
     how: (psr) => `Deep space ambient, played only by real instruments. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is a low, soft boom of a big drum, and everything breathes in after it. A bowed psaltery, slowed down an octave, holds dark, shimmering chords that follow the solar wind, an ocean drum rolls in the distance like the space between, and a didgeridoo hums the root of the chord. Hand chimes play the melody written by the solar wind.`,
     make(B) {
       const pumps = [];
@@ -692,7 +692,7 @@ const GENRES = {
       // Stopa: niska i miękka (autor, 12.12.2026: „wolę niską miękką niż bęben”; bęben ramowy odrzucony): wielki bęben
       // koncertowy grany cicho (ton ok. 42 Hz), przycięty do 0,65 s i ścięty filtrem do samego dołu; trzy próbki na zmianę.
       const kF = new Tone.Filter({ type: "lowpass", frequency: 160, rolloff: -24 }).connect(B.lim);
-      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -7) /* z pomiaru 13.12.2026: wielki bęben przy −2 o 5,2 dB głośniej od ramowego */.connect(kF);
+      const kick = vol(new Tone.Players({ a: "audio/ds-stopa-1.m4a", b: "audio/ds-stopa-2.m4a", c: "audio/ds-stopa-3.m4a" }), -11) /* z pomiaru 13.12.2026: wielki bęben przy −2 o 5,2 dB głośniej od ramowego; przy −7 reszta dalej ok. 4 dB za cicho (kompresor ściskał stopę) */.connect(kF);
       // Pady: psałterium smyczkowe (metalowe struny grane smyczkiem), akord z septymą i noną, w wolnym chorusie i dużym
       // pogłosie, bez błota pod 150 Hz; przysiadają pod stopą. Oktawę niżej i ciemniej (autor, 12.12.2026: „akordy za
       // wysoko”, ciemny klimat w Ambiencie): psałterium gra naprawdę od A#4, więc niżej to wolniejsze odtwarzanie próbek.
