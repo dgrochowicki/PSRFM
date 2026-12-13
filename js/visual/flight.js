@@ -7,7 +7,7 @@
 // Wszystko liczone w jednej przestrzeni z jedną kamerą, więc płynie razem: bliższe szybciej, dalsze wolniej.
 // Prędkość wiatru = prędkość lotu (w wąskim zakresie), gęstość = ile pyłu tuż przy nas, błysk pulsara = w głębi
 // pojawia się jedna gwiazda, nuta melodii rozpala gwiazdę w kolorze pulsara, Bz na południe = róż, rozbłysk = rozjaśnienie.
-const FLT = { on: true, /* dla wszystkich od 8.12.2026 (autor: „dodajemy na proda”) */ lit: 0, speed: 0.05, t: 0, pulse: 0, spr: new Map(),
+const FLT = { on: true, /* dla wszystkich od 8.12.2026 (autor: „dodajemy na proda”) */ lit: 0, kEnv: 0, nEnv: 0, speed: 0.05, t: 0, pulse: 0, spr: new Map(),
   cam: null, fwd: null, om: 0, roll: 0 };
 // Warstwy wymyślonych gwiazd: [od, ile, głębokość min, max]; gwiazdy, pył przy nas, dalekie (na nich pojawiają się gwiazdy z błysku).
 const FLT_L = { star: [0, 1700, 0.06, 1], dust: [1700, 1400, 0.03, 0.3], far: [3100, 120, 1, 3] };
@@ -132,7 +132,11 @@ function drawFlight(dt, time) {
   // Okładka na YouTube (tools/render.mjs --cover, autor 9.12.2026: klatka była za ciemna): jaśniej, grubiej, więcej poświat.
   const cov = !!window.__cover, fb = window.__fltBoost || 1; // fb: film (render --jasno), autor 11.12.2026: „za ciemno”
   const boost = cov ? 2.4 : fb, wide = cov ? 1.6 : 1 + (fb - 1) * 0.5; // okładka: autor „jeszcze jaśniej”
-  const sky = (1 + vis.pulseT * 0.1 + vis.flareT * Math.min(1, vis.flareLevel / 4) * 0.6) * boost;
+  // Bit i melodia rozjaśniają mijane gwiazdy (autor, 13.12.2026, film J2144: „nie akcentuje bitu i melodii przez delikatne
+  // rozświetlenie mijających nas gwiazd”): błysk krótko (gaśnie w ok. 0,5 s), nuta słabiej i dłużej.
+  FLT.kEnv *= Math.exp(-dt * 2.5); FLT.nEnv *= Math.exp(-dt * 1.4);
+  const lift = 1 + FLT.kEnv * 0.45 + FLT.nEnv * 0.25;
+  const sky = (1 + FLT.kEnv * 0.2 + FLT.nEnv * 0.1 + vis.flareT * Math.min(1, vis.flareLevel / 4) * 0.6) * boost;
   const tint = mix([235, 238, 255], ROSE, south * 0.7).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
   const dustCol = mix(tint, pal[2], 0.3).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7);
 
@@ -163,14 +167,15 @@ function drawFlight(dt, time) {
     const i = FLT_L.far[0] + Math.floor(Math.random() * FLT_L.far[1]);
     fltPut(i, B, cx, cy, f, 1.2 + Math.random() * 0.8);
     FLT.age[i] = 1.1; FLT.k[i] = 1; FLT.m[i] = 0.3 + Math.random() * 0.35; // potem zwykła, bez poświaty (autor: przy gęstym bicie za dużo świecących)
+    FLT.kEnv = 1;
   }
   FLT.pulse = kick;
-  // Nuty: każda zapala jedną gwiazdę średnio daleko (widać, jak płynie i gaśnie).
+  // Nuty: każda zapala trzy gwiazdy średnio daleko (widać, jak płyną i gasną).
   while (FLT.lit > 0) {
-    FLT.lit--;
-    for (let k = 0; k < 20; k++) {
+    FLT.lit--; FLT.nEnv = 1;
+    for (let k = 0, n = 0; k < 60 && n < 3; k++) {
       const i = Math.floor(Math.random() * FLT_L.star[1]), z = (FLT.p[i * 3] - FLT.cam[0]) * B.f[0] + (FLT.p[i * 3 + 1] - FLT.cam[1]) * B.f[1] + (FLT.p[i * 3 + 2] - FLT.cam[2]) * B.f[2];
-      if (z > 0.3 && z < 0.8) { FLT.glow[i] = 1; break; }
+      if (z > 0.3 && z < 0.8) { FLT.glow[i] = 1; n++; } // trzy gwiazdy na nutę (wcześniej jedna)
     }
   }
 
@@ -200,6 +205,7 @@ function drawFlight(dt, time) {
     else if (L === FLT_L.far) { a = 0.2 + m * 0.5 + kk * 0.6; w = 0.6 + m * 1.2 + kk * 0.8; }
     else { a = 0.15 + near * near * 0.7; w = 0.6 + near * 0.6; }
     if (g > 0.02) { col = pal[3]; a += g * 0.8; w += g; }
+    if (L !== FLT_L.far) a *= lift;
     a = clamp(a * fade * sky, 0, 1);
     if (a < 0.02) continue;
     if (cov && L === FLT_L.star && i % 37 === 0 && near > 0.3) { col = pal[3]; a = Math.min(1, a + 0.4); } // na okładce kilka gwiazd w kolorze pulsara
