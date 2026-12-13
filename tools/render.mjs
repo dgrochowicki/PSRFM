@@ -173,7 +173,8 @@ await page.addInitScript(() => {
   });
 });
 await page.route(/noaa\.gov/, (r) => r.abort()); // dane podaje renderer
-await page.goto(`http://localhost:${PORT}/`);
+// PFM_QUERY (np. "?dev"): render wersji pod ?dev, do sprawdzenia szkicu w chmurze (13.12.2026, Cymatyka 2).
+await page.goto(`http://localhost:${PORT}/${process.env.PFM_QUERY || ""}`);
 await page.waitForFunction(() => typeof mode !== "undefined" && onRecording(), null, { timeout: 20000 }).catch(() => {});
 const info = await page.evaluate(([id, style, genre]) => {
   window.__applyLive = applyLive; clearInterval(liveTimer);

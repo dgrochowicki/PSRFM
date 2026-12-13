@@ -51,6 +51,8 @@ jobs:
           COVER=$(node -e "console.log(require('./tools/klatka.json').dane ? '--thumb-dane' : '--cover')")
           GEN=$(node -e "const g = require('./tools/klatka.json').genre; console.log(g ? '--genre ' + g.replace(/ /g, '_') : '')")
           GEN="$GEN $(node -e "const j = require('./tools/klatka.json').jasno; console.log(j ? '--jasno ' + j : '')")"
+          # "query": "?dev" w zamówieniu: klatka z wersji pod ?dev (szkic stylu, 13.12.2026).
+          export PFM_QUERY=$(node -e "console.log(require('./tools/klatka.json').query || '')")
           FFMPEG=$(which ffmpeg) node tools/render.mjs --psr ${{ matrix.psr }} --min $MIN --style $S --thumb ${{ matrix.thumb }} $COVER $GEN --name k 2>&1 | tail -15
           mkdir -p out && cp renders/k/miniatura.jpg "out/${{ matrix.psr }}-$S-${{ matrix.thumb }}s.jpg"
       - uses: actions/upload-artifact@v4
