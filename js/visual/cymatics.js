@@ -63,16 +63,18 @@ void main(){
   vec2 jj = (vec2(h(cell + floor(T*10.)), h(cell + floor(T*10.) + 17.3)) - .5) * jit;
   float f = field((cell + .5) / 240. + jj);
   float w = wid * (1. + 1.6*sin(mixK*3.14159)); // w czasie zmiany figury piasek się rozsypuje
-  float d = exp(-f*f / (w*w)), halo = exp(-f*f / (16.*w*w));
+  float d = exp(-f*f / (w*w)), halo = exp(-f*f / (16.*w*w)), wide = exp(-f*f / (80.*w*w));
   float grain = step(h(cell + 3.1), d*dens + .025);
-  float heat = grain * (.3 + .95*d) + .22*halo*dens;
-  heat += exp(-r*r*300.) * (.5 + 1.2*beat); // jądro: pulsar w środku płytki
+  // Linie świecą kolorem pulsara (c2–c3), poświata wokół nich c1; do bieli dochodzi dopiero błysk i rozbłysk (13.12.2026:
+  // pierwsza klatka była prawie biała).
+  float heat = grain * (.22 + .52*d) + .38*halo*dens + .14*wide;
+  heat += exp(-r*r*1100.) * (.45 + 1.1*beat); // jądro: pulsar w środku płytki
   heat *= (.8 + .55*beat + .9*flare) * smoothstep(1.45, .95, r);
   vec3 col = c0 * .55;
-  col = mix(col, c1, smoothstep(.0, .3, heat));
-  col = mix(col, c2, smoothstep(.25, .7, heat));
-  col = mix(col, c3, smoothstep(.65, 1.05, heat));
-  col += vec3(1.) * smoothstep(1.05, 1.6, heat) * .5;
+  col = mix(col, c1, smoothstep(.0, .25, heat));
+  col = mix(col, c2, smoothstep(.2, .55, heat));
+  col = mix(col, c3, smoothstep(.55, .95, heat));
+  col += vec3(1.) * smoothstep(.95, 1.5, heat) * .4;
   col = mix(col, vec3(dot(col, vec3(.3,.5,.2))) * vec3(1.05,.55,.8), dark*.35);
   col *= 1. - .35*dot(uv, uv);
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
