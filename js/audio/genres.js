@@ -731,7 +731,8 @@ const GENRES = {
         tun: [],
         step(t, s, bar) {
           // Pętle (tło i bas) ruszają, gdy próbki są już wczytane, i grają bez przerwy (po Stop wstrzymuje się cały dźwięk).
-          for (const p of [ocean, didge]) if (p.loaded && p.state !== "started") p.start(t);
+          // Raz na całe granie (flaga, nie p.state: stan liczony „teraz” jeszcze nie widzi startu zaplanowanego na za chwilę).
+          for (const p of [ocean, didge]) if (p.loaded && !p.__on) { p.start(t); p.__on = true; }
           if (s === 0) Tone.Draw.schedule(() => vis.beat(), t);
           // Akord co 2 takty (ok. 5,7 s): z wiatru, a bez danych z kolejki; pad z septymą i noną, bas na podstawie.
           if (s === 0 && bar % 2 === 0) {
@@ -756,7 +757,9 @@ const GENRES = {
         // Każdy błysk to niskie, miękkie uderzenie; pady, tło i bas przysiadają i wracają przed następnym błyskiem.
         pulse(t) {
           const k = kick.player(beat % 4 === 0 ? "a" : beat % 2 ? "c" : "b"); beat++;
-          if (k.loaded) k.start(t);
+          // Po szybkim Stop i Play kontekst stoi i błysk wypada w tej samej chwili co poprzedni start tej próbki: Tone 14 rzuca
+          // wtedy „Start time must be strictly greater…” (test dymny, 13.12.2026), więc start zawsze choć trochę później.
+          if (k.loaded) { const tt = Math.max(t, (k.__t || 0) + 0.002); k.start(tt); k.__t = tt; }
           for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t + 0.005); g.gain.exponentialRampToValueAtTime(1, t + 0.55); }
         },
       };
