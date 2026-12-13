@@ -699,9 +699,9 @@ const GENRES = {
       const padHp = new Tone.Filter({ type: "highpass", frequency: 150 });
       padHp.connect(pumped(B.rev, 0.3)); padHp.connect(pumped(new Tone.Gain(0.6).connect(B.lim), 0.3));
       const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
-      const padF = new Tone.Filter({ type: "lowpass", frequency: 1300, rolloff: -12 }).connect(padCh);
-      const padLfo = new Tone.LFO({ frequency: 0.05, min: 900, max: 1800 }).connect(padF.frequency).start();
-      const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -16.5) /* z pomiaru: przy −14 −0,7 względem stopy, cel −4 jak w pierwszej wersji; oktawę niżej +1 dB */.connect(padF);
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padCh);
+      const padLfo = new Tone.LFO({ frequency: 0.05, min: 600, max: 1200 }).connect(padF.frequency).start();
+      const pad = vol(sampler({ "A#4": "ds-psalt-As4", C5: "ds-psalt-C5", D5: "ds-psalt-D5", E5: "ds-psalt-E5", "F#5": "ds-psalt-Fs5", "G#5": "ds-psalt-Gs5", "A#5": "ds-psalt-As5", C6: "ds-psalt-C6", D6: "ds-psalt-D6", E6: "ds-psalt-E6", "F#6": "ds-psalt-Fs6" }, 3), -19.5) /* z pomiaru: przy −14 −0,7 względem stopy, cel −4 jak w pierwszej wersji; oktawę niżej +1 dB; −3 dB (autor, 13.12.2026: „akordy za głośno i za wysoko”) */.connect(padF);
       pad.attack = 0.6;
       // Tło: ocean drum w pętli jak szum przestrzeni, przez wolno pływający filtr, głównie w pogłosie; ile go jest, wyznacza
       // gęstość wiatru (od −5 do +3 dB, nigdy nie znika; autor, 11.12.2026). Przysiada pod stopą.
@@ -717,12 +717,12 @@ const GENRES = {
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.3 }).connect(pumped(B.lim, 0.8));
       const bF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -24 }).connect(bSat);
       bF.connect(new Tone.Gain(0.2).connect(B.rev));
-      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -15.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”) */.connect(bF);
+      const didge = vol(new Tone.Player({ url: "audio/ds-didgeridoo.m4a", loop: true, fadeIn: 1.5 }), -12.5) /* z pomiaru: przy −12 +1,5, cel −4; +2 dB (autor, 12.12.2026: „bas ok, można lekko głośniej”); +3 dB (autor, 13.12.2026: „bas za cicho”) */.connect(bF);
       const bassRate = (deg) => { let m = Tone.Frequency(E.n(deg, -3)).toMidi(); while (m > 45) m -= 12; while (m < 34) m += 12; return Tone.Frequency(m, "midi").toFrequency() / 69.54; };
       // Melodia: dzwonki ręczne, miękkie i okrągłe, w pogłosie i echu, w głosie z By.
       const mF = new Tone.Filter({ type: "lowpass", frequency: 3500 });
       mF.connect(B.side(B.rev)); mF.connect(B.side(new Tone.Gain(0.6).connect(B.lim))); mF.connect(new Tone.Gain(0.3).connect(B.delay));
-      const melody = vol(sampler({ C4: "ds-chime-C4", D4: "ds-chime-D4", E4: "ds-chime-E4", "F#4": "ds-chime-Fs4", "G#4": "ds-chime-Gs4", "A#4": "ds-chime-As4", C5: "ds-chime-C5", D5: "ds-chime-D5", E5: "ds-chime-E5", "F#5": "ds-chime-Fs5", "G#5": "ds-chime-Gs5", A5: "ds-chime-A5", C6: "ds-chime-C6", D6: "ds-chime-D6", E6: "ds-chime-E6", "F#6": "ds-chime-Fs6", "G#6": "ds-chime-Gs6", "A#6": "ds-chime-As6", C7: "ds-chime-C7" }, 2.5), -31) /* z pomiaru: przy −16 +2,9, cel −12 */.connect(mF);
+      const melody = vol(sampler({ C4: "ds-chime-C4", D4: "ds-chime-D4", E4: "ds-chime-E4", "F#4": "ds-chime-Fs4", "G#4": "ds-chime-Gs4", "A#4": "ds-chime-As4", C5: "ds-chime-C5", D5: "ds-chime-D5", E5: "ds-chime-E5", "F#5": "ds-chime-Fs5", "G#5": "ds-chime-Gs5", A5: "ds-chime-A5", C6: "ds-chime-C6", D6: "ds-chime-D6", E6: "ds-chime-E6", "F#6": "ds-chime-Fs6", "G#6": "ds-chime-Gs6", "A#6": "ds-chime-As6", C7: "ds-chime-C7" }, 2.5), -29) /* z pomiaru: przy −16 +2,9, cel −12; +2 dB (autor, 13.12.2026: „melodia delikatnie za cicho”) */.connect(mF);
       const prog = [0, 5, 3, 6];
       let chordDeg = 0, beat = 0;
       const motif = new Motif(16, [0, 7], 0.35);
@@ -738,7 +738,7 @@ const GENRES = {
           if (s === 0 && bar % 2 === 0) {
             const part = (bar / 2) % 4;
             chordDeg = windChord(part) ?? prog[part];
-            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1));
+            const notes = chordDegs(chordDeg, 3).map((d) => E.n(d, -1)); // bez septymy i nony: ciemniej, góra akordu niżej (autor, 13.12.2026)
             pad.releaseAll(t); pad.triggerAttack(notes, t + 0.03, 0.45 + E.busy() * 0.2);
             didge.playbackRate = bassRate(chordDeg);
             const dk = clamp(Math.log(Math.max(cur.dens, 0.1) / 0.5) / Math.log(30), 0, 1);
