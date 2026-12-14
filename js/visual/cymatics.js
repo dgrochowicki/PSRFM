@@ -58,13 +58,16 @@ void main(){
   vec3 P = rd * (dot(C, nn) / dot(rd, nn)) - C;
   vec2 p = vec2(P.x, dot(P, vec3(0., cos(tilt), -sin(tilt))));
   float r = length(p);
-  // Ziarna: komórki na płytce (obracają się i pochylają razem z nią), każde lekko drży z wiatrem.
-  vec2 cell = floor(p * 240.);
+  // Ziarna: komórki na płytce (obracają się i pochylają razem z nią), w każdej okrągłe, miękkie ziarenko w losowym
+  // miejscu, lekko drżące z wiatrem (14.12.2026: kwadratowe komórki wyglądały jak powiększony pixel art).
+  vec2 q = p * 300., cell = floor(q);
   vec2 jj = (vec2(h(cell + floor(T*10.)), h(cell + floor(T*10.) + 17.3)) - .5) * jit;
-  float f = field((cell + .5) / 240. + jj);
+  vec2 gc = vec2(h(cell + 7.7), h(cell + 9.1)) * .5 + .25;
+  float f = field((cell + gc) / 300. + jj);
+  float disc = smoothstep(.42, .12, length(fract(q) - gc - jj * 300.));
   float w = wid * (1. + 1.6*sin(mixK*3.14159)); // w czasie zmiany figury piasek się rozsypuje
   float d = exp(-f*f / (w*w)), halo = exp(-f*f / (16.*w*w)), wide = exp(-f*f / (80.*w*w));
-  float grain = step(h(cell + 3.1), d*dens + .025);
+  float grain = step(h(cell + 3.1), d*dens + .025) * disc * 1.35;
   // Linie świecą kolorem pulsara (c2–c3), poświata wokół nich c1; do bieli dochodzi dopiero błysk i rozbłysk (13.12.2026:
   // pierwsza klatka była prawie biała).
   float heat = grain * (.22 + .52*d) + .38*halo*dens + .14*wide;
@@ -88,7 +91,9 @@ function drawCymatics2(dt, time) {
   const e = CY2.k * CY2.k * (3 - 2 * CY2.k);
   CY2.rot += dt * map(cur.wind, 300, 800, 0.015, 0.06);
   const A = CY2_MODES[CY2.from], B = CY2_MODES[CY2.to];
-  runShader(CY2.S, dt, 1, (gl, U) => {
+  // Ostrzej niż inne style (do 1800 px zamiast 960): ziarenka są drobne i rozciągnięte robiły się kanciaste.
+  const kRes = Math.min(DPR, 1800 / W);
+  shaderFrame(CY2.S, Math.round(W * kRes), Math.round(H * kRes), dt, 1, (gl, U) => {
     gl.uniform4f(U.mA, A[0], A[1], A[2], A[3]); gl.uniform1f(U.lA, A[4]);
     gl.uniform4f(U.mB, B[0], B[1], B[2], B[3]); gl.uniform1f(U.lB, B[4]);
     gl.uniform1f(U.mixK, e);
@@ -101,4 +106,6 @@ function drawCymatics2(dt, time) {
     gl.uniform1f(U.dark, southward());
     gl.uniform1f(U.flare, Math.min(1, vis.flareT * (vis.flareLevel >= 4 ? 1 : 0.6)));
   });
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(CY2.S.c, 0, 0, W, H);
 }
