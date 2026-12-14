@@ -64,10 +64,10 @@ void main(){
   vec2 jj = (vec2(h(cell + floor(T*10.)), h(cell + floor(T*10.) + 17.3)) - .5) * jit;
   vec2 gc = vec2(h(cell + 7.7), h(cell + 9.1)) * .5 + .25;
   float f = field((cell + gc) / 300. + jj);
-  float disc = smoothstep(.42, .12, length(fract(q) - gc - jj * 300.));
+  float disc = smoothstep(.5, .15, length(fract(q) - gc - jj * 300.));
   float w = wid * (1. + 1.6*sin(mixK*3.14159)); // w czasie zmiany figury piasek się rozsypuje
   float d = exp(-f*f / (w*w)), halo = exp(-f*f / (16.*w*w)), wide = exp(-f*f / (80.*w*w));
-  float grain = step(h(cell + 3.1), d*dens + .025) * disc * 1.35;
+  float grain = step(h(cell + 3.1), d*dens + .025) * disc * 2.1; // okrągłe ziarna zajmują mniej miejsca niż kwadraty, więc jaśniejsze
   // Linie świecą kolorem pulsara (c2–c3), poświata wokół nich c1; do bieli dochodzi dopiero błysk i rozbłysk (13.12.2026:
   // pierwsza klatka była prawie biała).
   float heat = grain * (.22 + .52*d) + .38*halo*dens + .14*wide;
