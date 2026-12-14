@@ -33,7 +33,7 @@ function drawCymatics(dt, time) {
   }
 }
 
-// ---------- Cymatyka 2 (13.12.2026, tylko pod ?dev; autor: „kolory pulsara, okrągła”) ----------
+// ---------- Cymatyka 2 (13.12.2026, autor: „kolory pulsara, okrągła”; dla wszystkich od 14.12.2026) ----------
 // Wzór: nagranie autora (curlflow.eu). Okrągła płytka na cały ekran, lekko przechylona i wolno obracana; piasek świeci
 // w kolorach pulsara (MARBLE_PAL). Dwie warstwy (14.12.2026, autor: piasek malowany shaderem „wygląda jak pixel art”):
 // miękka poświata linii w niskiej rozdzielczości (shader na cały ekran) i prawdziwe ziarna, do 120 tys. punktów WebGL
@@ -43,7 +43,8 @@ function drawCymatics(dt, time) {
 // Figura z akordu jak w starej (najniższa nuta + przesunięcie pulsara); przy zmianie piasek rozsypuje się i w 2,5 s
 // zbiega do nowych linii. Wiatr: drżenie ziaren i obrót, gęstość: ile piasku, błysk podrzuca, rozbłysk rozpala,
 // Bz na południe ściemnia i różowi. `?dev&stary` pokazuje starą wersję. Bez WebGL zostaje stara.
-const CY2_ON = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location.search);
+// Dla wszystkich od 14.12.2026 (autor: „wypuść ją”); stara pod `?dev&stary`.
+const CY2_ON = !/[?&]stary\b/.test(location.search);
 // Mody okrągłej płytki: [kąt n1, pierścienie k1, kąt n2, pierścienie k2, udział drugiego]. Dwa mody naraz dają płatki.
 const CY2_MODES = [[6, 4, 3, 7, 0.6], [8, 5, 4, 3, -0.5], [5, 6, 10, 3, 0.55], [12, 4, 6, 6, 0.5], [7, 5, 14, 3, -0.45], [9, 3, 3, 8, 0.6],
   [10, 6, 5, 4, -0.55], [4, 7, 8, 5, 0.5], [14, 5, 7, 7, 0.4], [11, 4, 6, 8, -0.5], [16, 6, 8, 3, 0.45], [3, 9, 12, 5, 0.5]];
