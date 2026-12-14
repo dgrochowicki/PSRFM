@@ -36,7 +36,7 @@ function drawCymatics(dt, time) {
 // ---------- Cymatyka 2 (13.12.2026, tylko pod ?dev; autor: „kolory pulsara, okrągła”) ----------
 // Wzór: nagranie autora (curlflow.eu). Okrągła płytka na cały ekran, lekko przechylona i wolno obracana; piasek świeci
 // w kolorach pulsara (MARBLE_PAL). Dwie warstwy (14.12.2026, autor: piasek malowany shaderem „wygląda jak pixel art”):
-// miękka poświata linii w niskiej rozdzielczości (shader na cały ekran) i prawdziwe ziarna, ok. 60 tys. punktów WebGL
+// miękka poświata linii w niskiej rozdzielczości (shader na cały ekran) i prawdziwe ziarna, do 120 tys. punktów WebGL
 // w pełnej rozdzielczości ekranu, dodawane światłem (gdzie się zbiegają, tam jaśniej). Ziarno nie ma pamięci: z miejsca
 // startowego kilka kroków zsuwa się po spadku pola do najbliższej linii węzłowej, więc przy płynnej zmianie figury
 // piasek sam przepływa do nowych linii.
@@ -110,9 +110,9 @@ varying float v;
 void main(){
   float k = smoothstep(.5, .25, length(gl_PointCoord - .5));
   vec3 col = mix(c2, c3, clamp(v, 0., 1.)) + vec3(.6) * max(v - .9, 0.);
-  gl_FragColor = vec4(tint(col) * v * k * .35, 1.);
+  gl_FragColor = vec4(tint(col) * v * k * .6, 1.);
 }`;
-const CY2_N = 60000;
+const CY2_N = 120000; // 60 tys. dawało za cienkie linie (pierwsza klatka, 14.12.2026)
 function makeCyGrains() {
   const c = document.createElement("canvas");
   const gl = c.getContext("webgl", { antialias: false, premultipliedAlpha: true, alpha: true });
@@ -167,7 +167,7 @@ function drawCymatics2(dt, time) {
   if (P.c.width !== w || P.c.height !== hh) { P.c.width = w; P.c.height = hh; gl.viewport(0, 0, w, hh); }
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   CY2.S.pal.forEach((col, i) => gl.uniform3fv(P.U["c" + i], col));
-  gl.uniform2f(P.U.R, w, hh); gl.uniform1f(P.U.T, CY2.S.t); gl.uniform1f(P.U.px, 1.7 * DPR);
+  gl.uniform2f(P.U.R, w, hh); gl.uniform1f(P.U.T, CY2.S.t); gl.uniform1f(P.U.px, 2 * DPR);
   set(gl, P.U);
   gl.drawArrays(gl.POINTS, 0, Math.round(CY2_N * map(cur.dens, 1, 15, 0.45, 1)));
   ctx.globalCompositeOperation = "lighter";
