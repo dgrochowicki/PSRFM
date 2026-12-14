@@ -6,8 +6,8 @@ const CY_MODES = [[2, 5], [3, 7], [2, 7], [3, 8], [4, 7], [1, 6], [3, 5], [5, 8]
 function drawCymatics(dt, time) {
   // Nowa wersja pod ?dev; shader tworzony przy pierwszej klatce, bo makeShader() jest w marble.js, wczytywanym później.
   if (CY2_ON) {
-    if (CY2.S === undefined) CY2.S = makeShader(CY2_FRAG, ["beat", "dark", "flare", "mixK", "lA", "lB", "wid", "dens", "jit", "tilt", "rot", "mA", "mB"]);
-    if (CY2.S) return drawCymatics2(dt, time);
+    if (CY2.S === undefined) { CY2.S = makeShader(CY2_FRAG, CY2_U); CY2.P = CY2.S && makeCyGrains(); }
+    if (CY2.S && CY2.P) return drawCymatics2(dt, time);
   }
   ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
   if (!CY.ready) { for (let i = 0; i < CY_MAX; i++) { CY.x[i] = Math.random(); CY.y[i] = Math.random(); } CY.ready = true; }
@@ -34,8 +34,12 @@ function drawCymatics(dt, time) {
 }
 
 // ---------- Cymatyka 2 (13.12.2026, tylko pod ?dev; autor: „kolory pulsara, okrągła”) ----------
-// Wzór: nagranie autora (curlflow.eu). Okrągła płytka na cały ekran, lekko przechylona i wolno obracana; piasek świeci:
-// gdzie go dużo (linie węzłowe), tam goręcej, od ciemnego tła przez kolory pulsara (MARBLE_PAL) do bieli. Liczone w WebGL.
+// Wzór: nagranie autora (curlflow.eu). Okrągła płytka na cały ekran, lekko przechylona i wolno obracana; piasek świeci
+// w kolorach pulsara (MARBLE_PAL). Dwie warstwy (14.12.2026, autor: piasek malowany shaderem „wygląda jak pixel art”):
+// miękka poświata linii w niskiej rozdzielczości (shader na cały ekran) i prawdziwe ziarna, ok. 60 tys. punktów WebGL
+// w pełnej rozdzielczości ekranu, dodawane światłem (gdzie się zbiegają, tam jaśniej). Ziarno nie ma pamięci: z miejsca
+// startowego kilka kroków zsuwa się po spadku pola do najbliższej linii węzłowej, więc przy płynnej zmianie figury
+// piasek sam przepływa do nowych linii.
 // Figura z akordu jak w starej (najniższa nuta + przesunięcie pulsara); przy zmianie piasek rozsypuje się i w 2,5 s
 // zbiega do nowych linii. Wiatr: drżenie ziaren i obrót, gęstość: ile piasku, błysk podrzuca, rozbłysk rozpala,
 // Bz na południe ściemnia i różowi. `?dev&stary` pokazuje starą wersję. Bez WebGL zostaje stara.
@@ -43,13 +47,19 @@ const CY2_ON = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location
 // Mody okrągłej płytki: [kąt n1, pierścienie k1, kąt n2, pierścienie k2, udział drugiego]. Dwa mody naraz dają płatki.
 const CY2_MODES = [[6, 4, 3, 7, 0.6], [8, 5, 4, 3, -0.5], [5, 6, 10, 3, 0.55], [12, 4, 6, 6, 0.5], [7, 5, 14, 3, -0.45], [9, 3, 3, 8, 0.6],
   [10, 6, 5, 4, -0.55], [4, 7, 8, 5, 0.5], [14, 5, 7, 7, 0.4], [11, 4, 6, 8, -0.5], [16, 6, 8, 3, 0.45], [3, 9, 12, 5, 0.5]];
-const CY2_FRAG = `precision highp float;
-uniform vec2 R; uniform float T, beat, dark, flare, mixK, lA, lB, wid, dens, jit, tilt, rot; uniform vec4 mA, mB; uniform vec3 c0, c1, c2, c3;
+const CY2_U = ["beat", "dark", "flare", "mixK", "lA", "lB", "wid", "dens", "jit", "tilt", "rot", "mA", "mB", "px"];
+// Wspólne dla obu warstw: pole płytki (dwa mody okrągłej płytki, płynne przejście między figurami).
+const CY2_GLSL = `
+uniform float T, beat, dark, flare, mixK, lA, lB, wid, dens, jit, tilt, rot, px; uniform vec4 mA, mB; uniform vec3 c0, c1, c2, c3;
 float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float mode(vec4 m, float l, float r, float a){
   return cos(m.y*3.14159*r - m.x*.785) * cos(m.x*a) + l * cos(m.w*3.14159*r - m.z*.785) * cos(m.z*a); }
 float field(vec2 p){ float r = length(p), a = atan(p.y, p.x) + rot;
   return mix(mode(mA, lA, r, a), mode(mB, lB, r, a), mixK); }
+vec3 tint(vec3 col){ return mix(col, vec3(dot(col, vec3(.3,.5,.2))) * vec3(1.05,.55,.8), dark*.35); }`;
+// Poświata: tylko miękkie światło wokół linii i jądro, liczone w niskiej rozdzielczości (jest rozmyte, więc nie widać).
+const CY2_FRAG = `precision highp float;
+uniform vec2 R;` + CY2_GLSL + `
 void main(){
   // Dłuższy bok ekranu to średnica płytki: na komputerze i na telefonie płytka wypełnia cały ekran.
   vec2 uv = (gl_FragCoord.xy - .5*R) / max(R.x, R.y) * 2.;
@@ -57,32 +67,78 @@ void main(){
   vec3 rd = normalize(vec3(uv, -2.4)), C = vec3(0., 0., -2.4), nn = vec3(0., sin(tilt), cos(tilt));
   vec3 P = rd * (dot(C, nn) / dot(rd, nn)) - C;
   vec2 p = vec2(P.x, dot(P, vec3(0., cos(tilt), -sin(tilt))));
-  float r = length(p);
-  // Ziarna: komórki na płytce (obracają się i pochylają razem z nią), w każdej okrągłe, miękkie ziarenko w losowym
-  // miejscu, lekko drżące z wiatrem (14.12.2026: kwadratowe komórki wyglądały jak powiększony pixel art).
-  vec2 q = p * 300., cell = floor(q);
-  vec2 jj = (vec2(h(cell + floor(T*10.)), h(cell + floor(T*10.) + 17.3)) - .5) * jit;
-  vec2 gc = vec2(h(cell + 7.7), h(cell + 9.1)) * .5 + .25;
-  float f = field((cell + gc) / 300. + jj);
-  float disc = smoothstep(.5, .15, length(fract(q) - gc - jj * 300.));
+  float r = length(p), f = field(p);
   float w = wid * (1. + 1.6*sin(mixK*3.14159)); // w czasie zmiany figury piasek się rozsypuje
-  float d = exp(-f*f / (w*w)), halo = exp(-f*f / (16.*w*w)), wide = exp(-f*f / (80.*w*w));
-  float grain = step(h(cell + 3.1), d*dens + .025) * disc * 2.1; // okrągłe ziarna zajmują mniej miejsca niż kwadraty, więc jaśniejsze
-  // Linie świecą kolorem pulsara (c2–c3), poświata wokół nich c1; do bieli dochodzi dopiero błysk i rozbłysk (13.12.2026:
-  // pierwsza klatka była prawie biała).
-  float heat = grain * (.22 + .52*d) + .38*halo*dens + .14*wide;
+  float heat = .3*exp(-f*f / (16.*w*w))*dens + .12*exp(-f*f / (80.*w*w));
   heat += exp(-r*r*1100.) * (.45 + 1.1*beat); // jądro: pulsar w środku płytki
   heat *= (.8 + .55*beat + .9*flare) * smoothstep(1.45, .95, r);
   vec3 col = c0 * .55;
-  col = mix(col, c1, smoothstep(.0, .25, heat));
-  col = mix(col, c2, smoothstep(.2, .55, heat));
-  col = mix(col, c3, smoothstep(.55, .95, heat));
-  col += vec3(1.) * smoothstep(.95, 1.5, heat) * .4;
-  col = mix(col, vec3(dot(col, vec3(.3,.5,.2))) * vec3(1.05,.55,.8), dark*.35);
-  col *= 1. - .35*dot(uv, uv);
+  col = mix(col, c1, smoothstep(.0, .3, heat));
+  col = mix(col, c2, smoothstep(.25, .8, heat));
+  col += vec3(1.) * smoothstep(.8, 1.4, heat) * .4;
+  col = tint(col) * (1. - .35*dot(uv, uv));
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
-const CY2 = { S: undefined, from: null, to: null, k: 1, rot: 0 };
+// Ziarna: a.xy miejsce startowe na płytce, a.z liczba losowa ziarna.
+const CY2_VERT = `uniform vec2 R;` + CY2_GLSL + `
+attribute vec3 a; varying float v;
+void main(){
+  vec2 p = a.xy;
+  // Część ziaren nie dochodzi do linii (rozsypany piasek); w czasie zmiany figury mniej z nich osiada.
+  float settle = (1. - pow(fract(a.z * 7.13), 6.)) * (1. - .55*sin(mixK*3.14159));
+  for (int i = 0; i < 7; i++) {
+    float f = field(p), e = .003;
+    vec2 g = vec2(field(p + vec2(e, 0.)) - f, field(p + vec2(0., e)) - f) / e;
+    vec2 st = -f * g / (dot(g, g) + 4.);
+    float L = length(st); if (L > .06) st *= .06 / L;
+    p += st * settle;
+  }
+  // Drżenie z wiatru i błysku: nowe przesunięcie co 1/15 s.
+  float tk = floor(T * 15.);
+  p += (vec2(h(a.xy * 91. + tk), h(a.yx * 57. + tk + 3.1)) - .5) * jit;
+  float f = field(p), w = wid * (1. + 1.6*sin(mixK*3.14159)), d = exp(-f*f / (w*w));
+  float r = length(p);
+  // Z płytki na ekran: punkt pochylonej płaszczyzny rzutowany perspektywą (odwrotność promienia w poświacie).
+  vec3 P = vec3(p.x, p.y * cos(tilt), -2.4 - p.y * sin(tilt));
+  vec2 uv = P.xy * 2.4 / -P.z;
+  gl_Position = vec4(uv * max(R.x, R.y) / R, 0., 1.);
+  gl_PointSize = px * (1. + .35*beat);
+  v = (.35 + .65*d) * (.75 + .5*beat + .9*flare) * smoothstep(1.45, .95, r);
+}`;
+const CY2_PFRAG = `precision highp float;` + CY2_GLSL + `
+varying float v;
+void main(){
+  float k = smoothstep(.5, .25, length(gl_PointCoord - .5));
+  vec3 col = mix(c2, c3, clamp(v, 0., 1.)) + vec3(.6) * max(v - .9, 0.);
+  gl_FragColor = vec4(tint(col) * v * k * .35, 1.);
+}`;
+const CY2_N = 60000;
+function makeCyGrains() {
+  const c = document.createElement("canvas");
+  const gl = c.getContext("webgl", { antialias: false, premultipliedAlpha: true, alpha: true });
+  if (!gl) return null;
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x);
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.warn("Cymatyka 2:", gl.getShaderInfoLog(x)); return x; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, "precision highp float;\n" + CY2_VERT));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, CY2_PFRAG));
+  gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr);
+  // Miejsca startowe: równo po kole płytki (do 1,45, poza ekranem też, bo płytka jest przechylona i obracana).
+  const A = new Float32Array(CY2_N * 3);
+  for (let i = 0; i < CY2_N; i++) {
+    const r = 1.45 * Math.sqrt(Math.random()), t = Math.random() * Math.PI * 2;
+    A[i * 3] = r * Math.cos(t); A[i * 3 + 1] = r * Math.sin(t); A[i * 3 + 2] = Math.random();
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  const U = {}; for (const k of ["R", "T", "c0", "c1", "c2", "c3", ...CY2_U]) U[k] = gl.getUniformLocation(pr, k);
+  return { c, gl, U, t: 0 };
+}
+const CY2 = { S: undefined, P: null, from: null, to: null, k: 1, rot: 0 };
 function drawCymatics2(dt, time) {
   const idx = ((vis.chordPc ?? 0) + PULSARS.indexOf(psr) * 5) % 12;
   if (CY2.to === null) { CY2.from = CY2.to = idx; }
@@ -91,21 +147,30 @@ function drawCymatics2(dt, time) {
   const e = CY2.k * CY2.k * (3 - 2 * CY2.k);
   CY2.rot += dt * map(cur.wind, 300, 800, 0.015, 0.06);
   const A = CY2_MODES[CY2.from], B = CY2_MODES[CY2.to];
-  // Ostrzej niż inne style (do 1800 px zamiast 960): ziarenka są drobne i rozciągnięte robiły się kanciaste.
-  const kRes = Math.min(DPR, 1800 / W);
-  shaderFrame(CY2.S, Math.round(W * kRes), Math.round(H * kRes), dt, 1, (gl, U) => {
+  const set = (gl, U) => {
     gl.uniform4f(U.mA, A[0], A[1], A[2], A[3]); gl.uniform1f(U.lA, A[4]);
     gl.uniform4f(U.mB, B[0], B[1], B[2], B[3]); gl.uniform1f(U.lB, B[4]);
     gl.uniform1f(U.mixK, e);
     gl.uniform1f(U.wid, 0.075);
     gl.uniform1f(U.dens, map(cur.dens, 1, 15, 0.55, 1));
-    gl.uniform1f(U.jit, map(cur.wind, 300, 800, 0.002, 0.01) + vis.pulseT * 0.006 + vis.flareT * 0.02);
+    gl.uniform1f(U.jit, map(cur.wind, 300, 800, 0.002, 0.008) + vis.pulseT * 0.006 + vis.flareT * 0.02);
     gl.uniform1f(U.tilt, 0.42 + 0.08 * Math.sin(time * 0.11));
     gl.uniform1f(U.rot, CY2.rot);
     gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
     gl.uniform1f(U.dark, southward());
     gl.uniform1f(U.flare, Math.min(1, vis.flareT * (vis.flareLevel >= 4 ? 1 : 0.6)));
-  });
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(CY2.S.c, 0, 0, W, H);
+  };
+  // 1. Poświata (jak Marmur, do 960 px).
+  runShader(CY2.S, dt, 1, set);
+  // 2. Ziarna w pełnej rozdzielczości ekranu, w kolorach poświaty (ta sama paleta po przejściu).
+  const P = CY2.P, gl = P.gl, w = Math.round(W * DPR), hh = Math.round(H * DPR);
+  if (P.c.width !== w || P.c.height !== hh) { P.c.width = w; P.c.height = hh; gl.viewport(0, 0, w, hh); }
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  CY2.S.pal.forEach((col, i) => gl.uniform3fv(P.U["c" + i], col));
+  gl.uniform2f(P.U.R, w, hh); gl.uniform1f(P.U.T, CY2.S.t); gl.uniform1f(P.U.px, 1.7 * DPR);
+  set(gl, P.U);
+  gl.drawArrays(gl.POINTS, 0, Math.round(CY2_N * map(cur.dens, 1, 15, 0.45, 1)));
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(P.c, 0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
 }
