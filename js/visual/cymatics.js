@@ -79,13 +79,17 @@ void main(){
   col = tint(col) * (1. - .35*dot(uv, uv));
   gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
 }`;
-// Ziarna: a.xy miejsce startowe na płytce, a.z liczba losowa ziarna.
+// Ziarna: a.xy miejsce startowe na ekranie (−1…1, potem rzut na płytkę), a.z liczba losowa ziarna. Start z ekranu,
+// a nie z całego koła płytki: wcześniej połowa ziaren leżała poza kadrem (14.12.2026, autor chciał gęstszych linii).
 const CY2_VERT = `uniform vec2 R;` + CY2_GLSL + `
 attribute vec3 a; varying float v;
 void main(){
-  vec2 p = a.xy;
-  // Część ziaren nie dochodzi do linii (rozsypany piasek); w czasie zmiany figury mniej z nich osiada.
-  float settle = (1. - pow(fract(a.z * 7.13), 6.)) * (1. - .55*sin(mixK*3.14159));
+  vec2 uv0 = a.xy * R / max(R.x, R.y) * 1.03;
+  vec3 rd = normalize(vec3(uv0, -2.4)), C = vec3(0., 0., -2.4), nn = vec3(0., sin(tilt), cos(tilt));
+  vec3 P0 = rd * (dot(C, nn) / dot(rd, nn)) - C;
+  vec2 p = vec2(P0.x, dot(P0, vec3(0., cos(tilt), -sin(tilt))));
+  // Prawie cały piasek dochodzi do linii, 6% zostaje rozsypane; w czasie zmiany figury mniej osiada.
+  float settle = (fract(a.z * 7.13) < .06 ? .3 : 1.) * (1. - .55*sin(mixK*3.14159));
   for (int i = 0; i < 7; i++) {
     float f = field(p), e = .003;
     vec2 g = vec2(field(p + vec2(e, 0.)) - f, field(p + vec2(0., e)) - f) / e;
@@ -125,12 +129,9 @@ function makeCyGrains() {
   gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
   gl.useProgram(pr);
-  // Miejsca startowe: równo po kole płytki (do 1,45, poza ekranem też, bo płytka jest przechylona i obracana).
+  // Miejsca startowe: równo po ekranie (rzut na płytkę w shaderze).
   const A = new Float32Array(CY2_N * 3);
-  for (let i = 0; i < CY2_N; i++) {
-    const r = 1.45 * Math.sqrt(Math.random()), t = Math.random() * Math.PI * 2;
-    A[i * 3] = r * Math.cos(t); A[i * 3 + 1] = r * Math.sin(t); A[i * 3 + 2] = Math.random();
-  }
+  for (let i = 0; i < CY2_N * 3; i++) A[i] = i % 3 === 2 ? Math.random() : Math.random() * 2 - 1;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
