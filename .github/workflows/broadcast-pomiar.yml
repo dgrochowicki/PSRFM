@@ -36,9 +36,8 @@ jobs:
       MINUTY: ${{ fromJson(needs.przygotuj.outputs.z).min }}
       STYLE: ${{ matrix.p.styl }}
       CORES: ${{ matrix.p.rdzenie }}
-      SHADER: ${{ matrix.p.shader || 960 }}
-      SMOOTH: ${{ matrix.p.smooth || 'high' }}
-      NAZWA: ${{ matrix.p.styl }}-${{ matrix.p.shader || 960 }}-${{ matrix.p.smooth || 'high' }}-${{ matrix.p.rdzenie }}rdz
+      SHADER: ${{ matrix.p.shader || 480 }}
+      NAZWA: ${{ matrix.p.styl }}-${{ matrix.p.shader || 480 }}-${{ matrix.p.rdzenie }}rdz
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,12 +54,13 @@ jobs:
         shell: bash
         run: |
           # Ograniczenie do N rdzeni (taskset), żeby sprawdzić tańszy serwer na tej samej maszynie.
-          taskset -c "0-$((CORES - 1))" node tools/broadcast.mjs --psr "$PSR" --style "$STYLE" --shader "$SHADER" --smooth "$SMOOTH" \
+          taskset -c "0-$((CORES - 1))" node tools/broadcast.mjs --psr "$PSR" --style "$STYLE" --shader "$SHADER" \
             --size "$SIZE" --min "$MINUTY" --out pomiar.mp4 2>&1 | tee out.txt
           grep '^WYNIK' out.txt | sed 's/^WYNIK //' > wynik.json
           ffmpeg -v error -i pomiar.mp4 -t 60 -c copy "probka-$NAZWA.mp4"
           ffmpeg -v error -ss 30 -i pomiar.mp4 -frames:v 1 -q:v 2 "klatka-$NAZWA.jpg"
           LUFS=$(ffmpeg -hide_banner -i pomiar.mp4 -vn -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ')
+          BLEDY=$(grep -E " (strona|błąd strony): |utracony" out.txt | cut -c10-200 | sort | uniq -c | sort -rn | head -5 | tr '\n' ' ' || true)
           DANE=$(grep -o 'dane: .*' out.txt | sort | uniq -c | tr -s ' \n' ' ')
           # Kontrola obrazu: środek bez napisów ma mieć kontrast (YMAX−YMIN) i się ruszać. Pusty obraz też daje 30 kl./s.
           ffmpeg -hide_banner -i pomiar.mp4 -an -vf "crop=800:400:230:0,freezedetect=n=-60dB:d=2,fps=1/5,signalstats,metadata=print:file=sygnal.txt" -f null - 2> obraz.txt
@@ -68,7 +68,7 @@ jobs:
           STOI=$(grep -c freeze_start obraz.txt || true)
           OBRAZ="kontrast min $KONTRAST, zamrożeń $STOI"
           [ "$KONTRAST" -ge 25 ] && [ "$STOI" -eq 0 ] || { OBRAZ="$OBRAZ: ZŁY OBRAZ, wynik nieważny"; echo "::error title=$NAZWA::$OBRAZ"; }
-          echo "::notice title=$NAZWA::$(cat wynik.json) | obraz: $OBRAZ | głośność:$LUFS| $DANE"
+          echo "::notice title=$NAZWA::$(cat wynik.json) | obraz: $OBRAZ | głośność:$LUFS| $DANE | z konsoli: $BLEDY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,7 +4,7 @@
 //   node tools/broadcast.mjs --rtmp "rtmp://a.rtmp.youtube.com/live2/KLUCZ"  → nadawanie bez końca (klucz najlepiej
 //                                                                 w zmiennej PFM_RTMP, nie w linii poleceń ani w repo)
 //   ustawienia stacji: plik broadcast.json (sprawdzany co minutę, opis w docs/OBSLUGA-STREAMU.md); bez niego:
-//   --shader 320: style WebGL (Marmur) liczone w tej szerokości i rozciągane (bez karty graficznej liczy je procesor)
+//   --shader 480: szerokość pola Marmuru (js/broadcast-marble.js); kolory i żyłki zawsze w pełnej rozdzielczości
 //   --psr albo --style w poleceniu: plik broadcast.json pominięty (pomiar konkretnego stylu)
 //   opcje: --psr B0329  --style ridges  --size 1280x720  --fps 30  --vbit 3000k  --abit 160k  --preset veryfast  --clean
 //
@@ -37,7 +37,6 @@ const FIXED = process.argv.includes("--psr") || process.argv.includes("--style")
 const CLEAN = process.argv.includes("--clean");
 const TONE_LOCAL = process.env.PFM_TONE || ""; // test bez internetu: ścieżka do Tone.js 14.8.49 zamiast jsDelivr
 const SHADER = arg("shader", process.env.PFM_SHADER || "");
-const SMOOTH = arg("smooth", process.env.PFM_SMOOTH || ""); // jakość rozciągania wzoru: low, medium, high
 const DISP = process.env.PFM_DISPLAY || ":99";
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -96,7 +95,7 @@ await new Promise((ok) => setTimeout(ok, 1000));
 
 // ---------- Chrome z broadcast.html ----------
 const q = new URLSearchParams({ psr: PSR, style: STYLE });
-const url = `http://127.0.0.1:${PORT}/broadcast.html?${q}${CLEAN ? "&clean" : ""}${SHADER ? "&shader=" + SHADER : ""}${SMOOTH ? "&smooth=" + SMOOTH : ""}`; // start niżej, po wczytaniu ustawień
+const url = `http://127.0.0.1:${PORT}/broadcast.html?${q}${CLEAN ? "&clean" : ""}${SHADER ? "&shader=" + SHADER : ""}`; // start niżej, po wczytaniu ustawień
 const browser = await chromium.launch({
   channel: "chrome", headless: false,
   env: { ...process.env, DISPLAY: DISP, PULSE_SINK: "pfm" },
@@ -109,6 +108,7 @@ const browser = await chromium.launch({
     ...(process.getuid && process.getuid() === 0 ? ["--no-sandbox"] : [])], // jako root (kontener testowy); na serwerze uruchamiać jako zwykły użytkownik
 });
 const page = await browser.newPage({ viewport: null });
+page.on("console", (m) => { if (["warning", "error"].includes(m.type())) log("strona:", m.text().slice(0, 300)); });
 page.on("pageerror", (e) => log("błąd strony:", e.message));
 if (TONE_LOCAL) await page.route(/cdn\.jsdelivr\.net.*Tone\.js/, (r) => r.fulfill({ path: TONE_LOCAL, contentType: "text/javascript" }));
 await page.goto(url);
@@ -167,7 +167,7 @@ const cpuNow = () => {
 log(`rdzenie do dyspozycji: ${allowed.size || "wszystkie"}`);
 const samples = [];
 let prev = { t: Date.now(), frames: (await page.evaluate(() => window.__bc.frames)), cpu: cpuNow(), late: 0 };
-let stuck = 0, ffStuck = 0, ffFrame = -1;
+let lost = false, stuck = 0, ffStuck = 0, ffFrame = -1;
 // Strona, która padła albo zawisła, nie odpowiada na evaluate: bez limitu czasu nadawałby się zamrożony obraz bez restartu.
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("strona nie odpowiada")), ms))]);
 timer = setInterval(async () => {
@@ -176,14 +176,16 @@ timer = setInterval(async () => {
   ffStuck = fr === ffFrame ? ffStuck + 1 : 0; ffFrame = fr;
   if (ffStuck >= 3 && !MIN) { log("ffmpeg stoi od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
   try {
-    const s = await within(page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, late: perfStat.late, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text })), 8000);
+    const s = await within(page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, lost: window.__bc.lost, late: perfStat.late, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text })), 8000);
     const now = Date.now(), c = cpuNow(), dt = (now - prev.t) / 1000;
     const pageFps = (s.frames - prev.frames) / dt;
     const cpu = 100 * (1 - (c.idle - prev.cpu.idle) / Math.max(1, c.all - prev.cpu.all));
     const smp = { pageFps, ffFps: parseFloat(ffStat.fps) || 0, speed: parseFloat(ffStat.speed) || 0, drop: parseInt(ffStat.drop_frames, 10) || 0, dup: parseInt(ffStat.dup_frames, 10) || 0, late: s.late - prev.late, cpu };
     samples.push(smp);
     log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · CPU ${cpu.toFixed(0)}% · dane: ${s.data || "–"}`);
-    stuck = pageFps < 1 || s.ctx !== "running" ? stuck + 1 : 0;
+    if (s.lost && !lost) log("utracony kontekst WebGL: Marmur jest pusty");
+    lost = lost || !!s.lost;
+    stuck = pageFps < 1 || s.lost || s.ctx !== "running" ? stuck + 1 : 0;
     if (stuck >= 3 && !MIN) { log("strona stoi od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
     prev = { t: now, frames: s.frames, cpu: c, late: s.late };
   } catch (e) {
@@ -207,7 +209,7 @@ function report() {
   const min = (k) => Math.min(...use.map((s) => s[k]));
   const last = use[use.length - 1];
   const r = {
-    stacja: st0.psr, styl: st0.style, shader: SHADER || "960", smooth: SMOOTH || "high", okno: st0.view, webgl: st0.webgl, rdzenie: allowed.size,
+    stacja: st0.psr, styl: st0.style, shader: SHADER || "480", okno: st0.view, webgl: st0.webgl, ostry: st0.sharp, utracony_webgl: lost, rdzenie: allowed.size,
     strona_fps_sr: +avg("pageFps").toFixed(1), strona_fps_min: +min("pageFps").toFixed(1),
     ffmpeg_tempo_sr: +avg("speed").toFixed(3), ffmpeg_tempo_min: +min("speed").toFixed(3),
     zgubione_klatki: last.drop, powielone_klatki: last.dup, spoznione_kroki: use.reduce((a, s) => a + s.late, 0),

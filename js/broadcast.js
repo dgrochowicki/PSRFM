@@ -6,9 +6,8 @@
 //                 ridges 28 kl./s, CPU 61%; waves 28 kl./s, CPU 71%; strings 3,5 i aurora 3,8 kl./s, CPU 95% i spóźnione
 //                 kroki dźwięku (przeciążony procesor psuje też muzykę). marble i cymatics to WebGL, na procesorze ok. 1 kl./s.
 //                 Na serwerze bez karty graficznej: ridges albo waves.
-//                 Docelowo Marmur i Lot (autor, 18.12.2026). Marmur na procesorze: &shader=320 liczy go w mniejszej
-//                 rozdzielczości i rozciąga (wzór jest miękki); Lot jest jak na filmach: jaśniej (2) i z wycieczką po niebie.
-//   &shader=960   szerokość, w jakiej liczą się style WebGL (domyślnie 960, jak w aplikacji)
+//                 Docelowo Marmur i Lot (autor, 18.12.2026). Marmur na procesorze: js/broadcast-marble.js; Lot jest jak na filmach: jaśniej (2) i z wycieczką po niebie.
+//   &shader=480   szerokość pola, z którego powstaje Marmur (js/broadcast-marble.js); żyłki i kolory zawsze w pełnej
 //   &clean        bez napisów
 //   &start        gra od razu (przeglądarka musi pozwalać na dźwięk bez kliknięcia: Chrome z --autoplay-policy=no-user-gesture-required)
 const BQ = new URLSearchParams(location.search);
@@ -26,32 +25,16 @@ function starColor(bv) {
   const f = t * (st.length - 1), i = Math.min(st.length - 2, Math.floor(f)), k = f - i;
   return st[i].map((v, j) => Math.round(v + (st[i + 1][j] - v) * k));
 }
-// Style WebGL w mniejszej rozdzielczości (na serwerze bez karty graficznej): podmiana runShader z js/visual/marble.js tylko tutaj.
-const SHADER_W = clamp(Number(BQ.get("shader")) || 960, 80, 1920);
-// Rozciąganie wzoru liczy procesor: "low" (dwuliniowe) jest dużo tańsze niż "high" z aplikacji.
-// Chrome bez karty graficznej gubi płótno WebGL rysowane wprost z "low" (pusty obraz, pomiar 18.12.2026), więc piksele
-// wzoru idą przez readPixels na małe zwykłe płótno (od dołu do góry, stąd odbicie), a dopiero ono jest rozciągane.
-const SMOOTH = BQ.get("smooth") || "high";
-function shaderPixels(S) {
-  const gl = S.gl, w = S.c.width, h = S.c.height;
-  if (!S.flat || S.flat.width !== w || S.flat.height !== h) {
-    S.flat = document.createElement("canvas"); S.flat.width = w; S.flat.height = h;
-    S.flatG = S.flat.getContext("2d", { willReadFrequently: true }); S.flatI = S.flatG.createImageData(w, h);
-    S.flatB = new Uint8Array(S.flatI.data.buffer);
-  }
-  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, S.flatB);
-  S.flatG.putImageData(S.flatI, 0, 0);
-  return S.flat;
+// Marmur z js/broadcast-marble.js: pole wzoru w szerokości &shader (domyślnie 480), kolory i żyłki ostro w pełnej
+// rozdzielczości, na własnym płótnie między sceną a napisami. Gdy się nie uda go uruchomić, zostaje zwykły Marmur.
+const POLE_W = clamp(Number(BQ.get("shader")) || 480, 80, 1920);
+if (SHARP) {
+  $("ov").before(SHARP.c);
+  STYLES.marble = (dt) => SHARP.draw(W, H, POLE_W, dt, map(cur.wind, 300, 800, 0.35, 1.3), map(cur.dens, 1, 20, 1.5, 3.2), {
+    beat: Math.min(1, vis.pulseT * 0.8 + vis.beatT), dark: southward(), flare: Math.min(1, vis.flareT * (vis.flareLevel >= 4 ? 1 : 0.6)),
+  });
 }
-runShader = function (S, dt, speed, set) {
-  const k = Math.min(1, SHADER_W / W);
-  shaderFrame(S, Math.round(W * k), Math.round(H * k), dt, speed, set);
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = SMOOTH;
-  if (SMOOTH === "high") { ctx.drawImage(S.c, 0, 0, W, H); return; }
-  ctx.save(); ctx.translate(0, H); ctx.scale(1, -1);
-  ctx.drawImage(shaderPixels(S), 0, 0, W, H);
-  ctx.restore();
-};
+BC.sharp = !!SHARP;
 BC.webgl = !!MARBLE; // bez WebGL Marmur po cichu rysuje Grzbiety: tools/broadcast.mjs pisze to w logu i w wyniku
 window.__bc = BC; // diagnostyka dla tools/broadcast.mjs: czy gra, ile klatek, stan danych, spóźnione kroki (perfStat)
 
@@ -139,7 +122,10 @@ function bcMelody() {
 // ---------- Haki UI ----------
 UI.status = (st) => { BC.status = st; bcMelody(); };
 UI.mel = (i, name) => { BC.lit = i; BC.litT = performance.now() / 1000; if (name && BC.mel && BC.mel[i]) BC.mel[i] = name; };
-UI.frame = (t) => { BC.frames++; BC.lastFrameAt = t; if (BC.overlay) drawBcOverlay(t / 1000); return false; };
+UI.frame = (t) => {
+  BC.frames++; BC.lastFrameAt = t;
+  if (SHARP) { const on = vis.style === "marble" ? "block" : "none"; if (SHARP.c.style.display !== on) SHARP.c.style.display = on; BC.lost = SHARP.lost; }
+  if (BC.overlay) drawBcOverlay(t / 1000); return false; };
 UI.resize = () => {
   const ov = $("ov");
   ov.width = innerWidth * DPR; ov.height = innerHeight * DPR;
