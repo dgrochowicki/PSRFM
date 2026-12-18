@@ -1,35 +1,25 @@
 # Pomiar transmisji 24/7 bez wynajmowania serwera (docs/BROADCAST.md, etap 1–2).
 # Na maszynie GitHuba (publiczne repo: 4 rdzenie, bez karty graficznej, jak tani VPS) puszcza tools/broadcast.mjs:
-# wirtualny ekran, Chrome z broadcast.html, ffmpeg H.264/AAC do pliku. W podsumowaniu przebiegu: klatki strony,
-# tempo ffmpeg, spóźnione kroki dźwięku, zajętość procesora i werdykt; próbka wideo (pierwsze 60 s) jako paczka.
-# Uruchomienie: Actions → „Broadcast – pomiar” → Run workflow (styl, stacja, rozdzielczość, minuty).
+# wirtualny ekran, Chrome z broadcast.html, ffmpeg H.264/AAC do pliku. W adnotacjach i podsumowaniu przebiegu: klatki
+# strony, tempo ffmpeg, spóźnione kroki dźwięku, zajętość procesora, głośność i werdykt; pierwsze 60 s wideo i klatka
+# jako paczka. Każdy styl i każda liczba rdzeni to osobna maszyna, więc pomiary sobie nie przeszkadzają.
+# Uruchomienie: zmiana zamówienia tools/broadcast-pomiar.json na gałęzi broadcast (jak tools/render.json). Przycisk
+# „Run workflow” na GitHubie działa tylko dla plików obecnych na gałęzi main, więc przed scaleniem go nie ma.
 name: Broadcast – pomiar
 on:
+  push:
+    branches: [broadcast]
+    paths: ["tools/broadcast-pomiar.json"]
   workflow_dispatch:
-    inputs:
-      styles:
-        description: "Style obrazu, po przecinku (ridges, waves, strings, aurora)"
-        default: "ridges,waves"
-      psr:
-        description: "Stacja (np. B0329, B2106, Vela)"
-        default: "B0329"
-      size:
-        description: "Rozdzielczość (1280x720 albo 1920x1080)"
-        default: "1280x720"
-      min:
-        description: "Minuty na styl"
-        default: "5"
-      cores:
-        description: "Ile rdzeni udostępnić (2 = jak najtańszy VPS, 4 = cała maszyna)"
-        default: "4"
 jobs:
   przygotuj:
     runs-on: ubuntu-latest
     outputs:
-      styles: ${{ steps.s.outputs.styles }}
+      z: ${{ steps.s.outputs.z }}
     steps:
+      - uses: actions/checkout@v4
       - id: s
-        run: echo "styles=$(echo '${{ inputs.styles }}' | jq -Rc 'split(",") | map(gsub(" ";""))')" >> "$GITHUB_OUTPUT"
+        run: echo "z=$(jq -c . tools/broadcast-pomiar.json)" >> "$GITHUB_OUTPUT"
   pomiar:
     needs: przygotuj
     runs-on: ubuntu-latest
@@ -37,7 +27,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        style: ${{ fromJson(needs.przygotuj.outputs.styles) }}
+        style: ${{ fromJson(needs.przygotuj.outputs.z).styles }}
+        cores: ${{ fromJson(needs.przygotuj.outputs.z).cores }}
+    env:
+      PSR: ${{ fromJson(needs.przygotuj.outputs.z).psr }}
+      SIZE: ${{ fromJson(needs.przygotuj.outputs.z).size }}
+      MINUTY: ${{ fromJson(needs.przygotuj.outputs.z).min }}
+      STYLE: ${{ matrix.style }}
+      CORES: ${{ matrix.cores }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,21 +47,25 @@ jobs:
           npm i --no-save playwright
           google-chrome --version || npx playwright install --with-deps chrome
           nproc
-      - name: Transmisja do pliku (${{ matrix.style }})
+      - name: Transmisja do pliku (${{ matrix.style }}, ${{ matrix.cores }} rdzenie)
+        shell: bash
         run: |
           # Ograniczenie do N rdzeni (taskset), żeby sprawdzić tańszy serwer na tej samej maszynie.
-          CPUS=$(seq -s, 0 $(( ${{ inputs.cores }} - 1 )))
-          taskset -c "$CPUS" node tools/broadcast.mjs --psr "${{ inputs.psr }}" --style "${{ matrix.style }}" \
-            --size "${{ inputs.size }}" --min "${{ inputs.min }}" --out "pomiar-${{ matrix.style }}.mp4" | tee out.txt
-          grep WYNIK out.txt | sed 's/^WYNIK //' > wynik.json
-          echo "::notice title=${{ matrix.style }}::$(cat wynik.json)"
-          ffmpeg -v error -i "pomiar-${{ matrix.style }}.mp4" -t 60 -c copy "probka-${{ matrix.style }}.mp4"
+          taskset -c "0-$((CORES - 1))" node tools/broadcast.mjs --psr "$PSR" --style "$STYLE" \
+            --size "$SIZE" --min "$MINUTY" --out pomiar.mp4 2>&1 | tee out.txt
+          grep '^WYNIK' out.txt | sed 's/^WYNIK //' > wynik.json
+          ffmpeg -v error -i pomiar.mp4 -t 60 -c copy "probka-$STYLE.mp4"
+          ffmpeg -v error -ss 30 -i pomiar.mp4 -frames:v 1 "klatka-$STYLE.png"
+          LUFS=$(ffmpeg -hide_banner -i pomiar.mp4 -vn -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ')
+          DANE=$(grep -o 'dane: .*' out.txt | sort | uniq -c | tr -s ' \n' ' ')
+          echo "::notice title=$STYLE, $CORES rdz.::$(cat wynik.json) | głośność:$LUFS| $DANE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: broadcast-${{ matrix.style }}
+          name: broadcast-${{ matrix.style }}-${{ matrix.cores }}
           path: |
-            probka-${{ matrix.style }}.mp4
+            probka-*.mp4
+            klatka-*.png
             wynik.json
             out.txt
           retention-days: 7

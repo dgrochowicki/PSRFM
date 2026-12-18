@@ -4,6 +4,7 @@
 //   node tools/broadcast.mjs --rtmp "rtmp://a.rtmp.youtube.com/live2/KLUCZ"  → nadawanie bez końca (klucz najlepiej
 //                                                                 w zmiennej PFM_RTMP, nie w linii poleceń ani w repo)
 //   ustawienia stacji: plik broadcast.json (sprawdzany co minutę, opis w docs/OBSLUGA-STREAMU.md); bez niego:
+//   --psr albo --style w poleceniu: plik broadcast.json pominięty (pomiar konkretnego stylu)
 //   opcje: --psr B0329  --style ridges  --size 1280x720  --fps 30  --vbit 3000k  --abit 160k  --preset veryfast  --clean
 //
 // Jak to działa (Linux, serwer bez ekranu i bez karty graficznej):
@@ -30,6 +31,8 @@ const [VW, VH] = arg("size", "1280x720").split("x").map(Number);
 const MIN = parseFloat(arg("min", "0")); // 0 = bez końca (nadawanie)
 const OUT = arg("out", ""), RTMP = arg("rtmp", process.env.PFM_RTMP || "");
 const VBIT = arg("vbit", "3000k"), ABIT = arg("abit", "160k"), PRESET = arg("preset", "veryfast");
+// Stacja albo styl podane wprost wygrywają z broadcast.json: inaczej pomiar „waves” mierzyłby styl z pliku (18.12.2026).
+const FIXED = process.argv.includes("--psr") || process.argv.includes("--style");
 const CLEAN = process.argv.includes("--clean");
 const TONE_LOCAL = process.env.PFM_TONE || ""; // test bez internetu: ścieżka do Tone.js 14.8.49 zamiast jsDelivr
 const DISP = process.env.PFM_DISPLAY || ":99";
@@ -52,6 +55,7 @@ function readConfig() {
 }
 let cfgText = null;
 async function applyConfig(page, first = false) {
+  if (FIXED) return;
   const txt = readConfig();
   if (txt == null || txt === cfgText) return;
   cfgText = txt;
@@ -155,10 +159,16 @@ const cpuNow = () => {
 log(`rdzenie do dyspozycji: ${allowed.size || "wszystkie"}`);
 const samples = [];
 let prev = { t: Date.now(), frames: (await page.evaluate(() => window.__bc.frames)), cpu: cpuNow(), late: 0 };
-let stuck = 0;
+let stuck = 0, ffStuck = 0, ffFrame = -1;
+// Strona, która padła albo zawisła, nie odpowiada na evaluate: bez limitu czasu nadawałby się zamrożony obraz bez restartu.
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("strona nie odpowiada")), ms))]);
 timer = setInterval(async () => {
+  // ffmpeg żyje, ale nie koduje nowych klatek (np. zerwane połączenie z YouTube bez błędu).
+  const fr = parseInt(ffStat.frame, 10) || 0;
+  ffStuck = fr === ffFrame ? ffStuck + 1 : 0; ffFrame = fr;
+  if (ffStuck >= 3 && !MIN) { log("ffmpeg stoi od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
   try {
-    const s = await page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, late: perfStat.late, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text }));
+    const s = await within(page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, late: perfStat.late, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text })), 8000);
     const now = Date.now(), c = cpuNow(), dt = (now - prev.t) / 1000;
     const pageFps = (s.frames - prev.frames) / dt;
     const cpu = 100 * (1 - (c.idle - prev.cpu.idle) / Math.max(1, c.all - prev.cpu.all));
@@ -168,7 +178,10 @@ timer = setInterval(async () => {
     stuck = pageFps < 1 || s.ctx !== "running" ? stuck + 1 : 0;
     if (stuck >= 3 && !MIN) { log("strona stoi od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
     prev = { t: now, frames: s.frames, cpu: c, late: s.late };
-  } catch (e) { log("pomiar:", e.message); }
+  } catch (e) {
+    log("pomiar:", e.message);
+    if (++stuck >= 3 && !MIN) { log("strona nie odpowiada od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
+  }
 }, 10000);
 
 ff.on("exit", async (code) => {
@@ -186,6 +199,7 @@ function report() {
   const min = (k) => Math.min(...use.map((s) => s[k]));
   const last = use[use.length - 1];
   const r = {
+    stacja: st0.psr, styl: st0.style, rdzenie: allowed.size,
     strona_fps_sr: +avg("pageFps").toFixed(1), strona_fps_min: +min("pageFps").toFixed(1),
     ffmpeg_tempo_sr: +avg("speed").toFixed(3), ffmpeg_tempo_min: +min("speed").toFixed(3),
     zgubione_klatki: last.drop, powielone_klatki: last.dup, spoznione_kroki: use.reduce((a, s) => a + s.late, 0),
@@ -196,13 +210,17 @@ function report() {
   const ok = r.strona_fps_sr >= Math.min(FPS, 30) * 0.9 && r.ffmpeg_tempo_min >= 0.98 && r.cpu_sr <= 85 && r.spoznione_kroki === 0;
   r.werdykt = ok ? "OK: ten serwer wystarczy" : "ZA SŁABO: lżejszy styl, mniejsza rozdzielczość albo mocniejszy serwer";
   console.log("WYNIK " + JSON.stringify(r));
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${PSR} · ${STYLE} · ${VW}x${VH}@${FPS}\n\`\`\`\n${JSON.stringify(r, null, 2)}\n\`\`\`\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${st0.psr} · ${st0.style} · ${allowed.size} rdz. · ${VW}x${VH}@${FPS}\n\`\`\`\n${JSON.stringify(r, null, 2)}\n\`\`\`\n`);
 }
 
+let stopping = false;
 async function stop(code) {
+  if (stopping) return new Promise(() => {}); // zabity ffmpeg woła stop() drugi raz: liczy się pierwszy kod wyjścia
+  stopping = true;
   clearInterval(timer);
   try { ff && ff.kill("SIGINT"); } catch (e) {}
-  try { await browser.close(); } catch (e) {}
+  // Zawieszona przeglądarka może się nie zamknąć: najwyżej 5 s, resztę sprząta systemd.
+  try { await Promise.race([browser.close(), new Promise((ok) => setTimeout(ok, 5000))]); } catch (e) {}
   for (const k of kids) try { k.kill(); } catch (e) {}
   srv.close();
   process.exit(code);

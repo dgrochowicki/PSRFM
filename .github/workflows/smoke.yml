@@ -1,10 +1,10 @@
 # Test dymny w chmurze GitHuba zamiast na komputerze autora (5.12.2026, autor: testy obciążały komputer).
-# Uruchamia się przy każdym wysłaniu gałęzi techno albo ręcznie (Actions → Test dymny → Run workflow).
+# Uruchamia się przy każdym wysłaniu gałęzi techno albo broadcast, albo ręcznie (Actions → Test dymny → Run workflow).
 # Wynik bez logowania: błędy jako adnotacje (::error::), pełny wynik w podsumowaniu przebiegu i w adnotacji ::notice::.
 name: Test dymny
 on:
   push:
-    branches: [techno]
+    branches: [techno, broadcast]
   workflow_dispatch:
 concurrency:
   group: smoke-${{ github.ref }}

@@ -10,8 +10,9 @@ Plan: `docs/BROADCAST.md`. Pliki: `broadcast.html` + `js/broadcast.js` (strona d
 - **Test do pliku (Linux):** `node tools/broadcast.mjs --min 5 --out /tmp/test.mp4 --style ridges`. Co 10 s pomiar,
   na końcu `WYNIK {…}` z werdyktem. Próg „OK”: strona ≥ 27 kl./s, ffmpeg nadąża (tempo ≥ 0,98), CPU średnio ≤ 85%,
   zero spóźnionych kroków dźwięku.
-- **Test bez serwera:** Actions → „Broadcast – pomiar” → Run workflow. Pole `cores` = 2 udaje najtańszy VPS.
-- **Nadawanie:** `PFM_RTMP=rtmp://a.rtmp.youtube.com/live2/KLUCZ node tools/broadcast.mjs --style ridges` albo usługa
+- **Test bez serwera:** zmienić zamówienie `tools/broadcast-pomiar.json` (`styles`, `cores`, `psr`, `size`, `min`) na gałęzi
+  `broadcast` i wysłać; `cores` 2 udaje najtańszy VPS. Wynik w adnotacjach przebiegu „Broadcast – pomiar”.
+- **Nadawanie:** `PFM_RTMP=rtmps://a.rtmps.youtube.com/live2/KLUCZ node tools/broadcast.mjs --style ridges` albo usługa
   systemd (`tools/pfm-broadcast.service`, instrukcja w pliku). Klucz nigdy w repo ani w logach (skrypt go ukrywa).
 
 ## 18.12.2026 — pierwszy pomiar (kontener testowy, 2 rdzenie, bez karty graficznej)
