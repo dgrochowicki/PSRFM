@@ -11,6 +11,8 @@ on:
     branches: [broadcast]
     paths: ["tools/broadcast-pomiar.json"]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   przygotuj:
     runs-on: ubuntu-latest
@@ -27,14 +29,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        style: ${{ fromJson(needs.przygotuj.outputs.z).styles }}
-        cores: ${{ fromJson(needs.przygotuj.outputs.z).cores }}
+        p: ${{ fromJson(needs.przygotuj.outputs.z).przypadki }}
     env:
       PSR: ${{ fromJson(needs.przygotuj.outputs.z).psr }}
       SIZE: ${{ fromJson(needs.przygotuj.outputs.z).size }}
       MINUTY: ${{ fromJson(needs.przygotuj.outputs.z).min }}
-      STYLE: ${{ matrix.style }}
-      CORES: ${{ matrix.cores }}
+      STYLE: ${{ matrix.p.styl }}
+      CORES: ${{ matrix.p.rdzenie }}
+      SHADER: ${{ matrix.p.shader || 960 }}
+      NAZWA: ${{ matrix.p.styl }}-${{ matrix.p.shader || 960 }}-${{ matrix.p.rdzenie }}rdz
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,25 +50,42 @@ jobs:
           npm i --no-save playwright
           google-chrome --version || npx playwright install --with-deps chrome
           nproc
-      - name: Transmisja do pliku (${{ matrix.style }}, ${{ matrix.cores }} rdzenie)
+      - name: Transmisja do pliku (${{ env.NAZWA }})
         shell: bash
         run: |
           # Ograniczenie do N rdzeni (taskset), żeby sprawdzić tańszy serwer na tej samej maszynie.
-          taskset -c "0-$((CORES - 1))" node tools/broadcast.mjs --psr "$PSR" --style "$STYLE" \
+          taskset -c "0-$((CORES - 1))" node tools/broadcast.mjs --psr "$PSR" --style "$STYLE" --shader "$SHADER" \
             --size "$SIZE" --min "$MINUTY" --out pomiar.mp4 2>&1 | tee out.txt
           grep '^WYNIK' out.txt | sed 's/^WYNIK //' > wynik.json
-          ffmpeg -v error -i pomiar.mp4 -t 60 -c copy "probka-$STYLE.mp4"
-          ffmpeg -v error -ss 30 -i pomiar.mp4 -frames:v 1 "klatka-$STYLE.png"
+          ffmpeg -v error -i pomiar.mp4 -t 60 -c copy "probka-$NAZWA.mp4"
+          ffmpeg -v error -ss 30 -i pomiar.mp4 -frames:v 1 -q:v 2 "klatka-$NAZWA.jpg"
           LUFS=$(ffmpeg -hide_banner -i pomiar.mp4 -vn -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ')
           DANE=$(grep -o 'dane: .*' out.txt | sort | uniq -c | tr -s ' \n' ' ')
-          echo "::notice title=$STYLE, $CORES rdz.::$(cat wynik.json) | głośność:$LUFS| $DANE"
+          echo "::notice title=$NAZWA::$(cat wynik.json) | głośność:$LUFS| $DANE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: broadcast-${{ matrix.style }}-${{ matrix.cores }}
+          name: broadcast-${{ env.NAZWA }}
           path: |
             probka-*.mp4
-            klatka-*.png
+            klatka-*.jpg
             wynik.json
             out.txt
           retention-days: 7
+  # Klatki na osobną gałąź „klatki-broadcast”: paczek z przebiegu nie da się pobrać bez logowania (jak w klatka.yml).
+  zapis:
+    needs: pomiar
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: broadcast-*
+          path: paczki/
+      - run: |
+          mkdir out && find paczki -name 'klatka-*.jpg' -exec cp {} out/ \;
+          cd out && ls -la
+          git init -q && git checkout -q -b klatki-broadcast
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -q -m "Klatki transmisji ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" klatki-broadcast

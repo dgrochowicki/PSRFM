@@ -6,6 +6,9 @@
 //                 ridges 28 kl./s, CPU 61%; waves 28 kl./s, CPU 71%; strings 3,5 i aurora 3,8 kl./s, CPU 95% i spóźnione
 //                 kroki dźwięku (przeciążony procesor psuje też muzykę). marble i cymatics to WebGL, na procesorze ok. 1 kl./s.
 //                 Na serwerze bez karty graficznej: ridges albo waves.
+//                 Docelowo Marmur i Lot (autor, 18.12.2026). Marmur na procesorze: &shader=320 liczy go w mniejszej
+//                 rozdzielczości i rozciąga (wzór jest miękki); Lot jest jak na filmach: jaśniej (2) i z wycieczką po niebie.
+//   &shader=960   szerokość, w jakiej liczą się style WebGL (domyślnie 960, jak w aplikacji)
 //   &clean        bez napisów
 //   &start        gra od razu (przeglądarka musi pozwalać na dźwięk bez kliknięcia: Chrome z --autoplay-policy=no-user-gesture-required)
 const BQ = new URLSearchParams(location.search);
@@ -14,6 +17,17 @@ const BC = {
   station: null, switchedAt: Date.now(),
   overlay: !BQ.has("clean"),
 };
+// Lot jak na filmach: render --jasno 2 --tour (js/visual/flight.js); transmisja nie ma końca, więc wycieczka też nie.
+window.__fltBoost = 2; window.__fltTour = Infinity;
+// Style WebGL w mniejszej rozdzielczości (na serwerze bez karty graficznej): podmiana runShader z js/visual/marble.js tylko tutaj.
+const SHADER_W = clamp(Number(BQ.get("shader")) || 960, 80, 1920);
+runShader = function (S, dt, speed, set) {
+  const k = Math.min(1, SHADER_W / W);
+  shaderFrame(S, Math.round(W * k), Math.round(H * k), dt, speed, set);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(S.c, 0, 0, W, H);
+};
+BC.webgl = !!MARBLE; // bez WebGL Marmur po cichu rysuje Grzbiety: tools/broadcast.mjs pisze to w logu i w wyniku
 window.__bc = BC; // diagnostyka dla tools/broadcast.mjs: czy gra, ile klatek, stan danych, spóźnione kroki (perfStat)
 
 // Stacja i styl z adresu (podgląd w przeglądarce). Na serwerze nadpisuje je plik broadcast.json (bcConfig niżej).
@@ -123,9 +137,14 @@ function drawBcOverlay(t) {
   c.shadowColor = "rgba(0,0,0,0.55)"; c.shadowBlur = 6 * k;
   const line = (x, y, parts) => { for (const [txt, col] of parts) { c.fillStyle = col; c.fillText(txt, x, y); x += c.measureText(txt).width; } };
   // Układ 1:1 z projektu autora (10.12.2026), jak drawOverlay w tools/render.mjs; zmienia się tylko napis u góry:
-  // LIVE przy danych na żywo, RECORDED, gdy gra zapis z 18.10. Szerokość prawej kolumny wyznacza ten napis.
-  const live = BC.status && BC.status.cls === "on" && !onRecording();
-  const top = live ? "LIVE DATA · NOAA, L1" : "RECORDED DATA · NOAA, L1", rx = w - Mg - c.measureText(top).width;
+  // LIVE przy danych na żywo, RECORDED tylko, gdy naprawdę gra zapis z 18.10 (onRecording); krótka przerwa w NOAA
+  // to wciąż ostatni pomiar na żywo, jak „waiting for NOAA” w aplikacji.
+  const rec = onRecording(), held = !rec && !(BC.status && BC.status.cls === "on");
+  const top = rec ? "RECORDED DATA · NOAA, L1" : held ? "LIVE · WAITING FOR NOAA" : "LIVE DATA · NOAA, L1";
+  // Prawa kolumna stoi tam, gdzie na filmach (szerokość napisu RECORDED), przy każdym napisie u góry. Przesuwa się w lewo
+  // tylko, gdy melodia się nie mieści (przy gęstym wietrze do 10 nut; na filmach było ich mniej).
+  const melTxt = "MELODY" + (BC.mel ? BC.mel.filter(Boolean).map((n) => " " + n).join("") : " –");
+  const rx = w - Mg - Math.max(c.measureText("RECORDED DATA · NOAA, L1").width, c.measureText(melTxt).width);
   line(rx, 54 * k, [[top, GREY]]); line(rx, 91 * k, [["_", GREY]]);
   const g = GENRES[psr.genre], f = psrFacts(psr);
   const left = [psr.name.includes(psr.short) ? psr.name : psr.short, (BQ.get("genre") || g.label).toUpperCase(),
