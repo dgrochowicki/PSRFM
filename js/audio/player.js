@@ -197,17 +197,19 @@ function perfMark(time) {
 // Krok, który przyszedł po czasie (strona stała dłużej niż zapas 0,1 s, np. przy budowie nowej stacji), gra chwilę później
 // zamiast w przeszłości: obwiednie zaczęte w przeszłości skaczą do środka narastania i trzaskają (10.12.2026). Każdy następny
 // spóźniony krok o 1 ms dalej, bo syntezatory jednogłosowe nie przyjmą dwóch nut w tej samej chwili. Offline bez zmian.
+// Krok o czasie zaraz po spóźnionym też nie może wypaść przed nim ani razem z nim (Vela, 18.12.2026), dlatego każdy rodzaj
+// (krok, błysk) pamięta swój ostatni czas; krok i błysk o tej samej porze mogą się spotkać.
 let lastLate = 0;
-function onTime(time) {
+const lastOut = { step: 0, pulse: 0 };
+function onTime(time, kind) {
   if (Tone.context.rawContext.startRendering) return time;
   const min = Tone.context.currentTime + 0.01;
-  if (time >= min) return time;
-  lastLate = Math.max(min, lastLate + 0.001);
-  return lastLate;
+  if (time < min) time = lastLate = Math.max(min, lastLate + 0.001);
+  return lastOut[kind] = Math.max(time, lastOut[kind] + 0.001);
 }
 function onStep(time) {
   perfMark(time);
-  time = onTime(time);
+  time = onTime(time, "step");
   if (!G) return;
   // Zegar pulsara rusza od pierwszego kroku gatunku. Transport.ticks jest za nim o lookAhead, więc nie nadaje się do wyrównania.
   if (pulsePending) {
@@ -230,7 +232,7 @@ function onStep(time) {
 
 function onPulse(time) {
   perfMark(time);
-  time = onTime(time);
+  time = onTime(time, "pulse");
   if (G && G.inst.pulse) G.inst.pulse(time);
   Tone.Draw.schedule(() => vis.pulse(), time);
 }
