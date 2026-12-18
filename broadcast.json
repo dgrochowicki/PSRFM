@@ -1,0 +1,7 @@
+{
+  "tryb": "niebo",
+  "stacje": ["B0329", "B0809", "B1946", "B1541"],
+  "styl": "ridges",
+  "miejsce": "Szczecin",
+  "co_minut": 60
+}

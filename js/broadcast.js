@@ -1,0 +1,198 @@
+// ---------- Broadcast: strona do transmisji 24/7 (docs/BROADCAST.md, etap 1) ----------
+// Ładuje sam silnik (bez js/ui.js i reszty interfejsu) i podpina własne haki UI: napisy z danymi jak na filmach
+// (tools/render.mjs, projekt autora z 10.12.2026), stan do diagnostyki i start bez klikania w kontrolowanej przeglądarce.
+//   ?psr=B0329    stacja (jak w aplikacji: B0329, B0329+54, Vela…); bez tego B0329
+//   &style=ridges styl obrazu. Pomiar 18.12.2026 (2 rdzenie, bez karty graficznej, 1280x720, 30 kl./s z kodowaniem H.264):
+//                 ridges 28 kl./s, CPU 61%; waves 28 kl./s, CPU 71%; strings 3,5 i aurora 3,8 kl./s, CPU 95% i spóźnione
+//                 kroki dźwięku (przeciążony procesor psuje też muzykę). marble i cymatics to WebGL, na procesorze ok. 1 kl./s.
+//                 Na serwerze bez karty graficznej: ridges albo waves.
+//   &clean        bez napisów
+//   &start        gra od razu (przeglądarka musi pozwalać na dźwięk bez kliknięcia: Chrome z --autoplay-policy=no-user-gesture-required)
+const BQ = new URLSearchParams(location.search);
+const BC = {
+  started: false, startedAt: 0, frames: 0, lastFrameAt: 0, status: null, mel: null, lit: -1, litT: -9, err: null,
+  station: null, switchedAt: Date.now(),
+  overlay: !BQ.has("clean"),
+};
+window.__bc = BC; // diagnostyka dla tools/broadcast.mjs: czy gra, ile klatek, stan danych, spóźnione kroki (perfStat)
+
+// Stacja i styl z adresu (podgląd w przeglądarce). Na serwerze nadpisuje je plik broadcast.json (bcConfig niżej).
+const bKey = (s) => String(s).toLowerCase().replace(/[\s+\-−]/g, "").replace(/^psr/, "");
+const findPsr = (s) => PULSARS.find((p) => [p.id, p.short, p.name].some((x) => bKey(x) === bKey(s))) || null;
+psr = findPsr(BQ.get("psr") || "B0329") || PULSARS[0];
+const wantStyle = BQ.get("style") || "ridges";
+vis.style = STYLES[wantStyle] ? wantStyle : "ridges";
+
+// ---------- Ustawienia streamu: broadcast.json (instrukcja dla operatora: docs/OBSLUGA-STREAMU.md) ----------
+// tryb "jedna": gra pierwsza stacja z listy. "niebo": z listy ta, która jest teraz najwyżej nad „miejscem” (jak Auto
+// w aplikacji). "rotacja": kolejno co "co_minut". Zmiana stacji w czasie grania jak w aplikacji (applyPulsarAudio:
+// przygaśnięcie, przebudowa w ciszy, powrót), bez przerwy w transmisji. tools/broadcast.mjs sprawdza plik co minutę.
+const PLACES = { szczecin: { lat: 53.4285, lon: 14.5528 }, warszawa: { lat: 52.2297, lon: 21.0122 }, greenwich: { lat: 51.4779, lon: 0 } };
+const CFG = { tryb: "jedna", stacje: [psr], styl: vis.style, miejsce: PLACES.szczecin, co_minut: 60, since: Date.now() };
+// Wysokość nad horyzontem (kopia pulsarAltitude z js/map.js, który tu nie jest ładowany, bo rysuje mapę).
+function bcAltitude(p, loc, date = new Date()) {
+  const R = Math.PI / 180, days = date.getTime() / 86400000 + 2440587.5 - 2451545;
+  const gmst = ((18.697374558 + 24.06570982441908 * days) % 24 + 24) % 24, lst = (gmst + loc.lon / 15 + 24) % 24;
+  const ha = (lst - p.ra) * 15 * R, lat = loc.lat * R, dec = p.dec * R;
+  return Math.asin(clamp(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha), -1, 1)) / R;
+}
+// Która stacja ma grać teraz według ustawień.
+function bcPick() {
+  const list = CFG.stacje;
+  if (CFG.tryb === "rotacja") return list[Math.floor(Date.now() / (CFG.co_minut * 60000)) % list.length]; // z zegara: po restarcie ta sama
+  if (CFG.tryb === "niebo") {
+    // Najwyżej na niebie; gdy żadna nie jest nad horyzontem, i tak ta najwyższa (stream nie milknie).
+    // Bez skakania tam i z powrotem: zmiana dopiero, gdy nowa jest wyżej o 5° i obecna gra co najmniej 20 minut.
+    const alt = (p) => bcAltitude(p, CFG.miejsce);
+    const best = list.reduce((a, p) => (alt(p) > alt(a) ? p : a), list[0]);
+    if (list.includes(psr) && best !== psr && (alt(best) - alt(psr) < 5 || Date.now() - BC.switchedAt < 20 * 60000)) return psr;
+    return best;
+  }
+  return list[0];
+}
+function bcSwitch(p) {
+  if (p === psr) return;
+  psr = p;
+  applyPulsarAudio();
+  BC.mel = null; bcMelody();
+  BC.switchedAt = Date.now();
+  BC.station = p.id;
+}
+// Wołane przez tools/broadcast.mjs z zawartością broadcast.json. Zwraca, co przyjęto, albo błąd (wtedy nic się nie zmienia).
+window.bcConfig = (raw) => {
+  const err = (m) => ({ ok: false, msg: m });
+  if (!raw || typeof raw !== "object") return err("plik nie jest obiektem JSON");
+  const tryb = raw.tryb || "jedna";
+  if (!["jedna", "niebo", "rotacja"].includes(tryb)) return err(`nieznany tryb „${tryb}” (jedna, niebo, rotacja)`);
+  const names = Array.isArray(raw.stacje) ? raw.stacje : raw.stacja ? [raw.stacja] : [];
+  if (!names.length) return err("brak stacji (\"stacje\": [\"B0329\", …])");
+  const list = names.map(findPsr), bad = names.filter((n, i) => !list[i]);
+  if (bad.length) return err(`nieznane stacje: ${bad.join(", ")}`);
+  if (list.some((p) => GENRES[p.genre].silent)) return err("stacja bez muzyki na liście");
+  const styl = raw.styl || CFG.styl;
+  if (!STYLES[styl]) return err(`nieznany styl „${styl}”`);
+  let miejsce = CFG.miejsce;
+  if (typeof raw.miejsce === "string") { miejsce = PLACES[bKey(raw.miejsce)]; if (!miejsce) return err(`nieznane miejsce „${raw.miejsce}” (${Object.keys(PLACES).join(", ")} albo {"lat":…, "lon":…})`); }
+  else if (raw.miejsce && Number.isFinite(raw.miejsce.lat) && Number.isFinite(raw.miejsce.lon)) miejsce = { lat: raw.miejsce.lat, lon: raw.miejsce.lon };
+  const co = Number(raw.co_minut ?? CFG.co_minut);
+  if (!(co >= 5)) return err("co_minut: co najmniej 5");
+  Object.assign(CFG, { tryb, stacje: list, styl, miejsce, co_minut: co });
+  vis.style = styl;
+  bcSwitch(bcPick());
+  return { ok: true, msg: `tryb ${tryb}, stacje ${list.map((p) => p.id).join(", ")}, styl ${styl}; gra ${psr.id}` };
+};
+// Niebo się obraca, zegar rotacji idzie: co minutę sprawdzamy, czy pora na inną stację.
+setInterval(() => { if (CFG.tryb !== "jedna") bcSwitch(bcPick()); }, 60000);
+
+// Nazwa nuty melodii (kopia melNoteName z js/ui.js, który tu nie jest ładowany).
+function bcNoteName(deg) {
+  if (G && G.inst && G.inst.melHz && G.make === GENRES[psr.genre].make) {
+    const midi = Math.round(Tone.Frequency(G.inst.melHz(deg)).toMidi());
+    return FLAT_NAMES[((midi % 12) + 12) % 12];
+  }
+  const g = GENRES[psr.genre], sc = g.scales || ["major", "minor"], scale = SCALES[sc[mood === "dark" ? 1 : 0]] || Object.values(SCALES)[0];
+  return FLAT_NAMES[((midiOf(62 + M.tr, scale, deg + (g.melShift || 0)) % 12) + 12) % 12];
+}
+function bcMelody() {
+  try { const m = windMelody(); BC.mel = m ? m.map((d) => (d == null ? null : bcNoteName(d))) : null; } catch (e) { BC.mel = null; }
+}
+
+// ---------- Haki UI ----------
+UI.status = (st) => { BC.status = st; bcMelody(); };
+UI.mel = (i, name) => { BC.lit = i; BC.litT = performance.now() / 1000; if (name && BC.mel && BC.mel[i]) BC.mel[i] = name; };
+UI.frame = (t) => { BC.frames++; BC.lastFrameAt = t; if (BC.overlay) drawBcOverlay(t / 1000); return false; };
+UI.resize = () => {
+  const ov = $("ov");
+  ov.width = innerWidth * DPR; ov.height = innerHeight * DPR;
+};
+
+// ---------- Napisy (jak drawOverlay w tools/render.mjs) ----------
+// Rysowane na osobnym płótnie nad obrazem, tylko 4 razy na sekundę: dane zmieniają się wolno, a tekst z cieniem kosztuje.
+const ovG = $("ov").getContext("2d");
+let ovNext = 0;
+function drawBcOverlay(t) {
+  const glowFor = (GENRES[psr.genre].melGlow || 0) + 1.2;
+  if (t < ovNext && t - BC.litT > glowFor) return; // nuta melodii świeci i gaśnie: odświeżaj co klatkę, żeby było płynnie
+  ovNext = t + 0.25;
+  const c = ovG, w = c.canvas.width, h = c.canvas.height, k = h / 1080, Mg = 40 * k, LH = 29 * k;
+  const GREY = "rgba(255,255,255,0.72)", WHITE = "#fff", YEL = "#ffcf6e";
+  c.clearRect(0, 0, w, h);
+  c.save();
+  c.font = `${22 * k}px "JetBrains Mono", ui-monospace, monospace`;
+  c.textBaseline = "middle"; c.textAlign = "left";
+  c.shadowColor = "rgba(0,0,0,0.55)"; c.shadowBlur = 6 * k;
+  const line = (x, y, parts) => { for (const [txt, col] of parts) { c.fillStyle = col; c.fillText(txt, x, y); x += c.measureText(txt).width; } };
+  // Układ 1:1 z projektu autora (10.12.2026), jak drawOverlay w tools/render.mjs; zmienia się tylko napis u góry:
+  // LIVE przy danych na żywo, RECORDED, gdy gra zapis z 18.10. Szerokość prawej kolumny wyznacza ten napis.
+  const live = BC.status && BC.status.cls === "on" && !onRecording();
+  const top = live ? "LIVE DATA · NOAA, L1" : "RECORDED DATA · NOAA, L1", rx = w - Mg - c.measureText(top).width;
+  line(rx, 54 * k, [[top, GREY]]); line(rx, 91 * k, [["_", GREY]]);
+  const g = GENRES[psr.genre], f = psrFacts(psr);
+  const left = [psr.name.includes(psr.short) ? psr.name : psr.short, (BQ.get("genre") || g.label).toUpperCase(),
+    g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`, `PSR rotation ${f.per}`];
+  const yl = 816 * k - (left.length - 1) * LH;
+  left.forEach((txt, i) => line(Mg, yl + i * LH, [[txt, i ? GREY : WHITE]]));
+  line(Mg, 852 * k, [["_", GREY]]);
+  // Nuta świeci jak w aplikacji (melLight): na stacjach z wolno narastającą nutą (melGlow) dłużej i gaśnie powoli.
+  const glow = g.melGlow || 0, hold = glow ? 0.9 : 0.6;
+  const litCol = (dt) => {
+    if (dt < hold) return YEL;
+    const q = glow ? 1 - (dt - hold) / glow : 0;
+    if (q <= 0) return GREY;
+    const cc = (a, b) => Math.round(b + (a - b) * q);
+    return `rgba(${cc(255, 255)},${cc(207, 255)},${cc(110, 255)},${(0.72 + 0.28 * q).toFixed(3)})`;
+  };
+  const mel = [["MELODY", GREY]];
+  if (BC.mel) BC.mel.forEach((n, i) => { if (n) mel.push([" " + n, i === BC.lit ? litCol(t - BC.litT) : GREY]); });
+  else mel.push([" –", GREY]);
+  const right = [
+    [[`SOLAR WIND ${fmt(cur.wind, 1)} km/s`, GREY]],
+    mel,
+    [[`DENSITY ${fmt(cur.dens, 1)} p/cm³`, GREY]],
+    [["MAGNETIC FIELD", GREY]],
+    [[`By ${fmt(cur.by, 1)} nT Bz ${fmt(cur.bz, 1)} nT`, cur.bz < -2 ? WHITE : GREY]],
+    [[`KP ${fmt(cur.kp, 1)}`, GREY]],
+    [[`SOLAR FLARE ${xrayClass(target.xray).letter}`, GREY]],
+  ];
+  const yr = 816 * k - (right.length - 1) * LH;
+  right.forEach((parts, i) => line(rx, yr + i * LH, parts));
+  line(rx, 852 * k, [["_", GREY]]);
+  c.restore();
+}
+
+// ---------- Start dźwięku (jak przycisk Play w js/ui.js) ----------
+async function bcStart() {
+  if (BC.started) return;
+  try {
+    if (!window.Tone) throw new Error("Tone.js didn't load");
+    if (!A) await initAudio();
+    await Tone.loaded();
+    if (Tone.getContext().rawContext.state !== "running") await Tone.getContext().rawContext.resume();
+    if (Tone.getContext().rawContext.state !== "running") throw new Error("audio blocked (autoplay)");
+    stepCount = 0; schedulePulse(); A.master.volume.rampTo(G?.silent ? -80 : 0, 0.1); Tone.Transport.start("+0.1"); playing = true;
+    if (M.kind === "tone") if (!G?.pulseBurst) A.starVol.volume.rampTo(M.f < 20 ? -28 : M.f < 100 ? -33 : M.f < 400 ? -32 : -40, 1.5);
+    BC.started = true; BC.startedAt = Date.now(); BC.err = null;
+    $("go").classList.remove("show");
+  } catch (e) {
+    BC.err = e.message;
+    $("go").classList.add("show"); // ręcznie (podgląd w zwykłej przeglądarce): kliknięcie uruchamia
+  }
+}
+window.bcStart = bcStart;
+$("go").onclick = bcStart;
+
+// ---------- Pętle (jak w js/ui.js, bez panelu danych) ----------
+setInterval(() => {
+  stepData();
+  if (vis.style === "waves") emitWave();
+  updateAudioParams();
+}, 100);
+// Melodia z wiatru zmienia się z każdym pomiarem (co minutę); nazwy nut odświeżamy co 15 s.
+setInterval(bcMelody, 15000);
+
+addEventListener("resize", resize);
+resize();
+enterMode("live");
+applyPulsarAudio();
+requestAnimationFrame(frame);
+if (BQ.has("start")) bcStart(); else $("go").classList.add("show");

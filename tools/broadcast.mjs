@@ -1,0 +1,209 @@
+// Transmisja 24/7 i pomiar wydajności (docs/BROADCAST.md, etapy 1–3).
+//
+//   node tools/broadcast.mjs --min 5 --out /tmp/test.mp4      → 5 minut do pliku i raport: czy serwer daje radę
+//   node tools/broadcast.mjs --rtmp "rtmp://a.rtmp.youtube.com/live2/KLUCZ"  → nadawanie bez końca (klucz najlepiej
+//                                                                 w zmiennej PFM_RTMP, nie w linii poleceń ani w repo)
+//   ustawienia stacji: plik broadcast.json (sprawdzany co minutę, opis w docs/OBSLUGA-STREAMU.md); bez niego:
+//   opcje: --psr B0329  --style ridges  --size 1280x720  --fps 30  --vbit 3000k  --abit 160k  --preset veryfast  --clean
+//
+// Jak to działa (Linux, serwer bez ekranu i bez karty graficznej):
+// 1. Xvfb: wirtualny ekran. PulseAudio: wirtualna karta dźwiękowa (null sink „pfm”), z której ffmpeg nagrywa.
+// 2. Google Chrome (nie Chromium: Chromium nie dekoduje próbek m4a) w trybie kiosku otwiera broadcast.html
+//    z dysku przez mały serwer HTTP; dźwięk startuje sam (--autoplay-policy).
+// 3. ffmpeg nagrywa ekran (x11grab) i dźwięk (pulse), koduje H.264 + AAC i wysyła RTMP albo zapisuje plik.
+// 4. Co 10 s pomiar: klatki strony na sekundę (window.__bc), spóźnione kroki dźwięku (perfStat), tempo ffmpeg,
+//    zajętość procesora. Na koniec testu ocena. Przy nadawaniu: gdy strona albo ffmpeg stanie, proces kończy się
+//    z kodem 1, a systemd (Restart=always) uruchamia wszystko od nowa.
+// Wymagania: google-chrome, ffmpeg z libx264, xvfb, pulseaudio, npm i playwright. Na Ubuntu:
+//   sudo apt-get install -y ffmpeg xvfb pulseaudio && npm i --no-save playwright (+ Google Chrome z .deb)
+import { chromium } from "playwright";
+import http from "http";
+import fs from "fs";
+import path from "path";
+import { spawn, spawnSync } from "child_process";
+import { fileURLToPath } from "url";
+
+const ROOT = process.env.PFM_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d; };
+const PSR = arg("psr", "B0329"), STYLE = arg("style", "ridges"), FPS = parseInt(arg("fps", "30"), 10);
+const [VW, VH] = arg("size", "1280x720").split("x").map(Number);
+const MIN = parseFloat(arg("min", "0")); // 0 = bez końca (nadawanie)
+const OUT = arg("out", ""), RTMP = arg("rtmp", process.env.PFM_RTMP || "");
+const VBIT = arg("vbit", "3000k"), ABIT = arg("abit", "160k"), PRESET = arg("preset", "veryfast");
+const CLEAN = process.argv.includes("--clean");
+const TONE_LOCAL = process.env.PFM_TONE || ""; // test bez internetu: ścieżka do Tone.js 14.8.49 zamiast jsDelivr
+const DISP = process.env.PFM_DISPLAY || ":99";
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+// ---------- Ustawienia streamu: broadcast.json (docs/OBSLUGA-STREAMU.md) ----------
+// Operator zmienia plik na GitHubie; serwer co minutę pobiera samą jego wersję z gałęzi (git fetch + git show),
+// bez ruszania reszty kodu, który gra. Bez gita (lokalny test): plik z dysku. Brak pliku: --psr i --style.
+// Zła zawartość (literówka, nieznana stacja): zostaje ostatnie dobre ustawienie, a powód idzie do logu.
+const CFG_FILE = process.env.PFM_CONFIG || "broadcast.json";
+const git = (...a) => spawnSync("git", ["-C", ROOT, ...a], { encoding: "utf8", timeout: 30000 });
+const BRANCH = process.env.PFM_BRANCH || (git("rev-parse", "--abbrev-ref", "HEAD").stdout || "").trim();
+const HAS_REMOTE = !process.env.PFM_CONFIG_LOCAL && BRANCH && BRANCH !== "HEAD" && git("remote").stdout.trim().length > 0;
+function readConfig() {
+  if (HAS_REMOTE) {
+    const f = git("fetch", "-q", "origin", BRANCH);
+    if (f.status === 0) { const s = git("show", `origin/${BRANCH}:${CFG_FILE}`); if (s.status === 0) return s.stdout; }
+  }
+  try { return fs.readFileSync(path.join(ROOT, CFG_FILE), "utf8"); } catch (e) { return null; }
+}
+let cfgText = null;
+async function applyConfig(page, first = false) {
+  const txt = readConfig();
+  if (txt == null || txt === cfgText) return;
+  cfgText = txt;
+  let raw;
+  try { raw = JSON.parse(txt); } catch (e) { log(`ustawienia: błąd w ${CFG_FILE} (${e.message}), zostają poprzednie`); return; }
+  const r = await page.evaluate((c) => window.bcConfig(c), raw);
+  log(r.ok ? `ustawienia${first ? "" : " zmienione"}: ${r.msg}` : `ustawienia odrzucone: ${r.msg}; zostają poprzednie`);
+}
+if (!OUT && !RTMP) { console.error("Podaj --out plik.mp4 (test) albo --rtmp adres / zmienną PFM_RTMP (nadawanie)."); process.exit(2); }
+const hide = (s) => s.replace(/(live2\/|app\/)[^\s/]+/g, "$1***"); // klucz transmisji nigdy w logach
+
+// ---------- Serwer plików aplikacji ----------
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".m4a": "audio/mp4", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
+const srv = http.createServer((q, r) => {
+  const p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]));
+  if (!p.startsWith(ROOT)) { r.writeHead(403); r.end(); return; }
+  fs.readFile(p, (e, d) => {
+    if (e) { r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" }); r.end(d);
+  });
+});
+await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+const PORT = srv.address().port;
+
+// ---------- Wirtualny ekran i dźwięk ----------
+const kids = [];
+let ff = null, timer = null;
+const bg = (cmd, args, env) => { const p = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, ...env } }); kids.push(p); return p; };
+bg("Xvfb", [DISP, "-screen", "0", `${VW}x${VH}x24`, "-nolisten", "tcp"]);
+spawnSync("pulseaudio", ["--start", "--exit-idle-time=-1"], { stdio: "ignore" });
+const sinks = spawnSync("pactl", ["list", "short", "sinks"], { encoding: "utf8" }).stdout || "";
+if (!/\bpfm\b/.test(sinks)) spawnSync("pactl", ["load-module", "module-null-sink", "sink_name=pfm", "rate=48000"], { stdio: "ignore" });
+await new Promise((ok) => setTimeout(ok, 1000));
+
+// ---------- Chrome z broadcast.html ----------
+const q = new URLSearchParams({ psr: PSR, style: STYLE });
+const url = `http://127.0.0.1:${PORT}/broadcast.html?${q}${CLEAN ? "&clean" : ""}`; // start niżej, po wczytaniu ustawień
+const browser = await chromium.launch({
+  channel: "chrome", headless: false,
+  env: { ...process.env, DISPLAY: DISP, PULSE_SINK: "pfm" },
+  ignoreDefaultArgs: ["--mute-audio", "--enable-automation"],
+  args: ["--kiosk", `--window-size=${VW},${VH}`, "--window-position=0,0", "--autoplay-policy=no-user-gesture-required",
+    "--no-first-run", "--hide-scrollbars", "--disable-infobars", "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+    ...(process.getuid && process.getuid() === 0 ? ["--no-sandbox"] : [])], // jako root (kontener testowy); na serwerze uruchamiać jako zwykły użytkownik
+});
+const page = await browser.newPage({ viewport: null });
+page.on("pageerror", (e) => log("błąd strony:", e.message));
+if (TONE_LOCAL) await page.route(/cdn\.jsdelivr\.net.*Tone\.js/, (r) => r.fulfill({ path: TONE_LOCAL, contentType: "text/javascript" }));
+await page.goto(url);
+// --kiosk z Playwrighta nie zawsze chowa pasek kart i adresu, więc okno przechodzi w pełny ekran przez DevTools.
+try {
+  const cdp = await page.context().newCDPSession(page);
+  const { windowId } = await cdp.send("Browser.getWindowForTarget");
+  await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
+} catch (e) { log("pełny ekran:", e.message); }
+await page.waitForTimeout(500);
+await page.waitForFunction(() => window.bcConfig && window.bcStart, null, { timeout: 60000 });
+await applyConfig(page, true); // stacja z ustawień od pierwszej sekundy, bez przełączania po starcie
+await page.evaluate(() => window.bcStart());
+await page.waitForFunction(() => window.__bc && (window.__bc.started || window.__bc.err), null, { timeout: 60000 });
+const st0 = await page.evaluate(() => ({ ...window.__bc, psr: psr.id, style: vis.style }));
+if (!st0.started) { log("dźwięk nie ruszył:", st0.err); await stop(1); }
+log(`gra ${st0.psr}, styl ${st0.style}, ${VW}x${VH} @ ${FPS} kl./s`);
+const cfgTimer = setInterval(() => applyConfig(page).catch((e) => log("ustawienia:", e.message)), 60000);
+await page.waitForTimeout(3000); // pogłos i próbki dochodzą w pierwszych sekundach
+
+// ---------- ffmpeg: ekran + dźwięk → H.264/AAC ----------
+const ffArgs = ["-hide_banner", "-loglevel", "warning", "-stats_period", "5", "-progress", "pipe:1",
+  "-thread_queue_size", "512", "-f", "x11grab", "-framerate", String(FPS), "-video_size", `${VW}x${VH}`, "-draw_mouse", "0", "-i", `${DISP}.0`,
+  "-thread_queue_size", "512", "-f", "pulse", "-ac", "2", "-ar", "48000", "-i", "pfm.monitor",
+  "-c:v", "libx264", "-preset", PRESET, "-tune", "zerolatency", "-pix_fmt", "yuv420p",
+  "-b:v", VBIT, "-maxrate", VBIT, "-bufsize", `${parseInt(VBIT, 10) * 2}k`, "-g", String(FPS * 2), "-keyint_min", String(FPS * 2), "-sc_threshold", "0",
+  "-c:a", "aac", "-b:a", ABIT, "-ar", "48000"];
+if (MIN > 0) ffArgs.push("-t", String(Math.round(MIN * 60)));
+if (RTMP && OUT) ffArgs.push("-f", "tee", "-map", "0:v", "-map", "1:a", `[f=flv:onfail=ignore]${RTMP}|${OUT}`);
+else if (RTMP) ffArgs.push("-f", "flv", RTMP);
+else ffArgs.push("-y", OUT);
+log("ffmpeg →", hide(RTMP || OUT));
+ff = spawn(process.env.FFMPEG || "ffmpeg", ffArgs, { stdio: ["ignore", "pipe", "pipe"] });
+const ffStat = {};
+ff.stdout.on("data", (b) => { for (const l of String(b).split("\n")) { const [k, v] = l.split("="); if (v !== undefined) ffStat[k.trim()] = v.trim(); } });
+ff.stderr.on("data", (b) => { const s = hide(String(b).trim()); if (s) log("ffmpeg:", s.slice(0, 300)); });
+
+// ---------- Pomiar ----------
+// Zajętość tylko tych rdzeni, na których wolno nam działać (taskset w workflow udaje tańszy serwer).
+const allowed = (() => {
+  const m = fs.readFileSync("/proc/self/status", "utf8").match(/Cpus_allowed_list:\s*(\S+)/);
+  const set = new Set();
+  for (const part of (m ? m[1] : "").split(",")) { const [a, b] = part.split("-").map(Number); if (Number.isFinite(a)) for (let i = a; i <= (Number.isFinite(b) ? b : a); i++) set.add(i); }
+  return set;
+})();
+const cpuNow = () => {
+  let idle = 0, all = 0;
+  for (const l of fs.readFileSync("/proc/stat", "utf8").split("\n")) {
+    const m = l.match(/^cpu(\d+)\s/); if (!m || (allowed.size && !allowed.has(+m[1]))) continue;
+    const f = l.split(/\s+/).slice(1).map(Number); idle += f[3] + f[4]; all += f.reduce((a, b) => a + b, 0);
+  }
+  return { idle, all };
+};
+log(`rdzenie do dyspozycji: ${allowed.size || "wszystkie"}`);
+const samples = [];
+let prev = { t: Date.now(), frames: (await page.evaluate(() => window.__bc.frames)), cpu: cpuNow(), late: 0 };
+let stuck = 0;
+timer = setInterval(async () => {
+  try {
+    const s = await page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, late: perfStat.late, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text }));
+    const now = Date.now(), c = cpuNow(), dt = (now - prev.t) / 1000;
+    const pageFps = (s.frames - prev.frames) / dt;
+    const cpu = 100 * (1 - (c.idle - prev.cpu.idle) / Math.max(1, c.all - prev.cpu.all));
+    const smp = { pageFps, ffFps: parseFloat(ffStat.fps) || 0, speed: parseFloat(ffStat.speed) || 0, drop: parseInt(ffStat.drop_frames, 10) || 0, dup: parseInt(ffStat.dup_frames, 10) || 0, late: s.late - prev.late, cpu };
+    samples.push(smp);
+    log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · CPU ${cpu.toFixed(0)}% · dane: ${s.data || "–"}`);
+    stuck = pageFps < 1 || s.ctx !== "running" ? stuck + 1 : 0;
+    if (stuck >= 3 && !MIN) { log("strona stoi od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
+    prev = { t: now, frames: s.frames, cpu: c, late: s.late };
+  } catch (e) { log("pomiar:", e.message); }
+}, 10000);
+
+ff.on("exit", async (code) => {
+  if (MIN > 0 && code === 0) { report(); await stop(0); }
+  log("ffmpeg zakończył się, kod", code); await stop(1);
+});
+process.on("SIGTERM", () => stop(0));
+process.on("SIGINT", () => stop(0));
+
+// ---------- Ocena testu ----------
+function report() {
+  const use = samples.slice(1); // pierwsze 10 s to rozbieg
+  if (!use.length) { log("za krótki test"); return; }
+  const avg = (k) => use.reduce((a, s) => a + s[k], 0) / use.length;
+  const min = (k) => Math.min(...use.map((s) => s[k]));
+  const last = use[use.length - 1];
+  const r = {
+    strona_fps_sr: +avg("pageFps").toFixed(1), strona_fps_min: +min("pageFps").toFixed(1),
+    ffmpeg_tempo_sr: +avg("speed").toFixed(3), ffmpeg_tempo_min: +min("speed").toFixed(3),
+    zgubione_klatki: last.drop, powielone_klatki: last.dup, spoznione_kroki: use.reduce((a, s) => a + s.late, 0),
+    cpu_sr: +avg("cpu").toFixed(0), cpu_max: +Math.max(...use.map((s) => s.cpu)).toFixed(0),
+  };
+  // Próg: strona ≥ 90% docelowych klatek (pętla obrazu ma sufit 30), ffmpeg nadąża (tempo ≥ 0,98),
+  // procesor z zapasem (średnio ≤ 85%), dźwięk bez spóźnionych kroków.
+  const ok = r.strona_fps_sr >= Math.min(FPS, 30) * 0.9 && r.ffmpeg_tempo_min >= 0.98 && r.cpu_sr <= 85 && r.spoznione_kroki === 0;
+  r.werdykt = ok ? "OK: ten serwer wystarczy" : "ZA SŁABO: lżejszy styl, mniejsza rozdzielczość albo mocniejszy serwer";
+  console.log("WYNIK " + JSON.stringify(r));
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${PSR} · ${STYLE} · ${VW}x${VH}@${FPS}\n\`\`\`\n${JSON.stringify(r, null, 2)}\n\`\`\`\n`);
+}
+
+async function stop(code) {
+  clearInterval(timer);
+  try { ff && ff.kill("SIGINT"); } catch (e) {}
+  try { await browser.close(); } catch (e) {}
+  for (const k of kids) try { k.kill(); } catch (e) {}
+  srv.close();
+  process.exit(code);
+}

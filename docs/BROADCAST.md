@@ -1,7 +1,7 @@
 # Pulsar FM — plan wdrożenia streamingu
 
 Data: 27.11.2026  
-Status: plan / przed implementacją
+Status: etap 1 gotowy (18.12.2026): `broadcast.html`, `tools/broadcast.mjs`, pomiar w Actions; wyniki w `docs/BROADCAST_TESTS.md`
 
 ## 1. Cel i ustalenia
 

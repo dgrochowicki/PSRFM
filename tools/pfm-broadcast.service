@@ -1,0 +1,31 @@
+# Pulsar FM — transmisja 24/7 na serwerze (docs/BROADCAST.md, etap 3).
+# Instalacja (Ubuntu, jako root):
+#   apt-get install -y ffmpeg xvfb pulseaudio nodejs npm && (Google Chrome z .deb: dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb)
+#   useradd -m pfm && loginctl enable-linger pfm      (PulseAudio potrzebuje sesji użytkownika)
+#   su - pfm -c 'git clone https://github.com/dgrochowicki/PulsarFM pulsarfm && cd pulsarfm && npm i --no-save playwright'
+#   cp tools/pfm-broadcast.service /etc/systemd/system/
+#   printf 'PFM_RTMP=rtmp://a.rtmp.youtube.com/live2/TWÓJ_KLUCZ\n' > /etc/pfm-broadcast.env && chmod 600 /etc/pfm-broadcast.env
+#   systemctl daemon-reload && systemctl enable --now pfm-broadcast
+# Podgląd: journalctl -u pfm-broadcast -f   (co 10 s: klatki, tempo ffmpeg, spóźnione kroki, CPU; klucz ukryty)
+# Stację, tryb i styl zmienia się w pliku broadcast.json na GitHubie, bez restartu (docs/OBSLUGA-STREAMU.md).
+# PFM_BRANCH: gałąź, z której serwer czyta broadcast.json (w czasie testów broadcast, potem main).
+[Unit]
+Description=Pulsar FM broadcast 24/7
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pfm
+WorkingDirectory=/home/pfm/pulsarfm
+EnvironmentFile=/etc/pfm-broadcast.env
+Environment=XDG_RUNTIME_DIR=/run/user/%U
+Environment=PFM_BRANCH=broadcast
+ExecStart=/usr/bin/node tools/broadcast.mjs --size 1280x720 --fps 30
+# Gdy obraz, dźwięk albo ffmpeg staną, skrypt kończy się z kodem 1, a systemd po 10 s zaczyna od nowa.
+Restart=always
+RestartSec=10
+# Przeglądarka po wielu dniach puchnie; codzienny restart (ok. 15 s przerwy) trzyma pamięć w ryzach. Odkomentuj w razie potrzeby.
+#RuntimeMaxSec=1d
+
+[Install]
+WantedBy=multi-user.target

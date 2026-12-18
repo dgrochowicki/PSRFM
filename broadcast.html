@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSR.fm — broadcast</title>
+<!-- Strona do transmisji 24/7 (docs/BROADCAST.md, etap 1). Sam silnik bez plików interfejsu, przepis w docs/ARCHITEKTURA.md.
+     Parametry: ?psr=B0329 (stacja), &style=ridges (obraz), &clean (bez napisów), &start (gra od razu, gdy przeglądarka pozwala). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0b12; overflow: hidden; cursor: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #ov { pointer-events: none; }
+  #go { position: fixed; inset: 0; display: none; place-items: center; color: #fff; font: 22px "JetBrains Mono", ui-monospace, monospace; background: rgba(0,0,0,.4); cursor: pointer; }
+  #go.show { display: grid; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="ov"></canvas>
+<div id="go">click to start</div>
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="data/sky.js?v=2612181000"></script>
+<script src="data/snap.js?v=2612181000"></script>
+<script src="js/hooks.js?v=2612181000"></script>
+<script src="js/pulsars.js?v=2612181000"></script>
+<script src="js/data.js?v=2612181000"></script>
+<script src="js/audio/engine.js?v=2612181000"></script>
+<script src="js/audio/genres.js?v=2612181000"></script>
+<script src="js/audio/player.js?v=2612181000"></script>
+<script src="js/visual/core.js?v=2612181000"></script>
+<script src="js/visual/common.js?v=2612181000"></script>
+<script src="js/visual/ridges.js?v=2612181000"></script>
+<script src="js/visual/waves.js?v=2612181000"></script>
+<script src="js/visual/cymatics.js?v=2612181000"></script>
+<script src="js/visual/marble.js?v=2612181000"></script>
+<script src="js/visual/strings.js?v=2612181000"></script>
+<script src="js/visual/aurora.js?v=2612181000"></script>
+<script src="js/visual/tracks.js?v=2612181000"></script>
+<script src="js/visual/flight.js?v=2612181000"></script>
+<script src="js/visual/styles.js?v=2612181000"></script>
+<script src="js/broadcast.js?v=2612181000"></script>
+</body>
+</html>

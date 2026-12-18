@@ -1,0 +1,70 @@
+# Pomiar transmisji 24/7 bez wynajmowania serwera (docs/BROADCAST.md, etap 1–2).
+# Na maszynie GitHuba (publiczne repo: 4 rdzenie, bez karty graficznej, jak tani VPS) puszcza tools/broadcast.mjs:
+# wirtualny ekran, Chrome z broadcast.html, ffmpeg H.264/AAC do pliku. W podsumowaniu przebiegu: klatki strony,
+# tempo ffmpeg, spóźnione kroki dźwięku, zajętość procesora i werdykt; próbka wideo (pierwsze 60 s) jako paczka.
+# Uruchomienie: Actions → „Broadcast – pomiar” → Run workflow (styl, stacja, rozdzielczość, minuty).
+name: Broadcast – pomiar
+on:
+  workflow_dispatch:
+    inputs:
+      styles:
+        description: "Style obrazu, po przecinku (ridges, waves, strings, aurora)"
+        default: "ridges,waves"
+      psr:
+        description: "Stacja (np. B0329, B2106, Vela)"
+        default: "B0329"
+      size:
+        description: "Rozdzielczość (1280x720 albo 1920x1080)"
+        default: "1280x720"
+      min:
+        description: "Minuty na styl"
+        default: "5"
+      cores:
+        description: "Ile rdzeni udostępnić (2 = jak najtańszy VPS, 4 = cała maszyna)"
+        default: "4"
+jobs:
+  przygotuj:
+    runs-on: ubuntu-latest
+    outputs:
+      styles: ${{ steps.s.outputs.styles }}
+    steps:
+      - id: s
+        run: echo "styles=$(echo '${{ inputs.styles }}' | jq -Rc 'split(",") | map(gsub(" ";""))')" >> "$GITHUB_OUTPUT"
+  pomiar:
+    needs: przygotuj
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        style: ${{ fromJson(needs.przygotuj.outputs.styles) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Xvfb, PulseAudio, ffmpeg, Playwright
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb pulseaudio ffmpeg
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          nproc
+      - name: Transmisja do pliku (${{ matrix.style }})
+        run: |
+          # Ograniczenie do N rdzeni (taskset), żeby sprawdzić tańszy serwer na tej samej maszynie.
+          CPUS=$(seq -s, 0 $(( ${{ inputs.cores }} - 1 )))
+          taskset -c "$CPUS" node tools/broadcast.mjs --psr "${{ inputs.psr }}" --style "${{ matrix.style }}" \
+            --size "${{ inputs.size }}" --min "${{ inputs.min }}" --out "pomiar-${{ matrix.style }}.mp4" | tee out.txt
+          grep WYNIK out.txt | sed 's/^WYNIK //' > wynik.json
+          echo "::notice title=${{ matrix.style }}::$(cat wynik.json)"
+          ffmpeg -v error -i "pomiar-${{ matrix.style }}.mp4" -t 60 -c copy "probka-${{ matrix.style }}.mp4"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: broadcast-${{ matrix.style }}
+          path: |
+            probka-${{ matrix.style }}.mp4
+            wynik.json
+            out.txt
+          retention-days: 7
