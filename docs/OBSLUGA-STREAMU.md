@@ -19,25 +19,26 @@ Historia zmian (kto, kiedy, co) jest w historii pliku na GitHubie. Żeby cofną�
 
 **Jedna stacja na stałe** (też: ręczna zmiana w danej chwili):
 ```json
-{ "tryb": "jedna", "stacje": ["B0329"], "styl": "ridges" }
+{ "tryb": "jedna", "stacje": ["B0809"], "styl": "flight" }
 ```
 
 **Niebo wybiera** spośród grupy stacji tę, która jest teraz najwyżej nad wskazanym miejscem
 (jak Auto w aplikacji). Zmienia się powoli, z obrotem nieba; stacja gra co najmniej 20 minut:
 ```json
-{ "tryb": "niebo", "stacje": ["B0329", "B0809", "B1946", "B1541"], "styl": "ridges", "miejsce": "Szczecin" }
+{ "tryb": "niebo", "stacje": ["B0329", "B0809", "B1946", "B1541"], "styl": "flight", "miejsce": "Szczecin" }
 ```
 Miejsce: `"Szczecin"`, `"Warszawa"`, `"Greenwich"` albo współrzędne `{ "lat": 40.71, "lon": -74.0 }`.
 
 **Rotacja** po kolei co określoną liczbę minut (najmniej 5):
 ```json
-{ "tryb": "rotacja", "stacje": ["B0329", "B0809", "B1946", "B1541"], "styl": "ridges", "co_minut": 60 }
+{ "tryb": "rotacja", "stacje": ["B0329", "B0809", "B1946", "B1541"], "styl": "flight", "co_minut": 60 }
 ```
 
 ## Styl obrazu
 
-Na serwerze bez karty graficznej tylko **`ridges`** albo **`waves`**. Inne style (strings, aurora, marble, cymatics)
-są dla takiego serwera za ciężkie i zacinają też muzykę.
+Na streamie używamy stylu **`flight`** (Lot): sprawdzony na 4 rdzeniach, 28 klatek na sekundę i czysty dźwięk.
+**Nie wpisuj `marble`** (Marmur) na serwerze bez karty graficznej: daje 6–8 klatek na sekundę i zacina też muzykę.
+To samo dotyczy `strings`, `aurora` i `cymatics`. Zapasowe lekkie style: `ridges`, `waves`.
 
 ## Stacje
 

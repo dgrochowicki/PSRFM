@@ -2,7 +2,7 @@
 # Instalacja (Ubuntu, jako root):
 #   apt-get install -y ffmpeg xvfb pulseaudio git && (Node 22 z deb.nodesource.com) && (Google Chrome z .deb: dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb)
 #   useradd -m pfm && loginctl enable-linger pfm      (PulseAudio potrzebuje sesji użytkownika)
-#   su - pfm -c 'git clone https://github.com/dgrochowicki/PulsarFM pulsarfm && cd pulsarfm && npm i --no-save playwright'
+#   su - pfm -c 'git clone -b broadcast https://github.com/dgrochowicki/PulsarFM pulsarfm && cd pulsarfm && npm i --no-save playwright'
 #   cp tools/pfm-broadcast.service /etc/systemd/system/
 #   (rtmps: klucz idzie szyfrowanym połączeniem)
 #   printf 'PFM_RTMP=rtmps://a.rtmps.youtube.com/live2/TWÓJ_KLUCZ\n' > /etc/pfm-broadcast.env && chmod 600 /etc/pfm-broadcast.env
