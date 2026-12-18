@@ -1,0 +1,27 @@
+# Ta sama klatka Marmuru w kilku rozdzielczościach wzoru (tools/broadcast-porownanie.mjs). Rusza po zmianie skryptu na
+# gałęzi broadcast; obrazki trafiają na gałąź „klatki-marmur” (do pobrania bez logowania).
+name: Broadcast – porównanie
+on:
+  push:
+    branches: [broadcast]
+    paths: ["tools/broadcast-porownanie.mjs"]
+permissions:
+  contents: write
+jobs:
+  porownanie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          node tools/broadcast-porownanie.mjs
+          cd out && ls -la
+          git init -q && git checkout -q -b klatki-marmur
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -q -m "Porównanie Marmuru ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" klatki-marmur
