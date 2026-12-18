@@ -29,12 +29,28 @@ function starColor(bv) {
 // Style WebGL w mniejszej rozdzielczości (na serwerze bez karty graficznej): podmiana runShader z js/visual/marble.js tylko tutaj.
 const SHADER_W = clamp(Number(BQ.get("shader")) || 960, 80, 1920);
 // Rozciąganie wzoru liczy procesor: "low" (dwuliniowe) jest dużo tańsze niż "high" z aplikacji.
+// Chrome bez karty graficznej gubi płótno WebGL rysowane wprost z "low" (pusty obraz, pomiar 18.12.2026), więc piksele
+// wzoru idą przez readPixels na małe zwykłe płótno (od dołu do góry, stąd odbicie), a dopiero ono jest rozciągane.
 const SMOOTH = BQ.get("smooth") || "high";
+function shaderPixels(S) {
+  const gl = S.gl, w = S.c.width, h = S.c.height;
+  if (!S.flat || S.flat.width !== w || S.flat.height !== h) {
+    S.flat = document.createElement("canvas"); S.flat.width = w; S.flat.height = h;
+    S.flatG = S.flat.getContext("2d", { willReadFrequently: true }); S.flatI = S.flatG.createImageData(w, h);
+    S.flatB = new Uint8Array(S.flatI.data.buffer);
+  }
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, S.flatB);
+  S.flatG.putImageData(S.flatI, 0, 0);
+  return S.flat;
+}
 runShader = function (S, dt, speed, set) {
   const k = Math.min(1, SHADER_W / W);
   shaderFrame(S, Math.round(W * k), Math.round(H * k), dt, speed, set);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = SMOOTH;
-  ctx.drawImage(S.c, 0, 0, W, H);
+  if (SMOOTH === "high") { ctx.drawImage(S.c, 0, 0, W, H); return; }
+  ctx.save(); ctx.translate(0, H); ctx.scale(1, -1);
+  ctx.drawImage(shaderPixels(S), 0, 0, W, H);
+  ctx.restore();
 };
 BC.webgl = !!MARBLE; // bez WebGL Marmur po cichu rysuje Grzbiety: tools/broadcast.mjs pisze to w logu i w wyniku
 window.__bc = BC; // diagnostyka dla tools/broadcast.mjs: czy gra, ile klatek, stan danych, spóźnione kroki (perfStat)

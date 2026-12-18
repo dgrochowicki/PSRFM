@@ -3,11 +3,12 @@
   "size": "1280x720",
   "min": 5,
   "przypadki": [
-    { "styl": "flight", "rdzenie": 2 },
     { "styl": "flight", "rdzenie": 4 },
     { "styl": "marble", "rdzenie": 2, "shader": 320, "smooth": "low" },
+    { "styl": "marble", "rdzenie": 2, "shader": 480, "smooth": "low" },
     { "styl": "marble", "rdzenie": 4, "shader": 480, "smooth": "low" },
-    { "styl": "marble", "rdzenie": 4, "shader": 640, "smooth": "low" }
+    { "styl": "marble", "rdzenie": 4, "shader": 640, "smooth": "low" },
+    { "styl": "marble", "rdzenie": 4, "shader": 960, "smooth": "low" }
   ],
-  "uwaga": "18.12.2026, druga runda: naprawiony Lot (brakowało starColor), Marmur z tańszym rozciąganiem"
+  "uwaga": "18.12.2026, trzecia runda: Marmur przez readPixels (w drugiej był pusty obraz), kontrola obrazu, ekran bez ciemnej krawędzi"
 }

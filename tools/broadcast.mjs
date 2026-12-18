@@ -87,7 +87,8 @@ const PORT = srv.address().port;
 const kids = [];
 let ff = null, timer = null;
 const bg = (cmd, args, env) => { const p = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, ...env } }); kids.push(p); return p; };
-bg("Xvfb", [DISP, "-screen", "0", `${VW}x${VH}x24`, "-nolisten", "tcp"]);
+// Ekran o 2 px większy niż film: pełny ekran Chrome bez menedżera okien ma 1 px mniej i zostawiał ciemną krawędź.
+bg("Xvfb", [DISP, "-screen", "0", `${VW + 2}x${VH + 2}x24`, "-nolisten", "tcp"]);
 spawnSync("pulseaudio", ["--start", "--exit-idle-time=-1"], { stdio: "ignore" });
 const sinks = spawnSync("pactl", ["list", "short", "sinks"], { encoding: "utf8" }).stdout || "";
 if (!/\bpfm\b/.test(sinks)) spawnSync("pactl", ["load-module", "module-null-sink", "sink_name=pfm", "rate=48000"], { stdio: "ignore" });
@@ -100,7 +101,7 @@ const browser = await chromium.launch({
   channel: "chrome", headless: false,
   env: { ...process.env, DISPLAY: DISP, PULSE_SINK: "pfm" },
   ignoreDefaultArgs: ["--mute-audio", "--enable-automation"],
-  args: ["--kiosk", `--window-size=${VW},${VH}`, "--window-position=0,0", "--autoplay-policy=no-user-gesture-required",
+  args: ["--kiosk", `--window-size=${VW + 2},${VH + 2}`, "--window-position=0,0", "--autoplay-policy=no-user-gesture-required",
     // Chrome bez karty graficznej nie daje sam WebGL: bez tej flagi Marmur zamienia się w Grzbiety.
     "--enable-unsafe-swiftshader",
     "--no-first-run", "--hide-scrollbars", "--disable-infobars", "--disable-background-timer-throttling",
@@ -132,7 +133,7 @@ await page.waitForTimeout(3000); // pogłos i próbki dochodzą w pierwszych sek
 
 // ---------- ffmpeg: ekran + dźwięk → H.264/AAC ----------
 const ffArgs = ["-hide_banner", "-loglevel", "warning", "-stats_period", "5", "-progress", "pipe:1",
-  "-thread_queue_size", "512", "-f", "x11grab", "-framerate", String(FPS), "-video_size", `${VW}x${VH}`, "-draw_mouse", "0", "-i", `${DISP}.0`,
+  "-thread_queue_size", "512", "-f", "x11grab", "-framerate", String(FPS), "-video_size", `${VW}x${VH}`, "-draw_mouse", "0", "-i", `${DISP}.0+0,0`,
   "-thread_queue_size", "512", "-f", "pulse", "-ac", "2", "-ar", "48000", "-i", "pfm.monitor",
   "-c:v", "libx264", "-preset", PRESET, "-tune", "zerolatency", "-pix_fmt", "yuv420p",
   "-b:v", VBIT, "-maxrate", VBIT, "-bufsize", `${parseInt(VBIT, 10) * 2}k`, "-g", String(FPS * 2), "-keyint_min", String(FPS * 2), "-sc_threshold", "0",
