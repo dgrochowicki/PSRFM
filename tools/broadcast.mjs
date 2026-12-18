@@ -37,6 +37,7 @@ const FIXED = process.argv.includes("--psr") || process.argv.includes("--style")
 const CLEAN = process.argv.includes("--clean");
 const TONE_LOCAL = process.env.PFM_TONE || ""; // test bez internetu: ścieżka do Tone.js 14.8.49 zamiast jsDelivr
 const SHADER = arg("shader", process.env.PFM_SHADER || "");
+const SMOOTH = arg("smooth", process.env.PFM_SMOOTH || ""); // jakość rozciągania wzoru: low, medium, high
 const DISP = process.env.PFM_DISPLAY || ":99";
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -94,7 +95,7 @@ await new Promise((ok) => setTimeout(ok, 1000));
 
 // ---------- Chrome z broadcast.html ----------
 const q = new URLSearchParams({ psr: PSR, style: STYLE });
-const url = `http://127.0.0.1:${PORT}/broadcast.html?${q}${CLEAN ? "&clean" : ""}${SHADER ? "&shader=" + SHADER : ""}`; // start niżej, po wczytaniu ustawień
+const url = `http://127.0.0.1:${PORT}/broadcast.html?${q}${CLEAN ? "&clean" : ""}${SHADER ? "&shader=" + SHADER : ""}${SMOOTH ? "&smooth=" + SMOOTH : ""}`; // start niżej, po wczytaniu ustawień
 const browser = await chromium.launch({
   channel: "chrome", headless: false,
   env: { ...process.env, DISPLAY: DISP, PULSE_SINK: "pfm" },
@@ -121,8 +122,9 @@ await page.waitForFunction(() => window.bcConfig && window.bcStart, null, { time
 await applyConfig(page, true); // stacja z ustawień od pierwszej sekundy, bez przełączania po starcie
 await page.evaluate(() => window.bcStart());
 await page.waitForFunction(() => window.__bc && (window.__bc.started || window.__bc.err), null, { timeout: 60000 });
-const st0 = await page.evaluate(() => ({ ...window.__bc, psr: psr.id, style: vis.style }));
+const st0 = await page.evaluate(() => ({ ...window.__bc, psr: psr.id, style: vis.style, view: `${innerWidth}x${innerHeight}` }));
 if (!st0.started) { log("dźwięk nie ruszył:", st0.err); await stop(1); }
+log(`okno strony: ${st0.view}`);
 log(`WebGL: ${st0.webgl ? "jest" : "BRAK, Marmur rysuje Grzbiety"}`);
 log(`gra ${st0.psr}, styl ${st0.style}${SHADER ? ` (shader ${SHADER} px)` : ""}, ${VW}x${VH} @ ${FPS} kl./s`);
 const cfgTimer = setInterval(() => applyConfig(page).catch((e) => log("ustawienia:", e.message)), 60000);
@@ -204,7 +206,7 @@ function report() {
   const min = (k) => Math.min(...use.map((s) => s[k]));
   const last = use[use.length - 1];
   const r = {
-    stacja: st0.psr, styl: st0.style, shader: SHADER || "960", webgl: st0.webgl, rdzenie: allowed.size,
+    stacja: st0.psr, styl: st0.style, shader: SHADER || "960", smooth: SMOOTH || "high", okno: st0.view, webgl: st0.webgl, rdzenie: allowed.size,
     strona_fps_sr: +avg("pageFps").toFixed(1), strona_fps_min: +min("pageFps").toFixed(1),
     ffmpeg_tempo_sr: +avg("speed").toFixed(3), ffmpeg_tempo_min: +min("speed").toFixed(3),
     zgubione_klatki: last.drop, powielone_klatki: last.dup, spoznione_kroki: use.reduce((a, s) => a + s.late, 0),

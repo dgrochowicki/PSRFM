@@ -37,7 +37,8 @@ jobs:
       STYLE: ${{ matrix.p.styl }}
       CORES: ${{ matrix.p.rdzenie }}
       SHADER: ${{ matrix.p.shader || 960 }}
-      NAZWA: ${{ matrix.p.styl }}-${{ matrix.p.shader || 960 }}-${{ matrix.p.rdzenie }}rdz
+      SMOOTH: ${{ matrix.p.smooth || 'high' }}
+      NAZWA: ${{ matrix.p.styl }}-${{ matrix.p.shader || 960 }}-${{ matrix.p.smooth || 'high' }}-${{ matrix.p.rdzenie }}rdz
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,7 +55,7 @@ jobs:
         shell: bash
         run: |
           # Ograniczenie do N rdzeni (taskset), żeby sprawdzić tańszy serwer na tej samej maszynie.
-          taskset -c "0-$((CORES - 1))" node tools/broadcast.mjs --psr "$PSR" --style "$STYLE" --shader "$SHADER" \
+          taskset -c "0-$((CORES - 1))" node tools/broadcast.mjs --psr "$PSR" --style "$STYLE" --shader "$SHADER" --smooth "$SMOOTH" \
             --size "$SIZE" --min "$MINUTY" --out pomiar.mp4 2>&1 | tee out.txt
           grep '^WYNIK' out.txt | sed 's/^WYNIK //' > wynik.json
           ffmpeg -v error -i pomiar.mp4 -t 60 -c copy "probka-$NAZWA.mp4"

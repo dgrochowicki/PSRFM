@@ -5,10 +5,9 @@
   "przypadki": [
     { "styl": "flight", "rdzenie": 2 },
     { "styl": "flight", "rdzenie": 4 },
-    { "styl": "marble", "rdzenie": 2, "shader": 320 },
-    { "styl": "marble", "rdzenie": 4, "shader": 320 },
-    { "styl": "marble", "rdzenie": 4, "shader": 480 },
-    { "styl": "marble", "rdzenie": 4, "shader": 960 }
+    { "styl": "marble", "rdzenie": 2, "shader": 320, "smooth": "low" },
+    { "styl": "marble", "rdzenie": 4, "shader": 480, "smooth": "low" },
+    { "styl": "marble", "rdzenie": 4, "shader": 640, "smooth": "low" }
   ],
-  "uwaga": "18.12.2026: docelowe style autora (Marmur i Lot), stacja B0809 (najwięcej wyświetleń na YouTube)"
+  "uwaga": "18.12.2026, druga runda: naprawiony Lot (brakowało starColor), Marmur z tańszym rozciąganiem"
 }

@@ -19,12 +19,21 @@ const BC = {
 };
 // Lot jak na filmach: render --jasno 2 --tour (js/visual/flight.js); transmisja nie ma końca, więc wycieczka też nie.
 window.__fltBoost = 2; window.__fltTour = Infinity;
+// Kolor gwiazdy z B−V (kopia starColor z js/map.js, który tu nie jest ładowany): bez niej Lot stawał na pierwszej klatce.
+function starColor(bv) {
+  // B−V → przybliżony kolor gwiazdy, od niebieskiej do pomarańczowej.
+  const t = clamp((bv + 0.3) / 2, 0, 1), st = [[155,176,255],[202,215,255],[248,247,255],[255,244,234],[255,210,161],[255,180,120]];
+  const f = t * (st.length - 1), i = Math.min(st.length - 2, Math.floor(f)), k = f - i;
+  return st[i].map((v, j) => Math.round(v + (st[i + 1][j] - v) * k));
+}
 // Style WebGL w mniejszej rozdzielczości (na serwerze bez karty graficznej): podmiana runShader z js/visual/marble.js tylko tutaj.
 const SHADER_W = clamp(Number(BQ.get("shader")) || 960, 80, 1920);
+// Rozciąganie wzoru liczy procesor: "low" (dwuliniowe) jest dużo tańsze niż "high" z aplikacji.
+const SMOOTH = BQ.get("smooth") || "high";
 runShader = function (S, dt, speed, set) {
   const k = Math.min(1, SHADER_W / W);
   shaderFrame(S, Math.round(W * k), Math.round(H * k), dt, speed, set);
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = SMOOTH;
   ctx.drawImage(S.c, 0, 0, W, H);
 };
 BC.webgl = !!MARBLE; // bez WebGL Marmur po cichu rysuje Grzbiety: tools/broadcast.mjs pisze to w logu i w wyniku
