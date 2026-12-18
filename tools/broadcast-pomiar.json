@@ -15,11 +15,6 @@
     },
     {
       "styl": "marble",
-      "rdzenie": 4,
-      "shader": 640
-    },
-    {
-      "styl": "marble",
       "rdzenie": 2,
       "shader": 320
     },
@@ -29,5 +24,5 @@
       "shader": 480
     }
   ],
-  "uwaga": "18.12.2026, czwarta runda: Marmur w dwóch przebiegach (js/broadcast-marble.js), ostre żyłki; shader = szerokość pola"
+  "uwaga": "18.12.2026, piąta runda: Marmur z ostrymi żyłkami, tańszy przebieg w pełnej rozdzielczości"
 }
