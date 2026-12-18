@@ -41,3 +41,22 @@ Wnioski:
 Ten sam kontener (2 rdzenie), 2,6 min: start w trybie „niebo” (grupa ambient, Szczecin) → B0329; po 45 s plik zmieniony
 na `jedna`/B1541/waves → przełączone przy najbliższym odczycie (≤ 60 s), cisza przy zmianie 0,68 s, obraz zmieniony;
 potem plik z nieznaną stacją B9999 → odrzucony, gra dalej B1541. Przez cały test 28 kl./s, 0 spóźnionych kroków, CPU 59%.
+
+## 18.12.2026 — Lot i Marmur na GitHubie (B0809, 1280x720, 5 min, dane na żywo)
+
+Maszyna GitHuba, 4 rdzenie bez karty graficznej; 2 rdzenie udawane przez `taskset`.
+
+| Styl | Rdzenie | Strona kl./s | CPU śr. | Spóźnione kroki | Werdykt |
+|---|---|---|---|---|---|
+| Lot | 2 | 25,6 | 77% | 1 | trochę za słabo |
+| Lot | 4 | 27,9 i 28,1 (dwie rundy) | 44% i 47% | 0 | **OK**, głośność −14,0 i −14,3 LUFS |
+| Marmur 960 (jak w aplikacji) | 4 | 6 | 88% | 407 | za ciężki |
+| Marmur 480 | 4 | 19,5 | 73% | 0 | za wolno |
+| Marmur 320 | 4 | 21,7 | 70% | 0 | za wolno |
+| Marmur 320 | 2 | 12,8 | 99% | 54 | za słabo |
+
+- Wygląd: autor przyjął 960 („w miarę ok”, 1280 „super, bo ostre”); niższe odrzucił (rozmyte, żyłki „jakby z pikseli”).
+- Marmur z tańszym rozciąganiem (`low`) przy 320–640 dawał pusty obraz mimo 30 kl./s (przyczyna nieustalona), wyniki nieważne;
+  przy 960 obraz był, 8 kl./s. Od tej pory pomiar sprawdza kontrast i ruch obrazu.
+- Marmur z miękkim polem w małej rozdzielczości i osobno rysowanymi żyłkami (e1b0fff): autor odrzucił („wygląda tanio”), cofnięty.
+- **Wniosek:** Lot na 4 rdzeniach przechodzi. Marmur w przyjętej jakości nie mieści się na 4 rdzeniach bez karty graficznej.

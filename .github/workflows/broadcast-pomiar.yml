@@ -36,8 +36,8 @@ jobs:
       MINUTY: ${{ fromJson(needs.przygotuj.outputs.z).min }}
       STYLE: ${{ matrix.p.styl }}
       CORES: ${{ matrix.p.rdzenie }}
-      SHADER: ${{ matrix.p.shader || 480 }}
-      NAZWA: ${{ matrix.p.styl }}-${{ matrix.p.shader || 480 }}-${{ matrix.p.rdzenie }}rdz
+      SHADER: ${{ matrix.p.shader || 960 }}
+      NAZWA: ${{ matrix.p.styl }}-${{ matrix.p.shader || 960 }}-${{ matrix.p.rdzenie }}rdz
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

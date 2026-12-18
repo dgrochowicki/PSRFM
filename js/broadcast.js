@@ -6,8 +6,8 @@
 //                 ridges 28 kl./s, CPU 61%; waves 28 kl./s, CPU 71%; strings 3,5 i aurora 3,8 kl./s, CPU 95% i spóźnione
 //                 kroki dźwięku (przeciążony procesor psuje też muzykę). marble i cymatics to WebGL, na procesorze ok. 1 kl./s.
 //                 Na serwerze bez karty graficznej: ridges albo waves.
-//                 Docelowo Marmur i Lot (autor, 18.12.2026). Marmur na procesorze: js/broadcast-marble.js; Lot jest jak na filmach: jaśniej (2) i z wycieczką po niebie.
-//   &shader=480   szerokość pola, z którego powstaje Marmur (js/broadcast-marble.js); żyłki i kolory zawsze w pełnej
+//                 Docelowo Marmur i Lot (autor, 18.12.2026). Lot jest jak na filmach: jaśniej (2) i z wycieczką po niebie.
+//   &shader=960   szerokość, w jakiej liczą się style WebGL (domyślnie 960, jak w aplikacji)
 //   &clean        bez napisów
 //   &start        gra od razu (przeglądarka musi pozwalać na dźwięk bez kliknięcia: Chrome z --autoplay-policy=no-user-gesture-required)
 const BQ = new URLSearchParams(location.search);
@@ -25,16 +25,17 @@ function starColor(bv) {
   const f = t * (st.length - 1), i = Math.min(st.length - 2, Math.floor(f)), k = f - i;
   return st[i].map((v, j) => Math.round(v + (st[i + 1][j] - v) * k));
 }
-// Marmur z js/broadcast-marble.js: pole wzoru w szerokości &shader (domyślnie 480), kolory i żyłki ostro w pełnej
-// rozdzielczości, na własnym płótnie między sceną a napisami. Gdy się nie uda go uruchomić, zostaje zwykły Marmur.
-const POLE_W = clamp(Number(BQ.get("shader")) || 480, 80, 1920);
-if (SHARP) {
-  $("ov").before(SHARP.c);
-  STYLES.marble = (dt) => SHARP.draw(W, H, POLE_W, dt, map(cur.wind, 300, 800, 0.35, 1.3), map(cur.dens, 1, 20, 1.5, 3.2), {
-    beat: Math.min(1, vis.pulseT * 0.8 + vis.beatT), dark: southward(), flare: Math.min(1, vis.flareT * (vis.flareLevel >= 4 ? 1 : 0.6)),
-  });
-}
-BC.sharp = !!SHARP;
+// Style WebGL wyglądają dokładnie jak w aplikacji: 960 px, rozciągane w jakości „high”. &shader zmienia tylko tę szerokość.
+// Mniejsze autor odrzucił (rozmyte, żyłki z pikseli), tak samo tańszy Marmur z żyłkami rysowanymi osobno („wygląda tanio”, 18.12.2026).
+const SHADER_W = clamp(Number(BQ.get("shader")) || 960, 80, 1920);
+runShader = function (S, dt, speed, set) {
+  const k = Math.min(1, SHADER_W / W);
+  shaderFrame(S, Math.round(W * k), Math.round(H * k), dt, speed, set);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(S.c, 0, 0, W, H);
+};
+// Utracony kontekst WebGL to pusty obraz przy pełnych klatkach: tools/broadcast.mjs uruchamia wtedy wszystko od nowa.
+if (MARBLE) MARBLE.c.addEventListener("webglcontextlost", () => { BC.lost = true; });
 BC.webgl = !!MARBLE; // bez WebGL Marmur po cichu rysuje Grzbiety: tools/broadcast.mjs pisze to w logu i w wyniku
 window.__bc = BC; // diagnostyka dla tools/broadcast.mjs: czy gra, ile klatek, stan danych, spóźnione kroki (perfStat)
 
@@ -124,8 +125,9 @@ UI.status = (st) => { BC.status = st; bcMelody(); };
 UI.mel = (i, name) => { BC.lit = i; BC.litT = performance.now() / 1000; if (name && BC.mel && BC.mel[i]) BC.mel[i] = name; };
 UI.frame = (t) => {
   BC.frames++; BC.lastFrameAt = t;
-  if (SHARP) { const on = vis.style === "marble" ? "block" : "none"; if (SHARP.c.style.display !== on) SHARP.c.style.display = on; BC.lost = SHARP.lost; }
-  if (BC.overlay) drawBcOverlay(t / 1000); return false; };
+  if (BC.overlay) drawBcOverlay(t / 1000);
+  return false;
+};
 UI.resize = () => {
   const ov = $("ov");
   ov.width = innerWidth * DPR; ov.height = innerHeight * DPR;

@@ -4,7 +4,7 @@
 //   node tools/broadcast.mjs --rtmp "rtmp://a.rtmp.youtube.com/live2/KLUCZ"  → nadawanie bez końca (klucz najlepiej
 //                                                                 w zmiennej PFM_RTMP, nie w linii poleceń ani w repo)
 //   ustawienia stacji: plik broadcast.json (sprawdzany co minutę, opis w docs/OBSLUGA-STREAMU.md); bez niego:
-//   --shader 480: szerokość pola Marmuru (js/broadcast-marble.js); kolory i żyłki zawsze w pełnej rozdzielczości
+//   --shader 960: szerokość, w jakiej liczy się Marmur (domyślnie 960, jak w aplikacji; mniej autor odrzucił)
 //   --psr albo --style w poleceniu: plik broadcast.json pominięty (pomiar konkretnego stylu)
 //   opcje: --psr B0329  --style ridges  --size 1280x720  --fps 30  --vbit 3000k  --abit 160k  --preset veryfast  --clean
 //
@@ -209,7 +209,7 @@ function report() {
   const min = (k) => Math.min(...use.map((s) => s[k]));
   const last = use[use.length - 1];
   const r = {
-    stacja: st0.psr, styl: st0.style, shader: SHADER || "480", okno: st0.view, webgl: st0.webgl, ostry: st0.sharp, utracony_webgl: lost, rdzenie: allowed.size,
+    stacja: st0.psr, styl: st0.style, shader: SHADER || "960", okno: st0.view, webgl: st0.webgl, utracony_webgl: lost, rdzenie: allowed.size,
     strona_fps_sr: +avg("pageFps").toFixed(1), strona_fps_min: +min("pageFps").toFixed(1),
     ffmpeg_tempo_sr: +avg("speed").toFixed(3), ffmpeg_tempo_min: +min("speed").toFixed(3),
     zgubione_klatki: last.drop, powielone_klatki: last.dup, spoznione_kroki: use.reduce((a, s) => a + s.late, 0),
