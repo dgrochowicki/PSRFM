@@ -1938,6 +1938,7 @@ const GENRES = {
     },
     make(B) {
       const F = 1 / psr.P; // 173,69 Hz
+      const orb = psr.orbit; // zapamiętana: przy zmianie stacji ostatni krok gra, gdy psr to już nowy pulsar
       // Oś utworu: czysty sinus o prawdziwej częstotliwości obrotu, bez żadnego ruchu.
       const axisOut = new Tone.Volume(-27).connect(B.lim);
       const axis = new Tone.Oscillator(F, "sine").connect(axisOut).start();
@@ -1981,7 +1982,7 @@ const GENRES = {
       const hz = (d) => F * 2 ** Math.floor(d / 7) * SC[E.dark() ? "dark" : "bright"][((d % 7) + 7) % 7]; // od tonu pulsara w górę
       const fold = (f) => { while (f > 300) f /= 2; while (f < 145) f *= 2; return f; }; // akord zostaje blisko siebie, około 150–300 Hz
       const tune = (f, bar) => f * 2 ** ((drift(bar) + (Math.random() - 0.5) * 6) / 1200);
-      const drift = (bar) => (4 + 22 * Math.sin(Math.PI * orbitPhase(psr.orbit)) ** 2) * (1 - Math.abs((bar % 16) / 8 - 1)); // odpływ od tonu pulsara w centach
+      const drift = (bar) => (4 + 22 * Math.sin(Math.PI * orbitPhase(orb)) ** 2) * (1 - Math.abs((bar % 16) / 8 - 1)); // odpływ od tonu pulsara w centach
       let spark = 0, fallback = 0, rests = 0, lastLow = F / 2, root = 0;
       return {
         melHz: (d) => hz(d),
@@ -1996,7 +1997,7 @@ const GENRES = {
           // Akord co 4 takty (około 12 s), trzy dźwięki blisko siebie. Idzie w stronę, w którą zmienił się wiatr, także gdy melodia stoi; orbita mówi, jak daleko.
           if (s === 0 && bar % 4 === 0) {
             const raw = windDegrees(0, 7), way = raw ? Math.sign(raw[15] - raw[0]) || 1 : 1;
-            root = (root + way * WALK[Math.floor(orbitPhase(psr.orbit) * 4) % 4] + 14) % 7;
+            root = (root + way * WALK[Math.floor(orbitPhase(orb) * 4) % 4] + 14) % 7;
             const ch = [root, root + 2, root + 4].map((x) => tune(fold(hz(x)), bar));
             lastLow = fold(hz(root)); while (lastLow > 130) lastLow /= 2;
             const len = Tone.Time("1m").toSeconds() * 3.8;
@@ -2045,6 +2046,7 @@ const GENRES = {
     },
     make(B) {
       const F = 1 / psr.P; // 173,69 Hz
+      const orb = psr.orbit; // zapamiętana: przy zmianie stacji ostatni krok gra, gdy psr to już nowy pulsar
       // Oś utworu: czysty sinus o prawdziwej częstotliwości obrotu, bez żadnego ruchu.
       const axisOut = new Tone.Volume(-27).connect(B.lim);
       const axis = new Tone.Oscillator(F, "sine").connect(axisOut).start();
@@ -2096,7 +2098,7 @@ const GENRES = {
       const hz = (d) => F * 2 ** Math.floor(d / 7) * SC[E.dark() ? "dark" : "bright"][((d % 7) + 7) % 7]; // od tonu pulsara w górę
       const fold = (f) => { while (f > 300) f /= 2; while (f < 145) f *= 2; return f; }; // akord zostaje blisko siebie, około 150–300 Hz
       const tune = (f, bar) => f * 2 ** ((drift(bar) + (Math.random() - 0.5) * 6) / 1200);
-      const drift = (bar) => (4 + 22 * Math.sin(Math.PI * orbitPhase(psr.orbit)) ** 2) * (1 - Math.abs((bar % 16) / 8 - 1)); // odpływ od tonu pulsara w centach
+      const drift = (bar) => (4 + 22 * Math.sin(Math.PI * orbitPhase(orb)) ** 2) * (1 - Math.abs((bar % 16) / 8 - 1)); // odpływ od tonu pulsara w centach
       let spark = 0, fallback = 0, rests = 0, lastLow = F / 2, root = 0;
       return {
         melHz: (d) => hz(d),
@@ -2111,7 +2113,7 @@ const GENRES = {
           // Akord co 4 takty (około 12 s), trzy dźwięki blisko siebie. Idzie w stronę, w którą zmienił się wiatr, także gdy melodia stoi; orbita mówi, jak daleko.
           if (s === 0 && bar % 4 === 0) {
             const raw = windDegrees(0, 7), way = raw ? Math.sign(raw[15] - raw[0]) || 1 : 1;
-            root = (root + way * WALK[Math.floor(orbitPhase(psr.orbit) * 4) % 4] + 14) % 7;
+            root = (root + way * WALK[Math.floor(orbitPhase(orb) * 4) % 4] + 14) % 7;
             const ch = [root, root + 2, root + 4].map((x) => tune(fold(hz(x)), bar));
             lastLow = fold(hz(root)); while (lastLow > 130) lastLow /= 2;
             const len = Tone.Time("1m").toSeconds() * 3.8;
