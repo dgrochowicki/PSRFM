@@ -7,8 +7,20 @@ on:
     paths: ["tools/trailer.json", "tools/trailer.py", ".github/workflows/trailer.yml"]
 permissions:
   contents: write
+  actions: read # rendery z poprzedniego przebiegu (renders_z w zamówieniu)
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      z: ${{ steps.s.outputs.z }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        run: echo "z=$(jq -r '.renders_z // empty' tools/trailer.json)" >> "$GITHUB_OUTPUT"
+  # "renders_z": numer przebiegu, z którego wziąć gotowe rendery (paczki żyją 3 dni); wtedy liczy się tylko sklejenie.
   render:
+    needs: plan
+    if: needs.plan.outputs.z == ''
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -48,7 +60,8 @@ jobs:
           retention-days: 3
           compression-level: 0
   sklejenie:
-    needs: render
+    needs: [plan, render]
+    if: ${{ !cancelled() && (needs.render.result == 'success' || needs.plan.outputs.z != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -58,12 +71,14 @@ jobs:
           pattern: kawalek-*
           path: renders/
           merge-multiple: true
+          run-id: ${{ needs.plan.outputs.z || github.run_id }}
+          github-token: ${{ github.token }}
       - shell: bash
         run: |
           which ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
           curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
           unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Regular.ttf -d font
-          python3 tools/trailer.py renders font/JetBrainsMono-Regular.ttf zapowiedz.mp4 | tee wynik.txt
+          python3 tools/trailer.py renders font/JetBrainsMono-Regular.ttf zapowiedz.mp4 > wynik.txt 2> blad.txt || { cat blad.txt; echo "::error title=trailer.py::$(tail -c 1500 blad.txt | tr '\n' ' ')"; exit 1; }
           ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,duration -of default=nw=1 zapowiedz.mp4 | tr '\n' ' ' >> wynik.txt
           ffmpeg -hide_banner -nostats -i zapowiedz.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
           echo "::notice title=Zapowiedź gotowa::$(tr '\n' ' ' < wynik.txt)"

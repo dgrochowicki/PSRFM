@@ -25,8 +25,12 @@ def one(name, ext):
     return f[0]
 
 
+def events(name, kind):
+    return [e[0] for e in json.load(open(os.path.join(IN, name, "zdarzenia.json"))) if e[1] == kind]
+
+
 def pulses(name):
-    return [e[0] for e in json.load(open(os.path.join(IN, name, "zdarzenia.json"))) if e[1] == "pulse"]
+    return events(name, "pulse")
 
 
 def loud(path, ss, dur):
@@ -51,8 +55,10 @@ i0 = next(i for i, t in enumerate(pf) if t > 10)
 per = (pf[-1] - pf[i0]) / (len(pf) - 1 - i0)
 fr = lambda d: round(d * FPS) / FPS
 INTRO, HALF, MUS, OUTRO = fr(12 * per), fr(6 * per), fr(16 * per), fr(6 * per)
-start = lambda name, t: next(x for x in pulses(name) if x > t) - 0.02
-S1946, SJ, CLIP = start("b1946", 22), start("j0437", 18), 7.0
+# Szybki pulsar (J0437) gra ton i nie zapisuje błysków: cięcie na zmianie akordu, a bez niej po prostu od danej sekundy.
+start = lambda name, t, end: next((x for k in ("pulse", "chord") for x in events(name, k) if t < x < end), t) - 0.02
+CLIP = 7.0
+S1946, SJ = start("b1946", 22, 25), start("j0437", 17, 22.5)
 full, tick, mel = one("full", "wav"), one("tick", "wav"), one("mel", "wav")
 
 # --- dźwięk: tykanie ma tę samą głośność w całym początku, melodia dochodzi do niego ---
