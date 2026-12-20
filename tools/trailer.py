@@ -4,7 +4,7 @@
 #   16 błysków  na błysk wchodzi cała muzyka i Marmur
 #   7 s + 7 s   B1946 (Marmur) i J0437 (Lot): inna gwiazda, inna muzyka
 #   6 błysków   znów czarno i tykanie, nazwa
-# Wejście (tools/render.mjs --clean): full = B0329 z obrazem, tick = sam impuls, mel = sama melodia (te same dane i --seed),
+# Wejście (tools/render.mjs --clean): full = B0329 z obrazem, tick = sam błysk pulsara (Stopa), mel = sama melodia (te same dane i --seed),
 # b1946, j0437. Błyski z zdarzenia.json, więc cięcia trafiają dokładnie w uderzenie.
 # Użycie: python3 tools/trailer.py <katalog z renderami> <czcionka.ttf> <wyjście.mp4>
 import glob, json, os, re, subprocess, sys
@@ -63,6 +63,13 @@ full, tick, mel = one("full", "wav"), one("tick", "wav"), one("mel", "wav")
 
 # --- dźwięk: tykanie ma tę samą głośność w całym początku, melodia dochodzi do niego ---
 g_tick = -21 - loud(tick, O, INTRO)
+# Stopa jest niska i na głośniku telefonu prawie znika, więc na każdym błysku dochodzi ciche, krótkie stuknięcie z szumu
+# (jak pulsar w radioteleskopie). Tylko w początku i na końcu zapowiedzi, nie w muzyce.
+def click(name, d):
+    p = os.path.join(TMP, name + ".wav")
+    run("ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"aevalsrc='(random(0)*2-1)*exp(-mod(t-0.02+{per:.6f}*100,{per:.6f})/0.012)':s=48000:d={d:.4f}",
+        "-af", "highpass=f=700,lowpass=f=2600,volume=-13dB", "-ac", "2", p)
+    return p
 g_mel = -18 - loud(mel, O + HALF, INTRO - HALF)
 def cut(name, f, ss, d, lufs, fi, fo):
     p = os.path.join(TMP, name + ".wav")
@@ -70,11 +77,15 @@ def cut(name, f, ss, d, lufs, fi, fo):
         f"volume={lufs - loud(f, ss, d):.2f}dB,afade=t=in:d={fi},afade=t=out:st={d - fo:.3f}:d={fo}", "-ar", "48000", "-ac", "2", p)
     return p
 intro = os.path.join(TMP, "intro.wav")
-run("ffmpeg", "-y", "-v", "error", "-ss", str(O), "-t", str(INTRO), "-i", tick, "-ss", str(O), "-t", str(INTRO), "-i", mel, "-filter_complex",
-    f"[0:a]volume={g_tick:.2f}dB[a];[1:a]volume={g_mel:.2f}dB,afade=t=in:st={HALF - 0.4:.3f}:d=0.8[b];[a][b]amix=inputs=2:normalize=0,afade=t=out:st={INTRO - 0.02:.3f}:d=0.02",
+run("ffmpeg", "-y", "-v", "error", "-ss", str(O), "-t", str(INTRO), "-i", tick, "-ss", str(O), "-t", str(INTRO), "-i", mel, "-i", click("c-intro", INTRO), "-filter_complex",
+    f"[0:a]volume={g_tick:.2f}dB[a];[1:a]volume={g_mel:.2f}dB,afade=t=in:st={HALF - 0.4:.3f}:d=0.8[b];[a][b][2:a]amix=inputs=3:normalize=0,afade=t=out:st={INTRO - 0.02:.3f}:d=0.02",
     "-ar", "48000", "-ac", "2", intro)
+o0 = cut("outro0", tick, O + INTRO + MUS, OUTRO, -21, 0.004, 0.05)
+outro = os.path.join(TMP, "outro.wav")
+run("ffmpeg", "-y", "-v", "error", "-i", o0, "-i", click("c-outro", OUTRO), "-filter_complex",
+    f"amix=inputs=2:normalize=0,afade=t=out:st={OUTRO - 1:.3f}:d=1", "-ar", "48000", "-ac", "2", outro)
 parts = [intro, cut("mus", full, O + INTRO, MUS, -14, 0.004, 0.25), cut("b1946", one("b1946", "wav"), S1946, CLIP, -14, 0.02, 0.25),
-         cut("j0437", one("j0437", "wav"), SJ, CLIP, -14, 0.15, 0.5), cut("outro", tick, O + INTRO + MUS, OUTRO, -21, 0.004, 1.0)]
+         cut("j0437", one("j0437", "wav"), SJ, CLIP, -14, 0.15, 0.5), outro]
 lst = os.path.join(TMP, "a.txt")
 open(lst, "w").write("".join(f"file '{os.path.abspath(p)}'\n" for p in parts))
 audio = os.path.join(TMP, "audio.wav")

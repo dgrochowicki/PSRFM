@@ -41,13 +41,13 @@ jobs:
         run: |
           export FFMPEG=$(which ffmpeg)
           R="node tools/render.mjs --clean --fps 30 --seed 7"
-          INNE="Tło,Bas,Bas rytmiczny,Stopa,Werbel,Bas z Bz,Poświata z Kp"
+          INNE="Tło,Bas,Bas rytmiczny,Werbel,Bas z Bz,Poświata z Kp" # bez Stopy: w B0329 to ona jest błyskiem pulsara
           case ${{ matrix.co }} in
             b0329)
               $R --psr B0329 --style marble --min 0.75 --lufs off --name full
               D="--data renders/full/dane.json --psr B0329 --style marble --min 0.75 --lufs off --audio-only"
               $R $D --name tick --mute "Melodia,$INNE" & A=$!
-              $R $D --name mel --mute "Impuls pulsara,$INNE" & B=$!
+              $R $D --name mel --mute "Stopa,$INNE" & B=$!
               wait $A && wait $B ;;
             b1946) $R --psr B1946 --style marble --min 0.55 --name b1946 ;;
             j0437) $R --psr J0437 --style flight --jasno 2 --tour --min 0.5 --name j0437 ;;
