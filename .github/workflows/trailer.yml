@@ -1,0 +1,82 @@
+# Zapowiedź kanału i próba nowego początku filmów (tools/trailer.py, tam układ). Rusza po zmianie tools/trailer.json, trailer.py
+# albo tego pliku. Wynik: paczka „zapowiedz” (zapowiedz.mp4); podgląd klatek na gałęzi „klatki-zapowiedz” (bez logowania).
+name: Zapowiedź
+on:
+  push:
+    branches: [techno]
+    paths: ["tools/trailer.json", "tools/trailer.py", ".github/workflows/trailer.yml"]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        co: [b0329, b1946, j0437]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Google Chrome i ffmpeg
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+      - name: Render ${{ matrix.co }}
+        shell: bash
+        run: |
+          export FFMPEG=$(which ffmpeg)
+          R="node tools/render.mjs --clean --fps 30 --seed 7"
+          INNE="Tło,Bas,Bas rytmiczny,Stopa,Werbel,Bas z Bz,Poświata z Kp"
+          case ${{ matrix.co }} in
+            b0329)
+              $R --psr B0329 --style marble --min 0.75 --lufs off --name full
+              D="--data renders/full/dane.json --psr B0329 --style marble --min 0.75 --lufs off --audio-only"
+              $R $D --name tick --mute "Melodia,$INNE" & A=$!
+              $R $D --name mel --mute "Impuls pulsara,$INNE" & B=$!
+              wait $A && wait $B ;;
+            b1946) $R --psr B1946 --style marble --min 0.55 --name b1946 ;;
+            j0437) $R --psr J0437 --style flight --jasno 2 --tour --min 0.5 --name j0437 ;;
+          esac
+          ls -la renders/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kawalek-${{ matrix.co }}
+          path: renders/
+          retention-days: 3
+          compression-level: 0
+  sklejenie:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kawalek-*
+          path: renders/
+          merge-multiple: true
+      - shell: bash
+        run: |
+          which ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
+          unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Regular.ttf -d font
+          python3 tools/trailer.py renders font/JetBrainsMono-Regular.ttf zapowiedz.mp4 | tee wynik.txt
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,duration -of default=nw=1 zapowiedz.mp4 | tr '\n' ' ' >> wynik.txt
+          ffmpeg -hide_banner -nostats -i zapowiedz.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
+          echo "::notice title=Zapowiedź gotowa::$(tr '\n' ' ' < wynik.txt)"
+          mkdir out && ffmpeg -v error -ss 1.5 -i zapowiedz.mp4 -vf "fps=1/3,scale=640:-1,tile=4x4" -frames:v 1 -q:v 3 out/klatki.jpg
+          ffmpeg -v error -i zapowiedz.mp4 -filter_complex "showwavespic=s=1600x300:split_channels=0" -frames:v 1 out/dzwiek.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zapowiedz
+          path: zapowiedz.mp4
+          retention-days: 30
+          compression-level: 0
+      - run: |
+          cd out && git init -q && git checkout -q -b klatki-zapowiedz
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -q -m "Podgląd zapowiedzi ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" klatki-zapowiedz
