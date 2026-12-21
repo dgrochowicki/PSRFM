@@ -185,7 +185,7 @@ function drawBcOverlay(t) {
   left.forEach((txt, i) => line(Mg, yl + i * LH, [[txt, i ? GREY : WHITE]]));
   line(Mg, 852 * k, [["_", GREY]]);
   // Grająca nuta: pełna biel z lekką poświatą, potem łagodnie gaśnie (autor, 21.12.2026: żółtej nie było widać; gdyby i to nie
-  // pomogło, podkreślenie). Pozostałe nuty są przygaszone do 45%, bo biel przy 72% ledwo się odcina.
+  // pomogło, podkreślenie). Pozostałe nuty jak reszta napisów, nie przyciemniać (autor: „nie pasuje do interfejsu”).
   // Na stacjach z wolno narastającą nutą (melGlow) gaśnie dłużej.
   const hold = 0.8, fade = 1.2 + (g.melGlow || 0);
   const lit = clamp(1 - (t - BC.litT - hold) / fade, 0, 1);
@@ -193,7 +193,7 @@ function drawBcOverlay(t) {
   if (BC.mel) BC.mel.forEach((n, i) => {
     if (!n) return;
     const q = i === BC.lit ? lit : 0;
-    mel.push([" " + n, `rgba(255,255,255,${(0.45 + 0.55 * q).toFixed(3)})`, q]);
+    mel.push([" " + n, `rgba(255,255,255,${(0.72 + 0.28 * q).toFixed(3)})`, q]);
   });
   else mel.push([" –", GREY]);
   const right = [
