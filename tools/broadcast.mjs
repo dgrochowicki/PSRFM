@@ -40,6 +40,10 @@ const TONE_LOCAL = process.env.PFM_TONE || ""; // test bez internetu: ścieżka 
 // Bufor dźwięku Chrome w próbkach (21.12.2026). Domyślny to ok. 512 (12 ms), a muzyka zajmuje na serwerze 3/4 rdzenia:
 // każdy gęstszy moment robił dziurę i trzask. Na transmisji opóźnienie nie przeszkadza.
 const ABUF = parseInt(arg("abuf", process.env.PFM_ABUF || "8192"), 10);
+// Próbkowanie dźwięku na stronie (21.12.2026). Wątek muzyki zajmował 70% rdzenia, a rdzeń na VPS chwilami zwalnia o 1/3 (sąsiedzi
+// na tej samej maszynie) i były przerwy do 11 s. 32000 to dźwięk do 16 kHz i praca mniejsza o ponad 1/4. B0809 nie ma prawie nic
+// ponad 2 kHz, więc nie słychać różnicy; dla jasnych stacji (hi-haty) sprawdzić albo dać 44100 i mocniejszy serwer.
+const SR = parseInt(arg("sr", process.env.PFM_SR || "32000"), 10);
 const SHADER = arg("shader", process.env.PFM_SHADER || "");
 const DISP = process.env.PFM_DISPLAY || ":99";
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -98,7 +102,9 @@ if (!/\bpfm\b/.test(sinks)) spawnSync("pactl", ["load-module", "module-null-sink
 await new Promise((ok) => setTimeout(ok, 1000));
 
 // ---------- Chrome z broadcast.html ----------
-const q = new URLSearchParams({ psr: PSR, style: STYLE });
+const q = new URLSearchParams({ psr: PSR, style: STYLE, sr: SR });
+if (process.env.PFM_LAG) q.set("lag", process.env.PFM_LAG);
+if (process.env.PFM_SYNC) q.set("sync", "1"); // test zgrania obrazu z dźwiękiem (js/broadcast.js)
 const url = `http://127.0.0.1:${PORT}/broadcast.html?${q}${CLEAN ? "&clean" : ""}${SHADER ? "&shader=" + SHADER : ""}`; // start niżej, po wczytaniu ustawień
 const browser = await chromium.launch({
   channel: "chrome", headless: false,
@@ -131,7 +137,7 @@ await page.waitForFunction(() => window.__bc && (window.__bc.started || window._
 const st0 = await page.evaluate(() => ({ ...window.__bc, psr: psr.id, style: vis.style, view: `${innerWidth}x${innerHeight}` }));
 if (!st0.started) { log("dźwięk nie ruszył:", st0.err); await stop(1); }
 log(`okno strony: ${st0.view}`);
-log(`dźwięk: bufor ${ABUF} próbek, lżejsze filtry: ${await page.evaluate(() => window.__bcFilters || 0)}`);
+log(`dźwięk: bufor ${ABUF} próbek, lżejsze filtry: ${await page.evaluate(() => window.__bcFilters || 0)}, próbkowanie ${await page.evaluate(() => Tone.getContext().sampleRate)} Hz`);
 log(`WebGL: ${st0.webgl ? "jest" : "BRAK, Marmur rysuje Grzbiety"}`);
 log(`gra ${st0.psr}, styl ${st0.style}${SHADER ? ` (shader ${SHADER} px)` : ""}, ${VW}x${VH} @ ${FPS} kl./s`);
 const cfgTimer = setInterval(() => applyConfig(page).catch((e) => log("ustawienia:", e.message)), 60000);
@@ -140,7 +146,9 @@ await page.waitForTimeout(3000); // pogłos i próbki dochodzą w pierwszych sek
 // ---------- ffmpeg: ekran + dźwięk → H.264/AAC ----------
 const ffArgs = ["-hide_banner", "-loglevel", "warning", "-stats_period", "5", "-progress", "pipe:1",
   "-thread_queue_size", "512", "-f", "x11grab", "-framerate", String(FPS), "-video_size", `${VW}x${VH}`, "-draw_mouse", "0", "-i", `${DISP}.0+0,0`,
-  "-thread_queue_size", "512", "-f", "pulse", "-ac", "2", "-ar", "48000", "-i", "pfm.monitor",
+  "-thread_queue_size", "512", "-f", "pulse", "-ac", "2", "-ar", "48000",
+  "-isync", "0", // dźwięk otwiera się chwilę po obrazie; bez tego ffmpeg zaczyna oba od zera i dźwięk wyprzedza obraz
+  "-i", "pfm.monitor",
   "-c:v", "libx264", "-preset", PRESET, "-tune", "zerolatency", "-pix_fmt", "yuv420p",
   "-b:v", VBIT, "-maxrate", VBIT, "-bufsize", `${parseInt(VBIT, 10) * 2}k`, "-g", String(FPS * 2), "-keyint_min", String(FPS * 2), "-sc_threshold", "0",
   // Strona gra o 6 dB ciszej i bez ogranicznika (js/broadcast.js, masterLimiter): tu wraca poziom i sufit −1 dBFS.

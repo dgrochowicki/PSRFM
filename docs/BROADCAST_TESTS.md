@@ -95,3 +95,11 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - Bufor powyżej 8192 próbek nic nie daje (Chrome go nie przyjmuje). Koszt dźwięku: pogłos ok. 1/3, reszta rozłożona równo.
 - Uwagi Doma po odsłuchu: trzasków nie słychać (przed ostatnią zmianą), obraz „w miarę”, za dużo świecących nieruchomych
   gwiazd (zmniejszone w `js/broadcast.js`), zapalania nut nie widać (oznaczenie do zmiany, pomysł do ustalenia).
+
+### 21.12.2026, dalej: przerwy do 11 s i spóźnione nuty
+
+- Dozór (`tools/dozor.py`) złapał w 25 minut 12 przerw, najdłuższa 11,4 s. Profil wątku dźwięku: w ciężkich chwilach wszystko liczy
+  się ok. 1/3 dłużej, bez jednego winowajcy; najpewniej rdzeń zwalnia przez sąsiadów na maszynie (nie do potwierdzenia od środka).
+- Próbkowanie na stronie 32 kHz zamiast 44,1: wątek dźwięku 47% rdzenia zamiast 70%. B0809 nie ma prawie nic ponad 2 kHz.
+- Muzyka wyprzedzała obraz: ffmpeg otwiera dźwięk ok. 1 s po obrazie i zaczynał oba od zera (teraz `-isync 0`), a zegar obrazu
+  skakał. Teraz po ok. 20 s od startu różnica do 25 ms (`tools/zgranie.py`).

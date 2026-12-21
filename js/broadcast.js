@@ -218,28 +218,41 @@ function drawBcOverlay(t) {
   const make = BaseAudioContext.prototype.createBiquadFilter;
   BaseAudioContext.prototype.createBiquadFilter = function () {
     const f = make.call(this);
-    if (this.getOutputTimestamp) BC.ctx = this; // prawdziwy kontekst przeglądarki, do zegara obrazu niżej
+    if (this instanceof AudioContext) BC.ctx = this; // prawdziwy kontekst przeglądarki, do zegara obrazu niżej
     for (const p of [f.frequency, f.detune, f.Q, f.gain]) p.automationRate = "k-rate";
     window.__bcFilters = (window.__bcFilters || 0) + 1;
     return f;
   };
 }
-// Zegar obrazu (21.12.2026). Tone.Draw patrzy na zegar dźwięku, a ten przy dużym buforze skacze co 0,2–0,4 s: błyski i nuty
-// wypadały nierówno, a spóźnione o ponad 0,25 s przepadały. getOutputTimestamp mówi, co słychać w tej chwili; między
-// odczytami liczymy zwykłym zegarem, więc obraz trafia w dźwięk płynnie.
+// Zegar obrazu (21.12.2026). Tone.Draw patrzy na zegar dźwięku, a ten przy dużym buforze skacze co ćwierć sekundy: błyski i nuty
+// wypadały nierówno, a spóźnione o ponad 0,25 s przepadały. getOutputTimestamp mówi, co słychać teraz, ale też skokami, więc
+// bierzemy średnią z ostatnich 12 s (odczyt co 10 ms, w porcjach po 1 s). Sam zegar dźwięku plus stała nie wystarczał: droga do
+// karty dźwiękowej zmienia się o 0,2 s. BC_LAG to reszta drogi do nagrania, zmierzona przez &sync (PFM_SYNC=1, tools/zgranie.py).
 let bcOff = null;
+const BC_LAG = Number(BQ.get("lag") ?? 0.38), bcSums = [];
 function bcClock() {
   const o = BC.ctx && BC.ctx.getOutputTimestamp();
   if (!o || !(o.contextTime > 0)) return;
-  const v = o.performanceTime / 1000 - o.contextTime;
-  bcOff = bcOff == null || Math.abs(v - bcOff) > 1 ? v : lerp(bcOff, v, 0.05);
+  const p = performance.now() / 1000, v = p - o.contextTime, k = Math.floor(p);
+  const last = bcSums[bcSums.length - 1];
+  if (last && last.k === k) { last.s += v; last.n++; } else bcSums.push({ k, s: v, n: 1 });
+  while (bcSums[0].k < k - 12) bcSums.shift();
+  bcOff = bcSums.reduce((a, b) => a + b.s / b.n, 0) / bcSums.length + BC_LAG;
+}
+// &sync: test zgrania obrazu z dźwiękiem, biały kwadrat w lewym górnym rogu na każdy błysk (stopę). Nie zostawiać na streamie.
+if (BQ.has("sync")) {
+  const sq = document.createElement("div"), pulse = vis.pulse;
+  sq.style.cssText = "position:fixed;left:0;top:0;width:32px;height:32px;background:#000;z-index:99"; document.body.append(sq);
+  vis.pulse = function (...a) { sq.style.background = "#fff"; setTimeout(() => { sq.style.background = "#000"; }, BC.syncN === 10 ? 900 : 300); return pulse.apply(this, a); };
 }
 function bcDrawClock() {
-  setInterval(bcClock, 50);
+  setInterval(bcClock, 10);
   Tone.Draw.schedule = function (cb, time) {
     const t = Tone.Time(time).toSeconds();
     if (bcOff == null) bcClock();
     const wait = bcOff == null ? 0 : (t + bcOff) * 1000 - performance.now();
+    // Test &sync: dziesiąty błysk muzyki jest dłuższy, żeby nie pomylić się o cały takt.
+    if (BQ.has("sync") && String(cb).includes("vis.pulse")) { const n = (BC.pulses = (BC.pulses || 0) + 1), f = cb; cb = () => { BC.syncN = n; f(); }; }
     BC.draw = (BC.draw || 0) + 1; if (wait < -50) BC.drawLate = (BC.drawLate || 0) + 1;
     setTimeout(cb, Math.max(0, wait));
     return this;

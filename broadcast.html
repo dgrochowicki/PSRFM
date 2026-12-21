@@ -19,26 +19,31 @@
 <canvas id="c"></canvas>
 <canvas id="ov"></canvas>
 <div id="go">click to start</div>
+<!-- Częstotliwość próbkowania z adresu (&sr=32000): lżejszy dźwięk na serwerze, opis w tools/broadcast.mjs. Musi być przed Tone.js. -->
+<script>
+{ const sr = Number(new URLSearchParams(location.search).get("sr"));
+  if (sr >= 22050) { const Ctx = window.AudioContext; window.AudioContext = class AudioContext extends Ctx { constructor(o) { super({ ...o, sampleRate: sr }); } }; } }
+</script>
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="data/sky.js?v=2612211525"></script>
-<script src="data/snap.js?v=2612211525"></script>
-<script src="js/hooks.js?v=2612211525"></script>
-<script src="js/pulsars.js?v=2612211525"></script>
-<script src="js/data.js?v=2612211525"></script>
-<script src="js/audio/engine.js?v=2612211525"></script>
-<script src="js/audio/genres.js?v=2612211525"></script>
-<script src="js/audio/player.js?v=2612211525"></script>
-<script src="js/visual/core.js?v=2612211525"></script>
-<script src="js/visual/common.js?v=2612211525"></script>
-<script src="js/visual/ridges.js?v=2612211525"></script>
-<script src="js/visual/waves.js?v=2612211525"></script>
-<script src="js/visual/cymatics.js?v=2612211525"></script>
-<script src="js/visual/marble.js?v=2612211525"></script>
-<script src="js/visual/strings.js?v=2612211525"></script>
-<script src="js/visual/aurora.js?v=2612211525"></script>
-<script src="js/visual/tracks.js?v=2612211525"></script>
-<script src="js/visual/flight.js?v=2612211525"></script>
-<script src="js/visual/styles.js?v=2612211525"></script>
-<script src="js/broadcast.js?v=2612211525"></script>
+<script src="data/sky.js?v=2612211619"></script>
+<script src="data/snap.js?v=2612211619"></script>
+<script src="js/hooks.js?v=2612211619"></script>
+<script src="js/pulsars.js?v=2612211619"></script>
+<script src="js/data.js?v=2612211619"></script>
+<script src="js/audio/engine.js?v=2612211619"></script>
+<script src="js/audio/genres.js?v=2612211619"></script>
+<script src="js/audio/player.js?v=2612211619"></script>
+<script src="js/visual/core.js?v=2612211619"></script>
+<script src="js/visual/common.js?v=2612211619"></script>
+<script src="js/visual/ridges.js?v=2612211619"></script>
+<script src="js/visual/waves.js?v=2612211619"></script>
+<script src="js/visual/cymatics.js?v=2612211619"></script>
+<script src="js/visual/marble.js?v=2612211619"></script>
+<script src="js/visual/strings.js?v=2612211619"></script>
+<script src="js/visual/aurora.js?v=2612211619"></script>
+<script src="js/visual/tracks.js?v=2612211619"></script>
+<script src="js/visual/flight.js?v=2612211619"></script>
+<script src="js/visual/styles.js?v=2612211619"></script>
+<script src="js/broadcast.js?v=2612211619"></script>
 </body>
 </html>
