@@ -87,3 +87,11 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 
 - Dźwięk B0809 zajmuje na tym serwerze ok. 65–75% jednego rdzenia. Cięższe stacje zmierzyć `tools/dziury.py` przed puszczeniem.
 - Wszystkie zmiany są tylko w transmisji, aplikacja bez zmian.
+- 10 minut po tych zmianach: jeszcze 2 dziury (0,2 i 0,6 s). Przyczyna: ogranicznik w AudioWorklet przełącza Chrome na osobny
+  wątek dźwięku, w którym spóźnienie to od razu cisza, mimo ok. 0,7 s zapasu w PulseAudio. W transmisji ogranicznik robi więc
+  ffmpeg (`alimiter`, −1 dBFS), a strona gra o 6 dB ciszej. Stacje z BitCrusherem (Vela, Krab, J0437) nadal włączają ten
+  osobny wątek: przed puszczeniem ich na stream zamienić go na WaveShaper jak w `terzan3`.
+- Obraz (błyski, nuty) ma w transmisji własny zegar z `getOutputTimestamp`: przy dużym buforze Tone.Draw gubił spóźnione nuty.
+- Bufor powyżej 8192 próbek nic nie daje (Chrome go nie przyjmuje). Koszt dźwięku: pogłos ok. 1/3, reszta rozłożona równo.
+- Uwagi Doma po odsłuchu: trzasków nie słychać (przed ostatnią zmianą), obraz „w miarę”, za dużo świecących nieruchomych
+  gwiazd (zmniejszone w `js/broadcast.js`), zapalania nut nie widać (oznaczenie do zmiany, pomysł do ustalenia).

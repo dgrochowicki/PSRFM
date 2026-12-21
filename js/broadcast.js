@@ -18,6 +18,17 @@ const BC = {
 };
 // Lot jak na filmach: render --jasno 2 --tour (js/visual/flight.js); transmisja nie ma końca, więc wycieczka też nie.
 window.__fltBoost = 2; window.__fltTour = Infinity;
+// Mniej świecących gwiazd stojących w tle (autor, 21.12.2026: „za dużo w tle świecących gwiazd nieruszających się”).
+// To prawdziwe gwiazdy z nieba, nieskończenie daleko, więc się nie zbliżają. Poświatę mają tylko najjaśniejsze (do 1,5 mag),
+// reszta to przygaszone punkty, a najsłabsze (od 5 mag) znikają. Tylko w transmisji.
+{
+  const init = fltInit;
+  fltInit = function (...a) {
+    init(...a);
+    FLT.sky = FLT.sky.filter((s) => s.mag < 5);
+    for (const s of FLT.sky) s.mag = s.mag < 1.5 ? s.mag + 1 : Math.max(3.8, s.mag) + 0.9;
+  };
+}
 // Kolor gwiazdy z B−V (kopia starColor z js/map.js, który tu nie jest ładowany): bez niej Lot stawał na pierwszej klatce.
 function starColor(bv) {
   // B−V → przybliżony kolor gwiazdy, od niebieskiej do pomarańczowej.
@@ -199,10 +210,57 @@ function drawBcOverlay(t) {
   const make = BaseAudioContext.prototype.createBiquadFilter;
   BaseAudioContext.prototype.createBiquadFilter = function () {
     const f = make.call(this);
+    if (this.getOutputTimestamp) BC.ctx = this; // prawdziwy kontekst przeglądarki, do zegara obrazu niżej
     for (const p of [f.frequency, f.detune, f.Q, f.gain]) p.automationRate = "k-rate";
     window.__bcFilters = (window.__bcFilters || 0) + 1;
     return f;
   };
+}
+// Zegar obrazu (21.12.2026). Tone.Draw patrzy na zegar dźwięku, a ten przy dużym buforze skacze co 0,2–0,4 s: błyski i nuty
+// wypadały nierówno, a spóźnione o ponad 0,25 s przepadały. getOutputTimestamp mówi, co słychać w tej chwili; między
+// odczytami liczymy zwykłym zegarem, więc obraz trafia w dźwięk płynnie.
+let bcOff = null;
+function bcClock() {
+  const o = BC.ctx && BC.ctx.getOutputTimestamp();
+  if (!o || !(o.contextTime > 0)) return;
+  const v = o.performanceTime / 1000 - o.contextTime;
+  bcOff = bcOff == null || Math.abs(v - bcOff) > 1 ? v : lerp(bcOff, v, 0.05);
+}
+function bcDrawClock() {
+  setInterval(bcClock, 50);
+  Tone.Draw.schedule = function (cb, time) {
+    const t = Tone.Time(time).toSeconds();
+    if (bcOff == null) bcClock();
+    const wait = bcOff == null ? 0 : (t + bcOff) * 1000 - performance.now();
+    BC.draw = (BC.draw || 0) + 1; if (wait < -50) BC.drawLate = (BC.drawLate || 0) + 1;
+    setTimeout(cb, Math.max(0, wait));
+    return this;
+  };
+}
+// Bez ogranicznika w AudioWorklet (21.12.2026): z nim Chrome liczy muzykę w osobnym wątku i każde spóźnienie to od razu cisza,
+// choć karta dźwiękowa ma jeszcze ok. 0,7 s zapasu. Bez niego spóźnienie znika w tym zapasie. Dźwięk wychodzi o 6 dB ciszej,
+// a podniesienie i ogranicznik −1 dBFS (5 ms / 150 ms, jak w aplikacji) robi ffmpeg w tools/broadcast.mjs.
+masterLimiter = async () => new Tone.Gain(0.5);
+// Warstwy wspólne, których teraz nie słychać (ściszone do −60…−80 dB), odłączamy: Chrome liczy tylko to, co dochodzi do
+// wyjścia. Bas z Bz wraca, gdy Bz zbliża się do zera, poświata przed Kp 4, ton pulsara przy szybkich stacjach,
+// tło rozbłysku na czas rozbłysku M i X (21.12.2026). Głośności i brzmienia bez zmian, tylko w transmisji.
+const bcLinks = new Map();
+function bcLink(name, node, dest, on) {
+  if ((bcLinks.get(name) ?? true) === on) return;
+  if (on) node.connect(dest); else node.disconnect(dest);
+  bcLinks.set(name, on);
+}
+let bcSwellUntil = 0;
+function bcIdleLayers() {
+  if (!A || !BC.started || Date.now() - BC.startedAt < 5000) return;
+  if (!A.swellEnv.bcWrap) {
+    A.swellEnv.bcWrap = true;
+    const play = A.swellEnv.triggerAttackRelease;
+    A.swellEnv.triggerAttackRelease = function (...x) { bcSwellUntil = Date.now() + 30000; bcLink("rozbłysk", A.swellEnv, A.rev, true); return play.apply(this, x); };
+  }
+  bcLink("rozbłysk", A.swellEnv, A.rev, Date.now() < bcSwellUntil);
+  bcLink("ton", A.starVol, A.rev, M.kind === "tone" || A.starVol.volume.value > -75);
+  bcLink("bas z Bz", A.droneVol, A.lim, cur.bz < 0.5 || A.droneVol.volume.value > -65);
 }
 async function bcStart() {
   if (BC.started) return;
@@ -214,7 +272,8 @@ async function bcStart() {
     if (Tone.getContext().rawContext.state !== "running") throw new Error("audio blocked (autoplay)");
     // Duży bufor dźwięku (--abuf w tools/broadcast.mjs) przesuwa zegar skokami do ok. 0,2 s, więc nuty planujemy dalej
     // naprzód niż w aplikacji (0,1 s). Tu nikt nie klika Play i Stop, opóźnienie nie przeszkadza (21.12.2026).
-    Tone.getContext().lookAhead = 0.6; Tone.getContext().updateInterval = 0.05;
+    Tone.getContext().lookAhead = 1; Tone.getContext().updateInterval = 0.05;
+    bcDrawClock();
     stepCount = 0; schedulePulse(); A.master.volume.rampTo(G?.silent ? -80 : 0, 0.1); Tone.Transport.start("+0.1"); playing = true;
     if (M.kind === "tone") if (!G?.pulseBurst) A.starVol.volume.rampTo(M.f < 20 ? -28 : M.f < 100 ? -33 : M.f < 400 ? -32 : -40, 1.5);
     BC.started = true; BC.startedAt = Date.now(); BC.err = null;
@@ -236,6 +295,7 @@ setInterval(() => {
   stepData();
   if (vis.style === "waves") emitWave();
   updateAudioParams();
+  bcIdleLayers();
 }, 100);
 // Melodia z wiatru zmienia się z każdym pomiarem (co minutę); nazwy nut odświeżamy co 15 s.
 setInterval(bcMelody, 15000);

@@ -94,7 +94,7 @@ const bg = (cmd, args, env) => { const p = spawn(cmd, args, { stdio: ["ignore", 
 bg("Xvfb", [DISP, "-screen", "0", `${VW + 2}x${VH + 2}x24`, "-nolisten", "tcp"]);
 spawnSync("pulseaudio", ["--start", "--exit-idle-time=-1"], { stdio: "ignore" });
 const sinks = spawnSync("pactl", ["list", "short", "sinks"], { encoding: "utf8" }).stdout || "";
-if (!/\bpfm\b/.test(sinks)) spawnSync("pactl", ["load-module", "module-null-sink", "sink_name=pfm", "rate=48000"], { stdio: "ignore" });
+if (!/\bpfm\b/.test(sinks)) spawnSync("pactl", ["load-module", "module-null-sink", "sink_name=pfm", "rate=48000", "format=float32le"], { stdio: "ignore" });
 await new Promise((ok) => setTimeout(ok, 1000));
 
 // ---------- Chrome z broadcast.html ----------
@@ -143,6 +143,8 @@ const ffArgs = ["-hide_banner", "-loglevel", "warning", "-stats_period", "5", "-
   "-thread_queue_size", "512", "-f", "pulse", "-ac", "2", "-ar", "48000", "-i", "pfm.monitor",
   "-c:v", "libx264", "-preset", PRESET, "-tune", "zerolatency", "-pix_fmt", "yuv420p",
   "-b:v", VBIT, "-maxrate", VBIT, "-bufsize", `${parseInt(VBIT, 10) * 2}k`, "-g", String(FPS * 2), "-keyint_min", String(FPS * 2), "-sc_threshold", "0",
+  // Strona gra o 6 dB ciszej i bez ogranicznika (js/broadcast.js, masterLimiter): tu wraca poziom i sufit −1 dBFS.
+  "-af", "volume=6.0206dB,alimiter=limit=0.891:attack=5:release=150:level=false",
   "-c:a", "aac", "-b:a", ABIT, "-ar", "48000"];
 if (MIN > 0) ffArgs.push("-t", String(Math.round(MIN * 60)));
 if (RTMP && OUT) ffArgs.push("-f", "tee", "-map", "0:v", "-map", "1:a", `[f=flv:onfail=ignore]${RTMP}|${OUT}`);
@@ -183,13 +185,13 @@ timer = setInterval(async () => {
   ffStuck = fr === ffFrame ? ffStuck + 1 : 0; ffFrame = fr;
   if (ffStuck >= 3 && !MIN) { log("ffmpeg stoi od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
   try {
-    const s = await within(page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, lost: window.__bc.lost, late: perfStat.late, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text })), 8000);
+    const s = await within(page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, lost: window.__bc.lost, late: perfStat.late, dl: window.__bc.drawLate || 0, dn: window.__bc.draw || 0, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text })), 8000);
     const now = Date.now(), c = cpuNow(), dt = (now - prev.t) / 1000;
     const pageFps = (s.frames - prev.frames) / dt;
     const cpu = 100 * (1 - (c.idle - prev.cpu.idle) / Math.max(1, c.all - prev.cpu.all));
     const smp = { pageFps, ffFps: parseFloat(ffStat.fps) || 0, speed: parseFloat(ffStat.speed) || 0, drop: parseInt(ffStat.drop_frames, 10) || 0, dup: parseInt(ffStat.dup_frames, 10) || 0, late: s.late - prev.late, cpu };
     samples.push(smp);
-    log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · CPU ${cpu.toFixed(0)}% · dane: ${s.data || "–"}`);
+    log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · spóźniony obraz ${s.dl}/${s.dn} · CPU ${cpu.toFixed(0)}% · dane: ${s.data || "–"}`);
     if (s.lost && !lost) log("utracony kontekst WebGL: Marmur jest pusty");
     lost = lost || !!s.lost;
     stuck = pageFps < 1 || s.lost || s.ctx !== "running" ? stuck + 1 : 0;
