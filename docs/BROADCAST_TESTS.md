@@ -60,3 +60,15 @@ Maszyna GitHuba, 4 rdzenie bez karty graficznej; 2 rdzenie udawane przez `taskse
   przy 960 obraz był, 8 kl./s. Od tej pory pomiar sprawdza kontrast i ruch obrazu.
 - Marmur z miękkim polem w małej rozdzielczości i osobno rysowanymi żyłkami (e1b0fff): autor odrzucił („wygląda tanio”), cofnięty.
 - **Wniosek:** Lot na 4 rdzeniach przechodzi. Marmur w przyjętej jakości nie mieści się na 4 rdzeniach bez karty graficznej.
+
+## 21.12.2026 — serwer OVH VPS-2 (B0809, Lot, 1280x720, 5 min, dane na żywo)
+
+OVH VPS-2 2027, 4 vCPU (Intel Haswell), 8 GB, Ubuntu 24.04, 44,53 zł z VAT za miesiąc (Hetzner CX33 był niedostępny).
+
+| Strona kl./s | min. | ffmpeg tempo | Spóźnione kroki | CPU śr. / maks. | Głośność | Szczyt | Werdykt skryptu |
+|---|---|---|---|---|---|---|---|
+| 26,7 | 26,1 | 1,00 | 0 | 57% / 60% | −14,0 LUFS | −0,8 dBFS | za słabo (próg 27) |
+
+- Dźwięk bez spóźnień, zapas procesora jest; do progu płynności brakuje 0,3 kl./s. Decyzja o przejściu dalej: Dom.
+- Pierwsza próba padła na dźwięku: systemowa usługa PulseAudio gryzła się z kopią uruchamianą przez skrypt.
+  Poprawka w instalacji (`tools/pfm-broadcast.service`): `systemctl --global mask pulseaudio.service pulseaudio.socket`.

@@ -2,6 +2,7 @@
 # Instalacja (Ubuntu, jako root):
 #   apt-get install -y ffmpeg xvfb pulseaudio git && (Node 22 z deb.nodesource.com) && (Google Chrome z .deb: dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb)
 #   useradd -m pfm && loginctl enable-linger pfm      (PulseAudio potrzebuje sesji użytkownika)
+#   systemctl --global mask pulseaudio.service pulseaudio.socket   (PulseAudio uruchamia sam skrypt; systemowa kopia gryzła się z nim i nie było dźwięku, 21.12.2026)
 #   su - pfm -c 'git clone -b broadcast https://github.com/dgrochowicki/PulsarFM pulsarfm && cd pulsarfm && npm i --no-save playwright'
 #   cp tools/pfm-broadcast.service /etc/systemd/system/
 #   (rtmps: klucz idzie szyfrowanym połączeniem)
