@@ -149,17 +149,25 @@ UI.resize = () => {
 const ovG = $("ov").getContext("2d");
 let ovNext = 0;
 function drawBcOverlay(t) {
-  const glowFor = (GENRES[psr.genre].melGlow || 0) + 1.2;
+  const glowFor = (GENRES[psr.genre].melGlow || 0) + 2.2; // do końca gaśnięcia nuty (hold + fade niżej)
   if (t < ovNext && t - BC.litT > glowFor) return; // nuta melodii świeci i gaśnie: odświeżaj co klatkę, żeby było płynnie
   ovNext = t + 0.25;
   const c = ovG, w = c.canvas.width, h = c.canvas.height, k = h / 1080, Mg = 40 * k, LH = 29 * k;
-  const GREY = "rgba(255,255,255,0.72)", WHITE = "#fff", YEL = "#ffcf6e";
+  const GREY = "rgba(255,255,255,0.72)", WHITE = "#fff";
   c.clearRect(0, 0, w, h);
   c.save();
   c.font = `${22 * k}px "JetBrains Mono", ui-monospace, monospace`;
   c.textBaseline = "middle"; c.textAlign = "left";
   c.shadowColor = "rgba(0,0,0,0.55)"; c.shadowBlur = 6 * k;
-  const line = (x, y, parts) => { for (const [txt, col] of parts) { c.fillStyle = col; c.fillText(txt, x, y); x += c.measureText(txt).width; } };
+  const line = (x, y, parts) => {
+    for (const [txt, col, q] of parts) {
+      c.fillStyle = col; c.fillText(txt, x, y);
+      if (q > 0) { // poświata nuty: to samo słowo jeszcze raz, z białym rozmyciem
+        c.save(); c.shadowColor = `rgba(255,255,255,${(0.9 * q).toFixed(3)})`; c.shadowBlur = 14 * k; c.fillText(txt, x, y); c.restore();
+      }
+      x += c.measureText(txt).width;
+    }
+  };
   // Układ 1:1 z projektu autora (10.12.2026), jak drawOverlay w tools/render.mjs; zmienia się tylko napis u góry:
   // LIVE przy danych na żywo, RECORDED tylko, gdy naprawdę gra zapis z 18.10 (onRecording); krótka przerwa w NOAA
   // to wciąż ostatni pomiar na żywo, jak „waiting for NOAA” w aplikacji.
@@ -176,17 +184,17 @@ function drawBcOverlay(t) {
   const yl = 816 * k - (left.length - 1) * LH;
   left.forEach((txt, i) => line(Mg, yl + i * LH, [[txt, i ? GREY : WHITE]]));
   line(Mg, 852 * k, [["_", GREY]]);
-  // Nuta świeci jak w aplikacji (melLight): na stacjach z wolno narastającą nutą (melGlow) dłużej i gaśnie powoli.
-  const glow = g.melGlow || 0, hold = glow ? 0.9 : 0.6;
-  const litCol = (dt) => {
-    if (dt < hold) return YEL;
-    const q = glow ? 1 - (dt - hold) / glow : 0;
-    if (q <= 0) return GREY;
-    const cc = (a, b) => Math.round(b + (a - b) * q);
-    return `rgba(${cc(255, 255)},${cc(207, 255)},${cc(110, 255)},${(0.72 + 0.28 * q).toFixed(3)})`;
-  };
+  // Grająca nuta: pełna biel z lekką poświatą, potem łagodnie gaśnie (autor, 21.12.2026: żółtej nie było widać; gdyby i to nie
+  // pomogło, podkreślenie). Pozostałe nuty są przygaszone do 45%, bo biel przy 72% ledwo się odcina.
+  // Na stacjach z wolno narastającą nutą (melGlow) gaśnie dłużej.
+  const hold = 0.8, fade = 1.2 + (g.melGlow || 0);
+  const lit = clamp(1 - (t - BC.litT - hold) / fade, 0, 1);
   const mel = [["MELODY", GREY]];
-  if (BC.mel) BC.mel.forEach((n, i) => { if (n) mel.push([" " + n, i === BC.lit ? litCol(t - BC.litT) : GREY]); });
+  if (BC.mel) BC.mel.forEach((n, i) => {
+    if (!n) return;
+    const q = i === BC.lit ? lit : 0;
+    mel.push([" " + n, `rgba(255,255,255,${(0.45 + 0.55 * q).toFixed(3)})`, q]);
+  });
   else mel.push([" –", GREY]);
   const right = [
     [[`SOLAR WIND ${fmt(cur.wind, 1)} km/s`, GREY]],
