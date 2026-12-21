@@ -103,3 +103,21 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - Próbkowanie na stronie 32 kHz zamiast 44,1: wątek dźwięku 47% rdzenia zamiast 70%. B0809 nie ma prawie nic ponad 2 kHz.
 - Muzyka wyprzedzała obraz: ffmpeg otwiera dźwięk ok. 1 s po obrazie i zaczynał oba od zera (teraz `-isync 0`), a zegar obrazu
   skakał. Teraz po ok. 20 s od startu różnica do 25 ms (`tools/zgranie.py`).
+
+### 21.12.2026, wieczór: dozór i próby awarii (wersja 4dccbd7)
+
+- Dozór przez 45 minut (15:20–16:05 UTC): **0 przerw**, wątek dźwięku średnio 48% rdzenia, najwyżej 60%.
+- Pojedynczą krótką przerwę przy samym starcie transmisji dozór liczy, to nie jest usterka w trakcie grania.
+
+| Próba | Serwer nadaje znowu po | YouTube |
+|---|---|---|
+| ubity Chrome | ok. 40 s | patrz niżej |
+| brak sieci przez 45 s | 10–15 s od powrotu sieci | patrz niżej |
+| restart całego serwera | poniżej minuty | patrz niżej |
+| jeden restart usługi (16:43:51 UTC) | 8 s | obraz stanął, plansza startowa, potem **wrócił sam** |
+
+- Po trzech pierwszych próbach, robionych jedna po drugiej, YouTube Studio zostało na „Przygotowuję transmisję” mimo sygnału
+  „Doskonały”. Pomogło: `systemctl stop pfm-broadcast`, 60 s ciszy, `start`, odświeżenie strony. Nie wiadomo, która próba to zrobiła.
+- Przełącznika automatycznego kończenia w Studio przy tej transmisji nie znaleźliśmy; po zwykłym restarcie nie jest potrzebny.
+- Do sprawdzenia po nocy: przerwy, klatki, liczba restartów, zużycie pamięci (w ciągu dnia urosło z 1411 do 1717 MB,
+  restart o 16:43 UTC zaczyna liczenie od nowa).
