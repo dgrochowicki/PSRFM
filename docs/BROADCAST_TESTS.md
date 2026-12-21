@@ -107,7 +107,7 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 ### 21.12.2026, wieczór: dozór i próby awarii (wersja 4dccbd7)
 
 - Dozór przez 45 minut (15:20–16:05 UTC): **0 przerw**, wątek dźwięku średnio 48% rdzenia, najwyżej 60%.
-- Pojedynczą krótką przerwę przy samym starcie transmisji dozór liczy, to nie jest usterka w trakcie grania.
+- Przy samym starcie transmisji dozór liczy kilkanaście przerw po 1–2 ms (razem 20 ms); w trakcie grania ich nie ma.
 
 | Próba | Serwer nadaje znowu po | YouTube |
 |---|---|---|
