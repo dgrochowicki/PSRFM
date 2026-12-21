@@ -193,6 +193,17 @@ function drawBcOverlay(t) {
 }
 
 // ---------- Start dźwięku (jak przycisk Play w js/ui.js) ----------
+// Lżejsze filtry (21.12.2026): filtr z podłączonym LFO liczy współczynniki dla każdej próbki, choć fala trwa kilkanaście
+// sekund. Raz na 128 próbek (3 ms) brzmi tak samo, a wątek dźwięku ma zapas i nie robi dziur. Tylko w transmisji.
+{
+  const make = BaseAudioContext.prototype.createBiquadFilter;
+  BaseAudioContext.prototype.createBiquadFilter = function () {
+    const f = make.call(this);
+    for (const p of [f.frequency, f.detune, f.Q, f.gain]) p.automationRate = "k-rate";
+    window.__bcFilters = (window.__bcFilters || 0) + 1;
+    return f;
+  };
+}
 async function bcStart() {
   if (BC.started) return;
   try {
@@ -201,6 +212,9 @@ async function bcStart() {
     await Tone.loaded();
     if (Tone.getContext().rawContext.state !== "running") await Tone.getContext().rawContext.resume();
     if (Tone.getContext().rawContext.state !== "running") throw new Error("audio blocked (autoplay)");
+    // Duży bufor dźwięku (--abuf w tools/broadcast.mjs) przesuwa zegar skokami do ok. 0,2 s, więc nuty planujemy dalej
+    // naprzód niż w aplikacji (0,1 s). Tu nikt nie klika Play i Stop, opóźnienie nie przeszkadza (21.12.2026).
+    Tone.getContext().lookAhead = 0.6; Tone.getContext().updateInterval = 0.05;
     stepCount = 0; schedulePulse(); A.master.volume.rampTo(G?.silent ? -80 : 0, 0.1); Tone.Transport.start("+0.1"); playing = true;
     if (M.kind === "tone") if (!G?.pulseBurst) A.starVol.volume.rampTo(M.f < 20 ? -28 : M.f < 100 ? -33 : M.f < 400 ? -32 : -40, 1.5);
     BC.started = true; BC.startedAt = Date.now(); BC.err = null;
@@ -214,6 +228,10 @@ window.bcStart = bcStart;
 $("go").onclick = bcStart;
 
 // ---------- Pętle (jak w js/ui.js, bez panelu danych) ----------
+// Aplikacja czeka na następną klatkę zegarem liczonym od początku rysowania (nextFrame w js/visual/core.js), więc przy długim
+// rysowaniu (serwer bez karty graficznej, ok. 25 ms) wychodziło 24 kl./s zamiast 30 i obraz lekko szarpał. Tu pytamy przy
+// każdym odświeżeniu ekranu, a frame() sam rysuje co drugie (21.12.2026).
+nextFrame = () => requestAnimationFrame(frame);
 setInterval(() => {
   stepData();
   if (vis.style === "waves") emitWave();

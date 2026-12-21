@@ -22,6 +22,7 @@ import { chromium } from "playwright";
 import http from "http";
 import fs from "fs";
 import path from "path";
+import os from "os";
 import { spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 
@@ -36,6 +37,9 @@ const VBIT = arg("vbit", "3000k"), ABIT = arg("abit", "160k"), PRESET = arg("pre
 const FIXED = process.argv.includes("--psr") || process.argv.includes("--style");
 const CLEAN = process.argv.includes("--clean");
 const TONE_LOCAL = process.env.PFM_TONE || ""; // test bez internetu: ścieżka do Tone.js 14.8.49 zamiast jsDelivr
+// Bufor dźwięku Chrome w próbkach (21.12.2026). Domyślny to ok. 512 (12 ms), a muzyka zajmuje na serwerze 3/4 rdzenia:
+// każdy gęstszy moment robił dziurę i trzask. Na transmisji opóźnienie nie przeszkadza.
+const ABUF = parseInt(arg("abuf", process.env.PFM_ABUF || "8192"), 10);
 const SHADER = arg("shader", process.env.PFM_SHADER || "");
 const DISP = process.env.PFM_DISPLAY || ":99";
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -101,6 +105,7 @@ const browser = await chromium.launch({
   env: { ...process.env, DISPLAY: DISP, PULSE_SINK: "pfm" },
   ignoreDefaultArgs: ["--mute-audio", "--enable-automation"],
   args: ["--kiosk", `--window-size=${VW + 2},${VH + 2}`, "--window-position=0,0", "--autoplay-policy=no-user-gesture-required",
+    `--audio-buffer-size=${ABUF}`,
     // Chrome bez karty graficznej nie daje sam WebGL: bez tej flagi Marmur zamienia się w Grzbiety.
     "--enable-unsafe-swiftshader",
     "--no-first-run", "--hide-scrollbars", "--disable-infobars", "--disable-background-timer-throttling",
@@ -126,6 +131,7 @@ await page.waitForFunction(() => window.__bc && (window.__bc.started || window._
 const st0 = await page.evaluate(() => ({ ...window.__bc, psr: psr.id, style: vis.style, view: `${innerWidth}x${innerHeight}` }));
 if (!st0.started) { log("dźwięk nie ruszył:", st0.err); await stop(1); }
 log(`okno strony: ${st0.view}`);
+log(`dźwięk: bufor ${ABUF} próbek, lżejsze filtry: ${await page.evaluate(() => window.__bcFilters || 0)}`);
 log(`WebGL: ${st0.webgl ? "jest" : "BRAK, Marmur rysuje Grzbiety"}`);
 log(`gra ${st0.psr}, styl ${st0.style}${SHADER ? ` (shader ${SHADER} px)` : ""}, ${VW}x${VH} @ ${FPS} kl./s`);
 const cfgTimer = setInterval(() => applyConfig(page).catch((e) => log("ustawienia:", e.message)), 60000);
@@ -144,6 +150,7 @@ else if (RTMP) ffArgs.push("-f", "flv", RTMP);
 else ffArgs.push("-y", OUT);
 log("ffmpeg →", hide(RTMP || OUT));
 ff = spawn(process.env.FFMPEG || "ffmpeg", ffArgs, { stdio: ["ignore", "pipe", "pipe"] });
+try { os.setPriority(ff.pid, 5); } catch (e) { log("priorytet ffmpeg:", e.message); } // muzyka ma pierwszeństwo przed kodowaniem
 const ffStat = {};
 ff.stdout.on("data", (b) => { for (const l of String(b).split("\n")) { const [k, v] = l.split("="); if (v !== undefined) ffStat[k.trim()] = v.trim(); } });
 ff.stderr.on("data", (b) => { const s = hide(String(b).trim()); if (s) log("ffmpeg:", s.slice(0, 300)); });

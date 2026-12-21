@@ -72,3 +72,18 @@ OVH VPS-2 2027, 4 vCPU (Intel Haswell), 8 GB, Ubuntu 24.04, 44,53 zł z VAT za m
 - Dźwięk bez spóźnień, zapas procesora jest; do progu płynności brakuje 0,3 kl./s. Decyzja o przejściu dalej: Dom.
 - Pierwsza próba padła na dźwięku: systemowa usługa PulseAudio gryzła się z kopią uruchamianą przez skrypt.
   Poprawka w instalacji (`tools/pfm-broadcast.service`): `systemctl --global mask pulseaudio.service pulseaudio.socket`.
+
+### Pierwszy niepubliczny stream, 21.12.2026: trzaski i przycinanie (zgłoszenie Doma)
+
+Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione nuty. Nowy pomiar dziur: `tools/dziury.py`.
+
+| Zmiana (narastająco) | Dziury w dźwięku na minutę | Strona kl./s |
+|---|---|---|
+| przed | 53 (łącznie 3 s ciszy) | 26,7 |
+| bufor dźwięku 8192 zamiast ok. 512 próbek, nuty planowane 0,6 s naprzód | 2 | 24 |
+| filtry liczone co 128 próbek (k-rate) | 0 (także przez 5 min) | 24 |
+| klatki liczone od początku rysowania | 5, pod koniec minuty | 30 |
+| wątek dźwięku z pierwszeństwem (nice −10), ffmpeg nice 5 | 0 | 30 |
+
+- Dźwięk B0809 zajmuje na tym serwerze ok. 65–75% jednego rdzenia. Cięższe stacje zmierzyć `tools/dziury.py` przed puszczeniem.
+- Wszystkie zmiany są tylko w transmisji, aplikacja bez zmian.

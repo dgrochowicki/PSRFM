@@ -25,6 +25,8 @@ Environment=PFM_BRANCH=broadcast
 ExecStart=/bin/sh -c 'XDG_RUNTIME_DIR=/run/user/$$(id -u) exec /usr/bin/node tools/broadcast.mjs --size 1280x720 --fps 30'
 # Gdy obraz, dźwięk albo ffmpeg staną, skrypt kończy się z kodem 1, a systemd po 10 s zaczyna od nowa.
 Restart=always
+# Pozwala Chrome dać wątkowi dźwięku pierwszeństwo (nice −10); bez tego obraz i kodowanie robiły w muzyce dziury (21.12.2026).
+LimitNICE=-12
 RestartSec=10
 # Przeglądarka po wielu dniach puchnie; codzienny restart (ok. 15 s przerwy) trzyma pamięć w ryzach. Odkomentuj w razie potrzeby.
 #RuntimeMaxSec=1d
