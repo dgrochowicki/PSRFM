@@ -244,6 +244,39 @@ timer = setInterval(async () => {
   }
 }, 10000);
 
+// ---------- Próby pamięci (broadcast-pamiec.yml) ----------
+// PFM_GC=N: co N s pełne sprzątanie pamięci strony (czy przyrost to śmieci, których Chrome nie sprząta sam).
+if (process.env.PFM_GC) setInterval(async () => {
+  try { const c = await page.context().newCDPSession(page); await c.send("HeapProfiler.collectGarbage"); await c.detach(); } catch (e) { log("gc:", e.message); }
+}, Number(process.env.PFM_GC) * 1000);
+// PFM_DUMP=1: zrzut pamięci Chrome z podziałem na części (memory-infra) po 3 min i pod koniec, największe części procesu strony.
+async function memDump(tag) {
+  const b = await browser.newBrowserCDPSession(), ev = [];
+  b.on("Tracing.dataCollected", (d) => ev.push(...d.value));
+  const done = new Promise((ok) => b.once("Tracing.tracingComplete", ok));
+  await b.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-memory-infra"], memoryDumpConfig: { triggers: [] } }, transferMode: "ReportEvents" });
+  await b.send("Tracing.requestMemoryDump", { deterministic: true, levelOfDetail: "detailed" });
+  await b.send("Tracing.end"); await done; await b.detach();
+  const sizes = {};
+  for (const e of ev) {
+    const al = e.args?.dumps?.allocators; if (!al) continue;
+    for (const [name, v] of Object.entries(al)) {
+      const sz = v.attrs?.size?.value; if (!sz || name.split("/").length > 2) continue;
+      (sizes[e.pid] ||= {})[name] = parseInt(sz, 16) / 1048576;
+    }
+  }
+  for (const [pid, m] of Object.entries(sizes)) {
+    const tot = (m.malloc || 0) + (m.partition_alloc || 0) + (m.v8 || 0);
+    if (tot < 50) continue;
+    const top = Object.entries(m).filter(([n]) => !/^(tracing|system_memory|sqlite|leveldb)/.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 18);
+    log(`ZRZUT ${tag} pid ${pid}: ` + top.map(([n, v]) => `${n}=${v.toFixed(1)}`).join(" "));
+  }
+}
+if (process.env.PFM_DUMP && MIN > 0) {
+  setTimeout(() => memDump("3min").catch((e) => log("zrzut:", e.message)), 180000);
+  setTimeout(() => memDump("koniec").catch((e) => log("zrzut:", e.message)), (MIN * 60 - 40) * 1000);
+}
+
 // ---------- Odświeżanie strony (22.12.2026) ----------
 // Proces strony w Chrome rośnie o ok. 300 MB na godzinę (pamięć JS stoi), więc o podanych godzinach czasu polskiego
 // (PFM_ODSWIEZ, domyślnie 4:00, 12:00, 20:00; „off” wyłącza) strona wymienia się na świeżą, a ffmpeg nadaje dalej:
