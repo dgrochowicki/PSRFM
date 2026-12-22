@@ -152,3 +152,5 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
   przy samym Locie, najpewniej w rysowaniu płótna 2D. Dokładnego miejsca nie szukaliśmy.
 - Bez sprzątania co minutę (Dom: co minutę to za często; razem uznaliśmy, że niepotrzebne): wystarcza odświeżanie strony 3 razy na dobę (świeży proces, cała pamięć wraca;
   12:00: 2074 → 1404 MB). Przełączniki prób zostają: `PFM_EXTRA` (novis, nomusic, clean), `PFM_GC`, `PFM_DUMP`.
+- Odświeżanie o 20:00 (19:00 UTC): nowa strona po 7,4 s, Chrome 4284 → 1403 MB (po 8 h, ok. 360 MB/h). Od 14:27 do 20:02
+  2009 pomiarów, 16 chwilowo poniżej 29 kl./s, 0 spóźnionych kroków, 0 restartów usługi; przerwy w dźwięku tylko w minucie wymiany.
