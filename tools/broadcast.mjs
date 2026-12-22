@@ -187,19 +187,31 @@ let prev = { t: Date.now(), frames: (await page.evaluate(() => window.__bc.frame
 let lost = false, stuck = 0, ffStuck = 0, ffFrame = -1;
 // Strona, która padła albo zawisła, nie odpowiada na evaluate: bez limitu czasu nadawałby się zamrożony obraz bez restartu.
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("strona nie odpowiada")), ms))]);
+// Pamięć wszystkich procesów Chrome (RSS z /proc, tylko Linux). 22.12.2026: przez noc rosła o ok. 300 MB na godzinę,
+// ten zapis pokazuje, czy rośnie sterta JS strony, czy reszta Chrome.
+function chromeMB() {
+  if (process.platform !== "linux") return "–";
+  let kb = 0;
+  for (const d of fs.readdirSync("/proc")) {
+    if (!/^\d+$/.test(d)) continue;
+    try { if (!/chrom/.test(fs.readFileSync(`/proc/${d}/comm`, "utf8"))) continue;
+      kb += parseInt(/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${d}/status`, "utf8"))?.[1] || 0, 10); } catch {}
+  }
+  return Math.round(kb / 1024);
+}
 timer = setInterval(async () => {
   // ffmpeg żyje, ale nie koduje nowych klatek (np. zerwane połączenie z YouTube bez błędu).
   const fr = parseInt(ffStat.frame, 10) || 0;
   ffStuck = fr === ffFrame ? ffStuck + 1 : 0; ffFrame = fr;
   if (ffStuck >= 3 && !MIN) { log("ffmpeg stoi od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
   try {
-    const s = await within(page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, lost: window.__bc.lost, late: perfStat.late, dl: window.__bc.drawLate || 0, dn: window.__bc.draw || 0, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text })), 8000);
+    const s = await within(page.evaluate(() => ({ psr: psr.id, frames: window.__bc.frames, lost: window.__bc.lost, late: perfStat.late, dl: window.__bc.drawLate || 0, dn: window.__bc.draw || 0, stall: perfStat.stall, ctx: Tone.getContext().rawContext.state, data: window.__bc.status?.text, heap: performance.memory?.usedJSHeapSize || 0 })), 8000);
     const now = Date.now(), c = cpuNow(), dt = (now - prev.t) / 1000;
     const pageFps = (s.frames - prev.frames) / dt;
     const cpu = 100 * (1 - (c.idle - prev.cpu.idle) / Math.max(1, c.all - prev.cpu.all));
     const smp = { pageFps, ffFps: parseFloat(ffStat.fps) || 0, speed: parseFloat(ffStat.speed) || 0, drop: parseInt(ffStat.drop_frames, 10) || 0, dup: parseInt(ffStat.dup_frames, 10) || 0, late: s.late - prev.late, cpu };
     samples.push(smp);
-    log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · spóźniony obraz ${s.dl}/${s.dn} · CPU ${cpu.toFixed(0)}% · dane: ${s.data || "–"}`);
+    log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · spóźniony obraz ${s.dl}/${s.dn} · CPU ${cpu.toFixed(0)}% · pamięć JS ${(s.heap / 1e6).toFixed(0)} MB, Chrome ${chromeMB()} MB · dane: ${s.data || "–"}`);
     if (s.lost && !lost) log("utracony kontekst WebGL: Marmur jest pusty");
     lost = lost || !!s.lost;
     stuck = pageFps < 1 || s.lost || s.ctx !== "running" ? stuck + 1 : 0;
