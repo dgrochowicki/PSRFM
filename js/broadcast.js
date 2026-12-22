@@ -305,6 +305,12 @@ async function bcStart() {
   }
 }
 window.bcStart = bcStart;
+// Plansza „back in a moment” (22.12.2026). Proces strony w Chrome rośnie o ok. 300 MB na godzinę, więc tools/broadcast.mjs
+// kilka razy na dobę wczytuje świeżą stronę bez zrywania transmisji: stara ścisza się i pokazuje planszę, nowa zdejmuje ją po starcie.
+window.bcBoard = (on) => {
+  const b = $("back"); b.style.transition = ""; b.classList.toggle("show", on);
+  if (A && on) A.master.volume.rampTo(-80, 1.5);
+};
 $("go").onclick = bcStart;
 
 // ---------- Pętle (jak w js/ui.js, bez panelu danych) ----------

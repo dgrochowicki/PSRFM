@@ -63,7 +63,7 @@ function readConfig() {
   }
   try { return fs.readFileSync(path.join(ROOT, CFG_FILE), "utf8"); } catch (e) { return null; }
 }
-let cfgText = null;
+var cfgText = null;
 async function applyConfig(page, first = false) {
   if (FIXED) return;
   const txt = readConfig();
@@ -118,29 +118,36 @@ const browser = await chromium.launch({
     "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
     ...(process.getuid && process.getuid() === 0 ? ["--no-sandbox"] : [])], // jako root (kontener testowy); na serwerze uruchamiać jako zwykły użytkownik
 });
-const page = await browser.newPage({ viewport: null });
-page.on("console", (m) => { if (["warning", "error"].includes(m.type())) log("strona:", m.text().slice(0, 300)); });
-page.on("pageerror", (e) => log("błąd strony:", e.message));
-if (TONE_LOCAL) await page.route(/cdn\.jsdelivr\.net.*Tone\.js/, (r) => r.fulfill({ path: TONE_LOCAL, contentType: "text/javascript" }));
-await page.goto(url);
-// --kiosk z Playwrighta nie zawsze chowa pasek kart i adresu, więc okno przechodzi w pełny ekran przez DevTools.
-try {
-  const cdp = await page.context().newCDPSession(page);
-  const { windowId } = await cdp.send("Browser.getWindowForTarget");
-  await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
-} catch (e) { log("pełny ekran:", e.message); }
-await page.waitForTimeout(500);
-await page.waitForFunction(() => window.bcConfig && window.bcStart, null, { timeout: 60000 });
-await applyConfig(page, true); // stacja z ustawień od pierwszej sekundy, bez przełączania po starcie
-await page.evaluate(() => window.bcStart());
-await page.waitForFunction(() => window.__bc && (window.__bc.started || window.__bc.err), null, { timeout: 60000 });
+// Strona w osobnym kontekście: świeży kontekst to nowy proces strony w Chrome, z czystą pamięcią (odświeżanie niżej).
+async function openPage(back = false) {
+  const ctx = await browser.newContext({ viewport: null });
+  const pg = await ctx.newPage();
+  pg.on("console", (m) => { if (["warning", "error"].includes(m.type())) log("strona:", m.text().slice(0, 300)); });
+  pg.on("pageerror", (e) => log("błąd strony:", e.message));
+  if (TONE_LOCAL) await pg.route(/cdn\.jsdelivr\.net.*Tone\.js/, (r) => r.fulfill({ path: TONE_LOCAL, contentType: "text/javascript" }));
+  await pg.goto(url + (back ? "&back" : ""));
+  // --kiosk z Playwrighta nie zawsze chowa pasek kart i adresu, więc okno przechodzi w pełny ekran przez DevTools.
+  try {
+    const cdp = await ctx.newCDPSession(pg);
+    const { windowId } = await cdp.send("Browser.getWindowForTarget");
+    await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
+  } catch (e) { log("pełny ekran:", e.message); }
+  await pg.waitForTimeout(500);
+  await pg.waitForFunction(() => window.bcConfig && window.bcStart, null, { timeout: 60000 });
+  cfgText = null;
+  await applyConfig(pg, true); // stacja z ustawień od pierwszej sekundy, bez przełączania po starcie
+  await pg.evaluate(() => window.bcStart());
+  await pg.waitForFunction(() => window.__bc && (window.__bc.started || window.__bc.err), null, { timeout: 60000 });
+  return pg;
+}
+let page = await openPage();
 const st0 = await page.evaluate(() => ({ ...window.__bc, psr: psr.id, style: vis.style, view: `${innerWidth}x${innerHeight}` }));
 if (!st0.started) { log("dźwięk nie ruszył:", st0.err); await stop(1); }
 log(`okno strony: ${st0.view}`);
 log(`dźwięk: bufor ${ABUF} próbek, lżejsze filtry: ${await page.evaluate(() => window.__bcFilters || 0)}, próbkowanie ${await page.evaluate(() => Tone.getContext().sampleRate)} Hz`);
 log(`WebGL: ${st0.webgl ? "jest" : "BRAK, Marmur rysuje Grzbiety"}`);
 log(`gra ${st0.psr}, styl ${st0.style}${SHADER ? ` (shader ${SHADER} px)` : ""}, ${VW}x${VH} @ ${FPS} kl./s`);
-const cfgTimer = setInterval(() => applyConfig(page).catch((e) => log("ustawienia:", e.message)), 60000);
+const cfgTimer = setInterval(() => !swapping && applyConfig(page).catch((e) => log("ustawienia:", e.message)), 60000);
 await page.waitForTimeout(3000); // pogłos i próbki dochodzą w pierwszych sekundach
 
 // ---------- ffmpeg: ekran + dźwięk → H.264/AAC ----------
@@ -183,7 +190,7 @@ const cpuNow = () => {
 };
 log(`rdzenie do dyspozycji: ${allowed.size || "wszystkie"}`);
 const samples = [];
-let prev = { t: Date.now(), frames: (await page.evaluate(() => window.__bc.frames)), cpu: cpuNow(), late: 0 };
+var prev = { t: Date.now(), frames: (await page.evaluate(() => window.__bc.frames)), cpu: cpuNow(), late: 0 };
 let lost = false, stuck = 0, ffStuck = 0, ffFrame = -1;
 // Strona, która padła albo zawisła, nie odpowiada na evaluate: bez limitu czasu nadawałby się zamrożony obraz bez restartu.
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("strona nie odpowiada")), ms))]);
@@ -200,6 +207,7 @@ function chromeMB() {
   return Math.round(kb / 1024);
 }
 timer = setInterval(async () => {
+  if (swapping) return;
   // ffmpeg żyje, ale nie koduje nowych klatek (np. zerwane połączenie z YouTube bez błędu).
   const fr = parseInt(ffStat.frame, 10) || 0;
   ffStuck = fr === ffFrame ? ffStuck + 1 : 0; ffFrame = fr;
@@ -222,6 +230,39 @@ timer = setInterval(async () => {
     if (++stuck >= 3 && !MIN) { log("strona nie odpowiada od 30 s: koniec, systemd uruchomi od nowa"); await stop(1); }
   }
 }, 10000);
+
+// ---------- Odświeżanie strony (22.12.2026) ----------
+// Proces strony w Chrome rośnie o ok. 300 MB na godzinę (pamięć JS stoi), więc o podanych godzinach czasu polskiego
+// (PFM_ODSWIEZ, domyślnie 4:00, 12:00, 20:00; „off” wyłącza) strona wymienia się na świeżą, a ffmpeg nadaje dalej:
+// stara ścisza się i pokazuje planszę „back in a moment”, nowa wczytuje się nad nią z tą samą planszą i zdejmuje ją po starcie.
+// YouTube nie widzi przerwy w sygnale, słychać kilka sekund ciszy.
+const SWAP_AT = (process.env.PFM_ODSWIEZ || "04:00,12:00,20:00").split(",").map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x));
+let swapping = false, swapDone = "";
+async function swapPage() {
+  swapping = true;
+  const t0 = Date.now(), old = page, mb = chromeMB();
+  try {
+    await old.evaluate(() => window.bcBoard(true));
+    await old.waitForTimeout(1600);
+    const pg = await openPage(true);
+    const ok = await pg.evaluate(() => !!window.__bc.started);
+    if (!ok) { log("odświeżanie: nowa strona nie ruszyła, zostaje stara"); await pg.context().close(); await old.evaluate(() => { window.bcBoard(false); A.master.volume.rampTo(0, 1); }); return; }
+    await pg.waitForTimeout(3000); // pogłos i próbki dochodzą w pierwszych sekundach
+    page = pg;
+    prev = { t: Date.now(), frames: await pg.evaluate(() => window.__bc.frames), cpu: cpuNow(), late: await pg.evaluate(() => perfStat.late) };
+    await old.context().close();
+    await pg.evaluate(() => window.bcBoard(false));
+    log(`odświeżanie: nowa strona po ${((Date.now() - t0) / 1000).toFixed(1)} s, Chrome ${mb} → ${chromeMB()} MB`);
+  } catch (e) {
+    log("odświeżanie nie wyszło:", e.message, "— systemd uruchomi od nowa"); await stop(1);
+  } finally { swapping = false; }
+}
+const swapTimer = setInterval(() => {
+  if (MIN || swapping || !SWAP_AT.length) return;
+  const hm = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  if (SWAP_AT.some((x) => x.padStart(5, "0") === hm) && swapDone !== hm) { swapDone = hm; swapPage(); }
+}, 15000);
+if (process.env.PFM_ODSWIEZ_TEST) setTimeout(swapPage, Number(process.env.PFM_ODSWIEZ_TEST) * 1000); // próba: odświeżenie po N s
 
 ff.on("exit", async (code) => {
   if (MIN > 0 && code === 0) { report(); await stop(0); }
