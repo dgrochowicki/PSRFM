@@ -45,8 +45,10 @@ jobs:
       - name: Pomiar (${{ matrix.p.nazwa }})
         shell: bash
         run: |
+          set +e
           node tools/broadcast.mjs --psr "${{ matrix.p.psr }}" --style "${{ matrix.p.styl }}" --min "$MINUTY" --out pomiar.mp4 2>&1 | tee out.txt
           W=$(grep '^WYNIK' out.txt | sed 's/^WYNIK //')
+          [ -n "$W" ] || echo "::error title=$NAZWA koniec::$(grep -v 'kl./s' out.txt | tail -6 | cut -c1-200 | tr '\n' ' ')"
           P=$(grep -o 'strona [0-9]* MB' out.txt | awk 'NR%30==1{printf "%s ", $2}')
           grep -o 'ZRZUT .*' out.txt | while read -r z; do echo "::notice title=$NAZWA zrzut::$z"; done
           echo "::notice title=$NAZWA::$(echo "$W" | jq -c '{strona_mb_na_h, strona_mb_start, strona_mb_koniec, strona_fps_sr, cpu_sr, spoznione_kroki}') | co 5 min: $P"

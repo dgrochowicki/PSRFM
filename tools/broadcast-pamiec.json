@@ -1,5 +1,5 @@
 {
-  "min": 20,
+  "min": 12,
   "przypadki": [
     {
       "nazwa": "pelny-zrzut",
@@ -14,13 +14,6 @@
       "styl": "flight",
       "extra": "",
       "gc": "60"
-    },
-    {
-      "nazwa": "bez-nut-zrzut",
-      "psr": "B0809",
-      "styl": "flight",
-      "extra": "nomusic",
-      "dump": "1"
     }
   ]
 }

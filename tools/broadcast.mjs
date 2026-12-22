@@ -261,14 +261,15 @@ async function memDump(tag) {
   for (const e of ev) {
     const al = e.args?.dumps?.allocators; if (!al) continue;
     for (const [name, v] of Object.entries(al)) {
-      const sz = v.attrs?.size?.value; if (!sz || name.split("/").length > 2) continue;
+      const sz = v.attrs?.size?.value, d = name.split("/").length;
+      if (!sz || (d > 2 && !(name.startsWith("partition_alloc/partitions/") && d === 3))) continue;
       (sizes[e.pid] ||= {})[name] = parseInt(sz, 16) / 1048576;
     }
   }
   for (const [pid, m] of Object.entries(sizes)) {
     const tot = (m.malloc || 0) + (m.partition_alloc || 0) + (m.v8 || 0);
     if (tot < 50) continue;
-    const top = Object.entries(m).filter(([n]) => !/^(tracing|system_memory|sqlite|leveldb)/.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 18);
+    const top = Object.entries(m).filter(([n]) => !/^(tracing|system_memory|sqlite|leveldb)/.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 14);
     log(`ZRZUT ${tag} pid ${pid}: ` + top.map(([n, v]) => `${n}=${v.toFixed(1)}`).join(" "));
   }
 }
