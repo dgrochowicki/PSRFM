@@ -1,0 +1,55 @@
+# Skąd rośnie pamięć strony w transmisji (22.12.2026: proces strony w Chrome +300 MB na godzinę, pamięć JS stoi).
+# Każdy przypadek z tools/broadcast-pamiec.json to osobna maszyna: tools/broadcast.mjs do pliku przez N minut, z wyłączonym
+# kawałkiem (PFM_EXTRA: novis = bez rysowania, nomusic = bez nut, clean = bez napisów) albo z inną stacją lub stylem.
+# W adnotacji: przyrost pamięci strony w MB na godzinę (strona_mb_na_h). Uruchomienie: zmiana tools/broadcast-pamiec.json.
+name: Broadcast – pamięć
+on:
+  push:
+    branches: [broadcast]
+    paths: ["tools/broadcast-pamiec.json"]
+  workflow_dispatch:
+jobs:
+  przygotuj:
+    runs-on: ubuntu-latest
+    outputs:
+      z: ${{ steps.s.outputs.z }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        run: echo "z=$(jq -c . tools/broadcast-pamiec.json)" >> "$GITHUB_OUTPUT"
+  pomiar:
+    needs: przygotuj
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        p: ${{ fromJson(needs.przygotuj.outputs.z).przypadki }}
+    env:
+      MINUTY: ${{ fromJson(needs.przygotuj.outputs.z).min }}
+      PFM_EXTRA: ${{ matrix.p.extra }}
+      NAZWA: ${{ matrix.p.nazwa }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Xvfb, PulseAudio, ffmpeg, Playwright
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb pulseaudio ffmpeg
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+      - name: Pomiar (${{ matrix.p.nazwa }})
+        shell: bash
+        run: |
+          node tools/broadcast.mjs --psr "${{ matrix.p.psr }}" --style "${{ matrix.p.styl }}" --min "$MINUTY" --out pomiar.mp4 2>&1 | tee out.txt
+          W=$(grep '^WYNIK' out.txt | sed 's/^WYNIK //')
+          P=$(grep -o 'strona [0-9]* MB' out.txt | awk 'NR%30==1{printf "%s ", $2}')
+          echo "::notice title=$NAZWA::$(echo "$W" | jq -c '{strona_mb_na_h, strona_mb_start, strona_mb_koniec, strona_fps_sr, cpu_sr, spoznione_kroki}') | co 5 min: $P"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pamiec-${{ matrix.p.nazwa }}
+          path: out.txt
+          retention-days: 7

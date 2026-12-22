@@ -104,7 +104,9 @@ await new Promise((ok) => setTimeout(ok, 1000));
 // ---------- Chrome z broadcast.html ----------
 const q = new URLSearchParams({ psr: PSR, style: STYLE, sr: SR });
 if (process.env.PFM_LAG) q.set("lag", process.env.PFM_LAG);
-if (process.env.PFM_SYNC) q.set("sync", "1"); // test zgrania obrazu z dźwiękiem (js/broadcast.js)
+if (process.env.PFM_SYNC) q.set("sync", "1");
+// PFM_EXTRA: dodatkowe przełączniki strony do prób, np. „novis” albo „nomusic” (pomiar pamięci, broadcast-pamiec.yml).
+for (const x of (process.env.PFM_EXTRA || "").split(/[,&]/).filter(Boolean)) { const [k, v = ""] = x.split("="); q.set(k, v); } // test zgrania obrazu z dźwiękiem (js/broadcast.js)
 const url = `http://127.0.0.1:${PORT}/broadcast.html?${q}${CLEAN ? "&clean" : ""}${SHADER ? "&shader=" + SHADER : ""}`; // start niżej, po wczytaniu ustawień
 const browser = await chromium.launch({
   channel: "chrome", headless: false,
@@ -196,6 +198,17 @@ let lost = false, stuck = 0, ffStuck = 0, ffFrame = -1;
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("strona nie odpowiada")), ms))]);
 // Pamięć wszystkich procesów Chrome (RSS z /proc, tylko Linux). 22.12.2026: przez noc rosła o ok. 300 MB na godzinę,
 // ten zapis pokazuje, czy rośnie sterta JS strony, czy reszta Chrome.
+// Prywatna pamięć procesów strony (RssAnon, bez wspólnych bibliotek): tu widać przyrost.
+function rendererMB() {
+  if (process.platform !== "linux") return 0;
+  let kb = 0;
+  for (const d of fs.readdirSync("/proc")) {
+    if (!/^\d+$/.test(d)) continue;
+    try { if (!fs.readFileSync(`/proc/${d}/cmdline`, "utf8").includes("--type=renderer")) continue;
+      kb = Math.max(kb, parseInt(/RssAnon:\s+(\d+)/.exec(fs.readFileSync(`/proc/${d}/status`, "utf8"))?.[1] || 0, 10)); } catch {}
+  }
+  return Math.round(kb / 1024);
+}
 function chromeMB() {
   if (process.platform !== "linux") return "–";
   let kb = 0;
@@ -217,9 +230,9 @@ timer = setInterval(async () => {
     const now = Date.now(), c = cpuNow(), dt = (now - prev.t) / 1000;
     const pageFps = (s.frames - prev.frames) / dt;
     const cpu = 100 * (1 - (c.idle - prev.cpu.idle) / Math.max(1, c.all - prev.cpu.all));
-    const smp = { pageFps, ffFps: parseFloat(ffStat.fps) || 0, speed: parseFloat(ffStat.speed) || 0, drop: parseInt(ffStat.drop_frames, 10) || 0, dup: parseInt(ffStat.dup_frames, 10) || 0, late: s.late - prev.late, cpu };
+    const smp = { pageFps, ffFps: parseFloat(ffStat.fps) || 0, speed: parseFloat(ffStat.speed) || 0, drop: parseInt(ffStat.drop_frames, 10) || 0, dup: parseInt(ffStat.dup_frames, 10) || 0, late: s.late - prev.late, cpu, rend: rendererMB(), t: now };
     samples.push(smp);
-    log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · spóźniony obraz ${s.dl}/${s.dn} · CPU ${cpu.toFixed(0)}% · pamięć JS ${(s.heap / 1e6).toFixed(0)} MB, Chrome ${chromeMB()} MB · dane: ${s.data || "–"}`);
+    log(`${s.psr} · strona ${pageFps.toFixed(1)} kl./s · ffmpeg ${smp.ffFps.toFixed(1)} kl./s, tempo ${ffStat.speed || "–"} · spóźnione kroki ${smp.late} · spóźniony obraz ${s.dl}/${s.dn} · CPU ${cpu.toFixed(0)}% · pamięć JS ${(s.heap / 1e6).toFixed(0)} MB, Chrome ${chromeMB()} MB, strona ${smp.rend} MB · dane: ${s.data || "–"}`);
     if (s.lost && !lost) log("utracony kontekst WebGL: Marmur jest pusty");
     lost = lost || !!s.lost;
     stuck = pageFps < 1 || s.lost || s.ctx !== "running" ? stuck + 1 : 0;
@@ -285,6 +298,13 @@ function report() {
     zgubione_klatki: last.drop, powielone_klatki: last.dup, spoznione_kroki: use.reduce((a, s) => a + s.late, 0),
     cpu_sr: +avg("cpu").toFixed(0), cpu_max: +Math.max(...use.map((s) => s.cpu)).toFixed(0),
   };
+  // Przyrost pamięci strony w MB na godzinę: prosta przez próbki od 3. minuty (wcześniej dochodzą próbki i pogłos).
+  const mem = use.filter((x) => x.t - use[0].t > 120000 && x.rend > 0);
+  if (mem.length > 10) {
+    const mx = mem.reduce((a, x) => a + x.t, 0) / mem.length, my = mem.reduce((a, x) => a + x.rend, 0) / mem.length;
+    const k = mem.reduce((a, x) => a + (x.t - mx) * (x.rend - my), 0) / mem.reduce((a, x) => a + (x.t - mx) ** 2, 0);
+    r.strona_mb_start = mem[0].rend; r.strona_mb_koniec = mem[mem.length - 1].rend; r.strona_mb_na_h = Math.round(k * 3600000);
+  }
   // Próg: strona ≥ 90% docelowych klatek (pętla obrazu ma sufit 30), ffmpeg nadąża (tempo ≥ 0,98),
   // procesor z zapasem (średnio ≤ 85%), dźwięk bez spóźnionych kroków.
   const ok = r.strona_fps_sr >= Math.min(FPS, 30) * 0.9 && r.ffmpeg_tempo_min >= 0.98 && r.cpu_sr <= 85 && r.spoznione_kroki === 0;

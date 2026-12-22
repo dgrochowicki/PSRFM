@@ -136,6 +136,7 @@ UI.status = (st) => { BC.status = st; bcMelody(); };
 UI.mel = (i, name) => { BC.lit = i; BC.litT = performance.now() / 1000; if (name && BC.mel && BC.mel[i]) BC.mel[i] = name; };
 UI.frame = (t) => {
   BC.frames++; BC.lastFrameAt = t;
+  if (BQ.has("novis")) return true; // pomiar pamięci (broadcast-pamiec.yml): bez rysowania obrazu i napisów
   if (BC.overlay) drawBcOverlay(t / 1000);
   return false;
 };
@@ -295,7 +296,9 @@ async function bcStart() {
     // naprzód niż w aplikacji (0,1 s). Tu nikt nie klika Play i Stop, opóźnienie nie przeszkadza (21.12.2026).
     Tone.getContext().lookAhead = 1; Tone.getContext().updateInterval = 0.05;
     bcDrawClock();
-    stepCount = 0; schedulePulse(); A.master.volume.rampTo(G?.silent ? -80 : 0, 0.1); Tone.Transport.start("+0.1"); playing = true;
+    stepCount = 0; schedulePulse(); A.master.volume.rampTo(G?.silent ? -80 : 0, 0.1);
+    if (!BQ.has("nomusic")) Tone.Transport.start("+0.1"); // nomusic: pomiar pamięci bez nut (broadcast-pamiec.yml)
+    playing = true;
     if (M.kind === "tone") if (!G?.pulseBurst) A.starVol.volume.rampTo(M.f < 20 ? -28 : M.f < 100 ? -33 : M.f < 400 ? -32 : -40, 1.5);
     BC.started = true; BC.startedAt = Date.now(); BC.err = null;
     $("go").classList.remove("show");

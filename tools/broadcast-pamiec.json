@@ -1,0 +1,11 @@
+{
+  "min": 20,
+  "przypadki": [
+    { "nazwa": "pelny", "psr": "B0809", "styl": "flight", "extra": "" },
+    { "nazwa": "bez-obrazu", "psr": "B0809", "styl": "flight", "extra": "novis" },
+    { "nazwa": "bez-nut", "psr": "B0809", "styl": "flight", "extra": "nomusic" },
+    { "nazwa": "bez-napisow", "psr": "B0809", "styl": "flight", "extra": "clean" },
+    { "nazwa": "inna-stacja", "psr": "B0329", "styl": "flight", "extra": "" },
+    { "nazwa": "inny-styl", "psr": "B0809", "styl": "ridges", "extra": "" }
+  ]
+}
