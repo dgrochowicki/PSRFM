@@ -150,5 +150,5 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - Zrzut memory-infra: rośnie tylko `partition_alloc/partitions/buffer` w procesie strony (94 → 137 MB w 10 min);
   płótna, GPU, V8 i dźwięk stoją. Około połowy to śmieci, które Chrome sprząta rzadko (mała sterta JS), reszta rośnie też
   przy samym Locie, najpewniej w rysowaniu płótna 2D. Dokładnego miejsca nie szukaliśmy.
-- Decyzja (Dom): bez sprzątania co minutę; wystarcza odświeżanie strony 3 razy na dobę (świeży proces, cała pamięć wraca;
+- Bez sprzątania co minutę (Dom: co minutę to za często; razem uznaliśmy, że niepotrzebne): wystarcza odświeżanie strony 3 razy na dobę (świeży proces, cała pamięć wraca;
   12:00: 2074 → 1404 MB). Przełączniki prób zostają: `PFM_EXTRA` (novis, nomusic, clean), `PFM_GC`, `PFM_DUMP`.
