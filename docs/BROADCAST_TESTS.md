@@ -133,3 +133,22 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - Na razie: odświeżanie strony o 4:00, 12:00 i 20:00 czasu polskiego (`PFM_ODSWIEZ`, Dom: „nawet 3 razy na 24h”). ffmpeg nadaje
   dalej, stara strona ścisza się i pokazuje planszę „PSR.fm · back in a moment”, nowa wczytuje się w świeżym procesie.
   Próba 10:14 UTC: nowa strona po 7,8 s, bez restartu usługi, potem 30 kl./s i 0 spóźnionych kroków.
+
+### 22.12.2026 — skąd rośnie pamięć (chmura, `broadcast-pamiec.yml`, po 12–20 min, przyrost procesu strony w MB/h)
+
+| Próba | MB/h |
+|---|---|
+| całość B0809 + Lot | 874 (powtórki 769, 745) |
+| bez napisów | 821 |
+| B0329 + Lot | 652 |
+| B0809 + Grzbiety | 416 |
+| bez nut (sam obraz) | 367, 360 |
+| bez obrazu (same nuty) | 329 |
+| całość, wymuszone sprzątanie co 60 s | 400 |
+
+- W chmurze rośnie ok. 3 razy szybciej niż na serwerze (szybsza maszyna rysuje więcej). Pamięć JS stoi.
+- Zrzut memory-infra: rośnie tylko `partition_alloc/partitions/buffer` w procesie strony (94 → 137 MB w 10 min);
+  płótna, GPU, V8 i dźwięk stoją. Około połowy to śmieci, które Chrome sprząta rzadko (mała sterta JS), reszta rośnie też
+  przy samym Locie, najpewniej w rysowaniu płótna 2D. Dokładnego miejsca nie szukaliśmy.
+- Decyzja (Dom): bez sprzątania co minutę; wystarcza odświeżanie strony 3 razy na dobę (świeży proces, cała pamięć wraca;
+  12:00: 2074 → 1404 MB). Przełączniki prób zostają: `PFM_EXTRA` (novis, nomusic, clean), `PFM_GC`, `PFM_DUMP`.
