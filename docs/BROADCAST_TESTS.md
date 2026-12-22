@@ -121,3 +121,15 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - Przełącznika automatycznego kończenia w Studio przy tej transmisji nie znaleźliśmy; po zwykłym restarcie nie jest potrzebny.
 - Do sprawdzenia po nocy: przerwy, klatki, liczba restartów, zużycie pamięci (w ciągu dnia urosło z 1411 do 1717 MB,
   restart o 16:43 UTC zaczyna liczenie od nowa).
+
+## 22.12.2026 — pierwsza noc (OVH, B0809, Lot)
+
+- 17 h nadawania: 0 przerw w dźwięku w trakcie grania, 6074 pomiary po 10 s, 14 razy chwilowo poniżej 29 kl./s, CPU średnio 51%,
+  najwyżej 73%. Dom: na YouTube „leci, gra elegancko”.
+- O 7:20 transmisja się zrestartowała: automatyczne poprawki Ubuntu (krb5) i `needrestart` restartował usługi z nowymi bibliotekami.
+  Wyłączone tylko dla transmisji: `/etc/needrestart/conf.d/pfm.conf` (`$nrconf{override_rc}{qr(^pfm-broadcast)} = 0;`).
+- **Pamięć:** proces strony w Chrome rośnie o ok. 300 MB na godzinę (pamięć JS stoi na 25–50 MB, inne procesy Chrome stoją).
+  Przez noc zajęta pamięć 1,2 → 3,5 GB; przy 8 GB padłoby po ok. dobie. Przyczyna (dźwięk czy obraz) do znalezienia w chmurze.
+- Na razie: odświeżanie strony o 4:00, 12:00 i 20:00 czasu polskiego (`PFM_ODSWIEZ`, Dom: „nawet 3 razy na 24h”). ffmpeg nadaje
+  dalej, stara strona ścisza się i pokazuje planszę „PSR.fm · back in a moment”, nowa wczytuje się w świeżym procesie.
+  Próba 10:14 UTC: nowa strona po 7,8 s, bez restartu usługi, potem 30 kl./s i 0 spóźnionych kroków.
