@@ -281,10 +281,6 @@ const tracks = await devPage.evaluate(async () => {
 // Każda stacja (także nowe wersje gatunków pod ?dev) ma własne kolory Marmuru, a nie zapasowe z Ambientu.
 const palettes = await devPage.evaluate(() => PULSARS.filter((p) => !MARBLE_PAL[p.genre]).map((p) => p.genre));
 check(!palettes.length, `kolory stacji: ${palettes.length ? "brak dla " + palettes.join(", ") : "wszystkie"}`);
-// Płynny marmur (próba pod ?dev, 23.12.2026): shader się kompiluje, a bez ?dev zostaje obecny.
-const liquid = await devPage.evaluate(() => ({ dev: MARBLE_SRC === MARBLE_FRAG_LIQUID, ok: !!MARBLE }));
-const liquidOff = await page.evaluate(() => MARBLE_SRC === MARBLE_FRAG);
-check(liquid.dev && liquid.ok && liquidOff, `płynny marmur pod ?dev: ${JSON.stringify(liquid)}, obecny bez ?dev: ${liquidOff}`);
 const tracksHidden = await page.evaluate(() => !STYLE_LIST.some(([k]) => k === "tracks"));
 check(tracks.lanes === tracks.own && tracks.notes === 1 && tracks.listed && tracksHidden, `ścieżki pod ?dev: ${JSON.stringify(tracks)}, ukryte bez ?dev: ${tracksHidden}`);
 const devHidden = await page.evaluate(() => !PULSARS.some((p) => p.dev));

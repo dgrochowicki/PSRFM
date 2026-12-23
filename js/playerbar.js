@@ -49,7 +49,7 @@ const coverEl = $("cover");
 // kontekstu, od razu w kolorach nowego pulsara (bez przejścia 2 s). Zdjęcie trzeba zrobić tuż po rysowaniu, w tym samym zadaniu.
 let ART = null;
 function coverSnapshot() {
-  if (ART === null) ART = makeShader(MARBLE_SRC, ["beat", "warp", "dark", "flare"]) || false;
+  if (ART === null) ART = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]) || false;
   if (!ART) return null;
   ART.pal = null; ART.t = 7 + Math.random() * 50;
   shaderFrame(ART, 512, 512, 0, 0, (gl, U) => {
@@ -62,7 +62,7 @@ function coverSnapshot() {
 }
 function drawCover(dt) {
   if (!coverEl || !coverEl.offsetWidth) return;
-  if (!COVER) { COVER = makeShader(MARBLE_SRC, ["beat", "warp", "dark", "flare"]) || false; if (COVER) coverEl.prepend(COVER.c); }
+  if (!COVER) { COVER = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]) || false; if (COVER) coverEl.prepend(COVER.c); }
   if (!COVER) return;
   shaderFrame(COVER, 84, 84, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
     gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
