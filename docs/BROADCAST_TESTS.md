@@ -172,3 +172,9 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - Chwilowe spadki poniżej 29 kl./s (70 pomiarów, najniżej 28,5; ffmpeg cały czas 30) zbierały się przy starzejącej się
   stronie: po kilka na godzinę do 10:00, 7–13 na 10 minut od 11:10 do 12:00. Po wymianie strony 0. Odświeżanie
   co 8 h pomaga więc też płynności, nie tylko pamięci. Po wymianie znowu ok. +600 MB w pierwszej godzinie, potem wolniej.
+- Odświeżanie o 20:00 (19:00 UTC): nowa strona po 7,3 s, Chrome 4414 → 1397 MB. 0 restartów usługi od 4:00.
+- **Pierwsze przerwy w dźwięku poza wymianą strony** (dozór, czas polski): 17:06 (0,8 s), 18:46 (0,4 s), 19:01 (kilka po
+  0,2–0,6 s w 3 s), 19:05 (0,9 + 0,6 + 0,4 s), 19:18 (0,7 s). Wtedy strona 28,2–29,7 kl./s, CPU 55–61%, Chrome 3,6–4,2 GB,
+  0 spóźnionych kroków. Chwilowe spadki poniżej 29 kl./s na godzinę (UTC): 15 → 4, 16 → 18, 17 → 63, 18 → 74; po wymianie
+  o 20:00 jeden na 105 pomiarów. Wniosek: strona starsza niż ok. 5 h zaczyna gubić dźwięk; w nocy i rano (ta sama długość)
+  przerw nie było, więc nie zawsze. Od 13:12 do 20:00: 2447 pomiarów, 159 poniżej 29 kl./s, 0 spóźnionych kroków, CPU średnio 55%.
