@@ -280,10 +280,10 @@ if (process.env.PFM_DUMP && MIN > 0) {
 
 // ---------- Odświeżanie strony (22.12.2026) ----------
 // Proces strony w Chrome rośnie o ok. 300 MB na godzinę (pamięć JS stoi), więc o podanych godzinach czasu polskiego
-// (PFM_ODSWIEZ, domyślnie 4:00, 12:00, 20:00; „off” wyłącza) strona wymienia się na świeżą, a ffmpeg nadaje dalej:
+// (PFM_ODSWIEZ, domyślnie co 6 h: 4:00, 10:00, 16:00, 22:00, od 23.12.2026, Dom; wcześniej 4, 12, 20; „off” wyłącza) strona wymienia się na świeżą, a ffmpeg nadaje dalej:
 // stara ścisza się i pokazuje planszę „back in a moment”, nowa wczytuje się nad nią z tą samą planszą i zdejmuje ją po starcie.
 // YouTube nie widzi przerwy w sygnale, słychać kilka sekund ciszy.
-const SWAP_AT = (process.env.PFM_ODSWIEZ || "04:00,12:00,20:00").split(",").map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x));
+const SWAP_AT = (process.env.PFM_ODSWIEZ || "04:00,10:00,16:00,22:00").split(",").map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x));
 let swapping = false, swapDone = "";
 async function swapPage() {
   swapping = true;

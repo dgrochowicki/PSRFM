@@ -178,3 +178,5 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
   0 spóźnionych kroków. Chwilowe spadki poniżej 29 kl./s na godzinę (UTC): 15 → 4, 16 → 18, 17 → 63, 18 → 74; po wymianie
   o 20:00 jeden na 105 pomiarów. Wniosek: strona starsza niż ok. 5 h zaczyna gubić dźwięk; w nocy i rano (ta sama długość)
   przerw nie było, więc nie zawsze. Od 13:12 do 20:00: 2447 pomiarów, 159 poniżej 29 kl./s, 0 spóźnionych kroków, CPU średnio 55%.
+- Decyzja (Dom, 23.12.2026): odświeżanie co 6 h, 4:00, 10:00, 16:00 i 22:00. Nowy rozkład wchodzi z restartem usługi
+  o 22:00 (zamiast wymiany strony, jednorazowo; YouTube wznawia sam).
