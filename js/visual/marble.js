@@ -44,6 +44,35 @@ void main(){
   col *= 1. - .45*dot(uv, uv);
   gl_FragColor = vec4(pow(max(col, vec3(1e-4)), vec3(.95)), 1.);
 }`;
+// Próba pod ?dev (23.12.2026, autor o szkicu landingu: „ciekawszy, bardziej liquid”): marmur płynny jak w szkicu.
+// Wolniejsze, słabsze zawijanie (większe, gładkie zawirowania), miękkie pasma koloru, a żyłki to poziomice wzoru,
+// których poziom przesuwa się z czasem, więc płyną przez obraz. Bez winiety. Te same dane: wiatr, gęstość (węższy zakres
+// skali), Bz, bit i rozbłysk. ?dev&stary: obecny marmur do porównania.
+const MARBLE_FRAG_LIQUID = `precision highp float;
+uniform vec2 R; uniform float T, beat, warp, dark, flare; uniform vec3 c0, c1, c2, c3;
+float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*(3.-2.*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), u.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), u.x), u.y); }
+float fbm(vec2 p){ float v = 0., a = .5; mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 6; i++) { v += a * n(p); p = m * p; a *= .5; } return v; }
+void main(){
+  vec2 uv = (gl_FragCoord.xy - .5*R) / R.y;
+  vec2 p = uv * (1.6 + (warp - 1.5)*.5) + 1.3; // gęstość 1–20 p/cm³: skala 1,6–2,45 (w szkicu stałe 2,2)
+  vec2 q = vec2(fbm(p + .05*T), fbm(p + vec2(5.2, 1.3) - .04*T));
+  vec2 r = vec2(fbm(p + 3.5*q + vec2(1.7, 9.2) + .03*T), fbm(p + 3.5*q + vec2(8.3, 2.8)));
+  float f = fbm(p + 3.*r);
+  vec3 col = mix(c0, c1, smoothstep(.15, .6, f));
+  col = mix(col, c2, smoothstep(.45, .85, length(q) * f));
+  // Jasny kolor szeroko, przecięty cienkimi ciemnymi poziomicami, które wędrują (jak w szkicu; tam smoothstep z odwróconymi
+  // krawędziami, tu zapisany wprost, bo odwrócone krawędzie nie są określone w GLSL).
+  float e = abs(fract(f*6. + .2*T) - .5) - .45;
+  float vein = 1. - smoothstep(0., .02, e);
+  col = mix(col, c3, vein * (.35 + .5*beat) * smoothstep(.3, .8, f));
+  col *= .85 + .3*beat*smoothstep(.4, .9, f) + .6*flare;
+  col = mix(col, vec3(dot(col, vec3(.3,.5,.2))) * vec3(1.05,.55,.8), dark*.35);
+  gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+}`;
+const MARBLE_SRC = /[?&]dev\b/.test(location.search) && !/[?&]stary\b/.test(location.search) ? MARBLE_FRAG_LIQUID : MARBLE_FRAG;
 // Wspólne dla stylów WebGL: jeden trójkąt na cały ekran, shader liczy każdy piksel. Każdy styl ma swój kontekst.
 function makeShader(frag, names) {
   const c = document.createElement("canvas");
@@ -83,7 +112,7 @@ function shaderFrame(S, w, h, dt, speed, set) {
   set(gl, U);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
-const MARBLE = makeShader(MARBLE_FRAG, ["beat", "warp", "dark", "flare"]);
+const MARBLE = makeShader(MARBLE_SRC, ["beat", "warp", "dark", "flare"]);
 function drawMarble(dt, time) {
   if (!MARBLE) return drawRidges(dt, time); // bez WebGL zostają Grzbiety
   runShader(MARBLE, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
