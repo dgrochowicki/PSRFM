@@ -155,3 +155,15 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - Odświeżanie o 20:00 (19:00 UTC): nowa strona po 7,4 s, Chrome 4284 → 1403 MB (po 8 h, ok. 360 MB/h). Od 14:27 do 20:02
   2009 pomiarów, 16 chwilowo poniżej 29 kl./s, 0 spóźnionych kroków, 0 restartów usługi; przerwy w dźwięku tylko w minucie wymiany.
 - **22.12.2026 wieczorem: transmisja publiczna** (Dom).
+
+### 23.12.2026 — pierwsza publiczna noc (serwer OVH)
+
+- 21:12–6:54 UTC: 3488 pomiarów, 6 chwilowo poniżej 29 kl./s, 0 spóźnionych kroków, CPU średnio 51%, najwyżej 76%.
+- **3:08 czasu polskiego (02:08:49 UTC): YouTube zerwał połączenie** (ffmpeg: `Broken pipe`, „session has been invalidated”).
+  Po naszej stronie nic się nie działo (29,5 kl./s, CPU 50%, Chrome 4,1 GB). systemd uruchomił usługę po 10 s, ffmpeg nadawał
+  znowu o 02:09:07, czyli ok. 18 s przerwy. Wygląda na zwykłe rozłączenie po stronie YouTube; jeśli będzie się powtarzać,
+  ffmpeg może łączyć się ponownie sam, bez restartu strony.
+- Restart serwera o 4:00 (03:00 UTC, po aktualizacji jądra): system wstał w 4 s, jądro 6.8.0-155, `reboot-required` zniknął,
+  `pfm-broadcast` i `pfm-dozor` ruszyły same (transmisja od 03:00:13). Zaraz potem odświeżanie o 4:00 (nowa strona po 7,0 s).
+- Dozór: przerwy w dźwięku tylko w minutach restartu (02:09) i rozruchu (03:00), poza nimi 0.
+- Pamięć po 4 h od rozruchu: Chrome 3,2 GB (jak wcześniej: ok. 400 MB/h, odświeżanie o 12:00 ją oddaje).
