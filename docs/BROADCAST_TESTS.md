@@ -167,3 +167,8 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
   `pfm-broadcast` i `pfm-dozor` ruszyły same (transmisja od 03:00:13). Zaraz potem odświeżanie o 4:00 (nowa strona po 7,0 s).
 - Dozór: przerwy w dźwięku tylko w minutach restartu (02:09) i rozruchu (03:00), poza nimi 0.
 - Pamięć po 4 h od rozruchu: Chrome 3,2 GB (jak wcześniej: ok. 400 MB/h, odświeżanie o 12:00 ją oddaje).
+- Odświeżanie o 12:00 (11:00 UTC): nowa strona po 7,4 s, Chrome 4326 → 1414 MB (po 8 h od rozruchu). Bez restartu usługi,
+  przerwy w dźwięku tylko w minucie wymiany. Od 7:54 do 13:12: 1911 pomiarów, 0 spóźnionych kroków, CPU średnio 53%.
+- Chwilowe spadki poniżej 29 kl./s (70 pomiarów, najniżej 28,5; ffmpeg cały czas 30) zbierały się przy starzejącej się
+  stronie: po kilka na godzinę do 10:00, 7–13 na 10 minut od 11:10 do 12:00. Po wymianie strony 0. Odświeżanie
+  co 8 h pomaga więc też płynności, nie tylko pamięci. Po wymianie znowu ok. +600 MB w pierwszej godzinie, potem wolniej.
