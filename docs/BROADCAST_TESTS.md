@@ -180,3 +180,17 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
   przerw nie było, więc nie zawsze. Od 13:12 do 20:00: 2447 pomiarów, 159 poniżej 29 kl./s, 0 spóźnionych kroków, CPU średnio 55%.
 - Decyzja (Dom, 23.12.2026): odświeżanie co 6 h, 4:00, 10:00, 16:00 i 22:00. Nowy rozkład wchodzi z restartem usługi
   o 22:00 (zamiast wymiany strony, jednorazowo; YouTube wznawia sam).
+
+### 24.12.2026 — noc z odświeżaniem co 6 h
+
+- Restart o 22:00 (21:00 UTC): nadawanie po 7 s, zaraz potem odświeżanie z nowego rozkładu. Odświeżanie o 4:00 (po 7,7 s,
+  Chrome 3806 → 1414 MB) i o 10:00 (7,4 s, 3823 → 1406 MB). 0 restartów usługi.
+- 22:01–11:40: 4914 pomiarów, **0 poniżej 29 kl./s**, 0 spóźnionych kroków, CPU średnio 53%, najwyżej 69%.
+- **Przerwy w dźwięku dalej są** (poza wymianą strony ok. 30 w 13 h, 1–7 na godzinę; 14 × 184 ms, 3 × 370, 2 × 742, raz 1142 ms).
+  Długości to wielokrotności ok. 185 ms, czyli całe bufory dźwięku (8192 próbek) wypadają naraz. Przy świeżej stronie też,
+  więc to nie wiek strony.
+- Wątek dźwięku Chrome (dozór, „liczy”, średnio na godzinę): 21–23.12 ok. 45%, od 23.12 ok. 16:00 UTC 52–56%, skoki
+  do 65–92% przy przerwach; „czeka” ok. 1,5–2,7%, „steal” najwyżej 1,8% (host nie zabiera procesora).
+- W tym samym czasie wiatr słoneczny przyspieszył: 326 km/s (23.12, 12 UTC) → 408 (16 UTC) → 545 (24.12, 4 UTC) → 660 (8 UTC).
+  Prawdopodobna przyczyna: przy szybkim wietrze B0809 liczy więcej (jaśniejsze filtry, więcej zmian nut), a wątek dźwięku
+  i tak pracuje na połowie rdzenia. Do potwierdzenia pomiarem w chmurze (B0809, wiatr 350 i 650 km/s).
