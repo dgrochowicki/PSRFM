@@ -194,3 +194,9 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
 - W tym samym czasie wiatr słoneczny przyspieszył: 326 km/s (23.12, 12 UTC) → 408 (16 UTC) → 545 (24.12, 4 UTC) → 660 (8 UTC).
   Prawdopodobna przyczyna: przy szybkim wietrze B0809 liczy więcej (jaśniejsze filtry, więcej zmian nut), a wątek dźwięku
   i tak pracuje na połowie rdzenia. Do potwierdzenia pomiarem w chmurze (B0809, wiatr 350 i 650 km/s).
+- **Pomiar kosztu dźwięku B0809 w chmurze** (`tests/koszt.mjs`, workflow „Koszt dźwięku”; offline, 32 kHz, lżejsze filtry jak
+  w transmisji; część rdzenia runnera potrzebna do grania na żywo): wiatr 350 km/s 25,7%, 650 km/s 25,2%, 650 km/s i gęstość 15
+  26,1%. **Sam dźwięk przy szybkim wietrze nie liczy więcej.** Wspólne efekty (pogłos, chorusy, echo, mastering; wszystkie głosy
+  odłączone) 17,2%, czyli dwie trzecie. Głosy: Akordy 2,5, Melodia 2,4, Tło 1,4, Bas 0,3, Stopa 0,1 pkt%.
+  Wniosek: wzrost obciążenia wątku dźwięku na serwerze od 23.12 po południu to nie więcej pracy dźwięku, tylko najpewniej
+  wolniejsze liczenie przy zajętym procesorze (Lot przy szybkim wietrze rysuje więcej) — do sprawdzenia.
