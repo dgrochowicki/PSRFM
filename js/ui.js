@@ -59,6 +59,8 @@ for (const b of document.querySelectorAll(".vseg [data-view]")) {
   b.onclick = (e) => { e.stopPropagation(); if ((b.dataset.view === "map") !== sheetOpen) sheetOpen ? closeSheet() : openSheet(); };
 }
 updateViewSeg();
+// Dom na początku przełącznika mapa | obraz: powrót na stronę startową. Na razie tylko pod ?dev, bo strony startowej jeszcze nie ma (24.12.2026).
+for (const a of document.querySelectorAll(".vseg .home")) { a.innerHTML = ICONS.house; a.onclick = (e) => e.stopPropagation(); }
 // Telefon: Auto i dane ze Słońca w górnym pasku (projekt autora, 2.12.2026). Satelita miga na czerwono, gdy dane idą na żywo.
 $("mAuto").innerHTML = ICONS.gps; $("mSun").innerHTML = $("sunIco").innerHTML = $("dwSat").innerHTML = ICONS.live; $("sunClose").innerHTML = ICONS.close;
 $("mAuto").onclick = (e) => { e.stopPropagation(); setPlayMode(autoPulsar ? null : "auto"); };

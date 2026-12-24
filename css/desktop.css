@@ -57,18 +57,18 @@
   /* Przełącznik mapa | obraz (autor, 26.11.2026): ramka wokół całego przełącznika, wybrana ikona ma tło i 80% bieli.
      Wysokość 42 z ramką, w środku przyciski 36, 2 px od ramki; pozostałe przyciski w panelu 42 px. */
   .vseg { display: flex; gap: 2px; padding: 2px; height: 42px; box-sizing: border-box; border-radius: 14px; border: 1px solid rgba(255,255,255,0.14); flex: 0 0 auto; }
-  .vseg button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 11px; background: none; color: rgba(255,255,255,0.4);
+  .vseg button, .vseg .home { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 11px; background: none; color: rgba(255,255,255,0.4);
     display: grid; place-items: center; cursor: pointer; transition: color .2s, border-color .2s, background-color .2s; }
   .vseg svg { width: 18px; height: 18px; }
   .vseg button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); cursor: default; }
-  @media (hover: hover) { .vseg button[aria-pressed="false"]:hover { color: rgba(255,255,255,0.8); } }
+  @media (hover: hover) { .vseg button[aria-pressed="false"]:hover, .vseg .home:hover { color: rgba(255,255,255,0.8); } }
   /* Przełącznik mapa | obraz pionowo przy lewej krawędzi, na środku wysokości (makieta autora, 6.12.2026). */
   .side { bottom: calc(env(safe-area-inset-bottom) + 94px); }
   /* Górna krawędź stała (przełącznik zostaje w miejscu), style wysuwają się pod nim tylko na obrazie. */
   .rail { position: fixed; z-index: 11; left: 8px; top: calc(50% - 46px); display: flex; flex-direction: column; gap: 6px; }
   .vrail, .srail { border: 1px solid var(--card-line); background: var(--card); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur); }
   .vrail { flex-direction: column; height: auto; gap: 4px; padding: 4px; }
-  .vrail button { width: 40px; height: 40px; border-radius: 10px; }
+  .vrail button, .vrail .home { width: 40px; height: 40px; border-radius: 10px; }
   /* Style jako kreski jak na telefonie: wybrany dłuższy i jasny; nazwa w podpowiedzi po prawej. */
   .srail { display: flex; flex-direction: column; padding: 4px; border-radius: 14px; transition: opacity .25s ease, transform .3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
   body.map .srail { opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .2s ease, transform .25s ease, visibility 0s linear .25s; }
