@@ -296,7 +296,7 @@ await linkPage.close();
 // Strona startowa (24.12.2026): pierwsze wejście bez parametrów pokazuje landing; kliknięcie stacji zamyka go,
 // wybiera ją i od razu gra; domek otwiera go znowu. Drugie wejście od razu do aplikacji.
 const lpPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const lpErr = []; lpPage.on("pageerror", (e) => lpErr.push(e.message));
+const lpErr = []; lpPage.on("pageerror", (e) => lpErr.push(`${e.message} ${(e.stack || "").split("\n").slice(1, 7).map((l) => l.trim()).join(" < ")}`));
 await lpPage.goto("http://localhost:4174/");
 await lpPage.waitForTimeout(1500);
 const lp1 = await lpPage.evaluate(() => ({ shown: !$("landing").hidden, cards: document.querySelectorAll("#lpRow .lp-card").length, n: PULSARS.filter((p) => !GENRES[p.genre].silent).length }));
@@ -308,6 +308,16 @@ const lp3 = await lpPage.evaluate(() => !$("landing").hidden);
 await lpPage.reload(); await lpPage.waitForTimeout(1000);
 const lp4 = await lpPage.evaluate(() => $("landing").hidden);
 await lpPage.close();
+// Porównanie (24.12.2026): ta sama stacja z linku i zwykłe Play, bez strony startowej. Gdy tu też jest błąd, to nie landing.
+const cmpPage = await browser.newPage();
+const cmpErr = []; cmpPage.on("pageerror", (e) => cmpErr.push(`${e.message} ${(e.stack || "").split("\n").slice(1, 7).map((l) => l.trim()).join(" < ")}`));
+await cmpPage.addInitScript(() => localStorage.setItem("pfm.seen", "1"));
+await cmpPage.goto(`http://localhost:4174/?psr=${encodeURIComponent(lp2.psr)}`);
+await cmpPage.waitForTimeout(1500);
+await cmpPage.click("#play");
+await cmpPage.waitForTimeout(3000);
+await cmpPage.close();
+console.log(`porównanie: ${lp2.psr} z linku i Play: ${cmpErr.length ? cmpErr.join(" | ") : "bez błędów"}`);
 check(lp1.shown && lp1.cards === lp1.n && lp2.hidden && lp2.playing && lp2.sheet && lp2.want && lp3 && lp4 && !lpErr.length,
   `strona startowa: ${JSON.stringify({ lp1, lp2, domek: lp3, drugieWejscie: lp4, bledy: lpErr })}`);
 check(devTools, "narzędzia widoczne pod ?dev");
