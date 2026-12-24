@@ -293,6 +293,23 @@ await linkPage.goto("http://localhost:4174/?psr=B2106%2B44");
 const link = await linkPage.evaluate(() => { const a = psr.id; selectPulsar(PULSARS.find((p) => p.id === "Vela"), true); return { a, url: location.search }; });
 check(link.a === "B2106" && link.url === "?psr=Vela", `link do stacji: ${JSON.stringify(link)}`);
 await linkPage.close();
+// Strona startowa (24.12.2026): pierwsze wejście bez parametrów pokazuje landing; kliknięcie stacji zamyka go,
+// wybiera ją i od razu gra; domek otwiera go znowu. Drugie wejście od razu do aplikacji.
+const lpPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const lpErr = []; lpPage.on("pageerror", (e) => lpErr.push(e.message));
+await lpPage.goto("http://localhost:4174/");
+await lpPage.waitForTimeout(1500);
+const lp1 = await lpPage.evaluate(() => ({ shown: !$("landing").hidden, cards: document.querySelectorAll("#lpRow .lp-card").length, n: PULSARS.filter((p) => !GENRES[p.genre].silent).length }));
+await lpPage.click("#lpRow .lp-card:nth-child(3)");
+await lpPage.waitForFunction(() => playing, null, { timeout: 15000 }).catch(() => {});
+const lp2 = await lpPage.evaluate(() => ({ hidden: $("landing").hidden, playing, sheet: sheetOpen, psr: psr.id, want: document.querySelector("#lpRow .lp-card:nth-child(3) b").textContent === psrTitle() }));
+await lpPage.evaluate(() => document.querySelector(".vseg .home").click());
+const lp3 = await lpPage.evaluate(() => !$("landing").hidden);
+await lpPage.reload(); await lpPage.waitForTimeout(1000);
+const lp4 = await lpPage.evaluate(() => $("landing").hidden);
+await lpPage.close();
+check(lp1.shown && lp1.cards === lp1.n && lp2.hidden && lp2.playing && lp2.sheet && lp2.want && lp3 && lp4 && !lpErr.length,
+  `strona startowa: ${JSON.stringify({ lp1, lp2, domek: lp3, drugieWejscie: lp4, bledy: lpErr })}`);
 check(devTools, "narzędzia widoczne pod ?dev");
 
 // Otwarta mapa nie rysuje sceny pod spodem, a jej tło powstaje tylko raz.

@@ -59,8 +59,8 @@ for (const b of document.querySelectorAll(".vseg [data-view]")) {
   b.onclick = (e) => { e.stopPropagation(); if ((b.dataset.view === "map") !== sheetOpen) sheetOpen ? closeSheet() : openSheet(); };
 }
 updateViewSeg();
-// Dom na początku przełącznika mapa | obraz: powrót na stronę startową. Na razie tylko pod ?dev, bo strony startowej jeszcze nie ma (24.12.2026).
-for (const a of document.querySelectorAll(".vseg .home")) { a.innerHTML = ICONS.house; a.onclick = (e) => e.stopPropagation(); }
+// Dom na początku przełącznika mapa | obraz: otwiera stronę startową (js/landing.js, autor 24.12.2026).
+for (const a of document.querySelectorAll(".vseg .home")) { a.innerHTML = ICONS.house; a.onclick = (e) => { e.stopPropagation(); openLanding(); }; }
 // Telefon: Auto i dane ze Słońca w górnym pasku (projekt autora, 2.12.2026). Satelita miga na czerwono, gdy dane idą na żywo.
 $("mAuto").innerHTML = ICONS.gps; $("mSun").innerHTML = $("sunIco").innerHTML = $("dwSat").innerHTML = ICONS.live; $("sunClose").innerHTML = ICONS.close;
 $("mAuto").onclick = (e) => { e.stopPropagation(); setPlayMode(autoPulsar ? null : "auto"); };
@@ -131,8 +131,9 @@ $("aboutPop").querySelector("[data-close]").innerHTML = ICONS.close;
 document.querySelectorAll("[data-about]").forEach(b => b.onclick = (e) => { e.stopPropagation(); toggleAbout(!$("aboutPop").classList.contains("open")); });
 $("aboutPop").onclick = (e) => { e.stopPropagation(); if (e.target.closest("[data-close]")) toggleAbout(false); };
 document.addEventListener("click", () => toggleAbout(false));
-// Kto wchodzi pierwszy raz, widzi wyjaśnienie na środku ekranu.
-try { if (!localStorage.getItem("pfm.seen")) { localStorage.setItem("pfm.seen", "1"); $("aboutPop").classList.add("center"); toggleAbout(true); } } catch (e) {}
+// Kto wchodzi pierwszy raz na główny adres, widzi stronę startową (autor, 24.12.2026; js/landing.js). Z linku z parametrami
+// (np. ?psr= spod filmu) od razu aplikacja, z wyjaśnieniem na środku ekranu jak wcześniej.
+try { if (!localStorage.getItem("pfm.seen")) { localStorage.setItem("pfm.seen", "1"); if (!location.search) window.__lpFirst = true; else { $("aboutPop").classList.add("center"); toggleAbout(true); } } } catch (e) {}
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (npOpen) toggleNowPlaying(false);

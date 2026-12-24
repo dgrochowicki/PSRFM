@@ -6,14 +6,131 @@
 <title>PSR.fm</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Geist:wght@400&display=swap">
 <link rel="stylesheet" href="css/tokens.css?v=2612241326">
 <link rel="stylesheet" href="css/app.css?v=2612241326">
 <link rel="stylesheet" href="css/desktop.css?v=2612241326">
 <link rel="stylesheet" href="css/map.css?v=2612241326">
 <link rel="stylesheet" href="css/mobile.css?v=2612241326">
+<link rel="stylesheet" href="css/landing.css?v=2612241326">
 </head>
 <body>
+<!-- Strona startowa (projekt autora z Figmy, 24.12.2026): warstwa nad aplikacją, przy pierwszym wejściu i po kliknięciu domku.
+     Play i stacje zamykają ją i od razu włączają dźwięk (js/landing.js). -->
+<div id="landing" hidden>
+  <header class="lp-hero">
+    <canvas class="lp-bg" id="lpBg"></canvas>
+    <div class="lp-top">
+      <a class="lp-logo" href="#" aria-label="PSR.fm"><svg viewBox="0 0 54 13" width="54" height="13" aria-hidden="true"><path fill="#fff" d="M29.0996 0C34.1996 0 34.7998 3.10039 34.7998 4.40039H30.7998C30.7998 3.80045 30.2001 3.40047 28.9004 3.40039H24.0996C22.5999 3.40046 22.2998 3.80023 22.2998 4.2002C22.2999 4.60007 22.6005 4.7998 23.4004 4.7998H30.5C33.4998 4.7998 35.0994 6.39981 35.0996 8.59961C35.0996 10.7996 33.2 13 29 13H23.9004C18.9004 13 18 10.2 18 8.5H22C22.1 9.1 22.9002 9.5 24.2002 9.5H29C30.3998 9.5 30.9998 9.20008 31 8.7002C31 8.2002 30.6998 8 29.7998 8H23C19.8002 8 18.2004 6.60017 18.2002 4.40039C18.2002 2.20046 19.6999 0.000129697 24.0996 0H29.0996ZM11.7002 0.200195C14.9 0.200284 16.9998 2.39982 17 5.09961C17 7.79955 14.9001 9.90031 11.7002 9.90039H4V12.7998H0V0.200195H11.7002ZM48.0996 0.200195C51.2995 0.200195 53.4002 2.39977 53.4004 5.09961C53.4004 7.79961 52.3998 8.39981 50.7998 9.2998L53.0996 12.7998H48.5L46.7998 9.90039H40.4004V12.7998H36.4004V0.200195H48.0996ZM4 6.40039H11.7002C12.5001 6.40029 13.0996 5.79955 13.0996 5.09961C13.0994 4.39978 12.5 3.70031 11.7002 3.7002H4V6.40039ZM40.4004 6.40039H48.0996C48.7996 6.40039 49.4004 5.79961 49.4004 5.09961C49.4002 4.39972 48.7995 3.7002 48.0996 3.7002H40.4004V6.40039Z"/></svg></a>
+      <nav class="lp-nav"><a href="#lpHow">How it works</a><a href="#lpStations">Stations</a><a href="#lpWatch">Live on YouTube</a><a href="#lpAbout">About</a><a href="#lpSupport">Support</a></nav>
+      <span class="lp-live"><img src="img/satelita.svg" alt="">LIVE · NOAA L1</span>
+    </div>
+    <div class="lp-in lp-wrap">
+      <div>
+        <p class="lp-kicker">GENERATIVE RADIO FROM REAL SPACE DATA</p>
+        <h1>There is no sound<br>in space. So we<br>make it!</h1>
+        <p class="lp-sub">Every pulsar is a station. It sets the style and the tempo, one beat per flash. The solar wind, measured a minute ago, writes the melody.</p>
+        <div class="lp-cta">
+          <button class="lp-btn1" id="lpPlay" type="button"><span class="lp-pb"><img src="img/play.svg" alt=""></span>Play the pulsar above you</button>
+          <button class="lp-btn2" id="lpMap" type="button">Explore the sky map →</button>
+        </div>
+        <p class="lp-now" id="lpNow" hidden>Above you now: <span id="lpNowPsr"></span></p>
+      </div>
+    </div>
+    <div class="lp-data">
+      <div class="lp-wrap">
+        <div class="lp-cell"><small>SOLAR WIND</small><div id="lpSpd">–</div></div>
+        <div class="lp-cell"><small>DENSITY</small><div id="lpDen">–</div></div>
+        <div class="lp-cell"><small>BZ</small><div id="lpBz">–</div></div>
+        <div class="lp-cell"><small>KP</small><div id="lpKp">–</div></div>
+        <div class="lp-cell"><small>MEASURED</small><div id="lpAt">–</div></div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="lp-sec lp-first" id="lpHow"><div class="lp-wrap">
+      <div class="lp-head">
+        <h2>How it plays</h2>
+        <p class="lp-lead">No AI model, no loops. Rules turn live measurements into music, so what you hear right now has never played before and won't play again.</p>
+      </div>
+      <div class="lp-how">
+        <div>
+          <svg viewBox="-10 -10 200 60" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><g id="lpEcho"></g><circle cx="20" cy="20" r="4.5" fill="#fff" stroke="#fff"/><line id="lpBeam" x1="12" y1="20" x2="28" y2="20" stroke="#fff" stroke-linecap="round"/></svg>
+          <p class="lp-n">1. THE PULSAR</p>
+          <h3>Style, tempo, tone</h3>
+          <p>A pulsar is a spinning neutron star that flashes like a lighthouse. Slow ones give the beat, one hit per flash. Fast ones spin hundreds of times a second and play their own tone.</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 200 60" preserveAspectRatio="xMinYMin meet" aria-hidden="true" id="lpSun"></svg>
+          <p class="lp-n">2. THE SUN</p>
+          <h3>Melody and mood</h3>
+          <p>Solar wind speed from the last 16 minutes writes the notes. Density decides how much happens. When the magnetic field turns south, the scale goes dark.</p>
+        </div>
+        <div>
+          <svg viewBox="-6 -6 200 60" preserveAspectRatio="xMinYMin meet" aria-hidden="true">
+            <defs><filter id="lpGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+            <circle cx="20" cy="20" r="19.5" fill="none" stroke="#fff" stroke-opacity=".5" filter="url(#lpGlow)"/>
+            <circle cx="20" cy="20" r="19.5" fill="none" stroke="#fff" stroke-opacity=".8"/>
+            <g id="lpWind"></g>
+            <image id="lpSat" href="img/satelita-maly.svg" x="120.67" y="13" width="14" height="14"/>
+            <circle cx="152.67" cy="20" r="4.5" fill="#fff" stroke="#fff"/>
+          </svg>
+          <p class="lp-n">3. LIVE</p>
+          <h3>Measured a minute ago</h3>
+          <p>Data comes every minute from a spacecraft 1.5 million km away, at L1, via NOAA. A solar flare hits like a film trailer drum. Nothing is triggered by hand.</p>
+        </div>
+      </div>
+    </div></section>
+    <section class="lp-sec" id="lpStations"><div class="lp-wrap">
+      <div class="lp-head">
+        <h2 id="lpCount">Stations on the sky</h2>
+        <p class="lp-lead">Ambient, house, techno, dub, liquid drum and bass, experimental. Each pulsar plays something different.</p>
+      </div>
+      <div class="lp-row" id="lpRow"></div>
+      <div class="lp-more"><span>All stations live on the sky map. Pick one by its place in the sky</span><button class="lp-next" id="lpNext" type="button" aria-label="More stations" title="More stations"><svg viewBox="0 0 32 12" aria-hidden="true"><path d="M1.5 5.5H30.5M26.5 1.5L30.5 5.5L26.5 9.5" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </div></section>
+    <section class="lp-sec" id="lpWatch"><div class="lp-wrap">
+      <div class="lp-head">
+        <h2>Live on YouTube, 24/7</h2>
+        <p class="lp-lead">An ambient stream that never stops, plus long films, one pulsar each.</p>
+      </div>
+      <div class="lp-yt">
+        <a class="lp-card" href="https://www.youtube.com/@psrfm/streams" target="_blank" rel="noopener" style="--img: linear-gradient(rgba(4,4,4,.2), rgba(4,4,4,.2)), url(img/hero.jpg)">
+          <div class="lp-name"><b>PSR B0809+74</b><span class="lp-badge">Live</span></div>
+          <div class="lp-info"><div>Ambient</div><div>46 BPM</div><div>Rotation: 1.29 s</div></div>
+          <div class="lp-bottom"><b>Ambient live 24/7</b><span>Flight through the stars, music from the Sun right now</span></div>
+        </a>
+        <a class="lp-card lp-film" href="https://www.youtube.com/@psrfm/videos" target="_blank" rel="noopener" style="--img: linear-gradient(rgba(4,4,4,.2), rgba(4,4,4,.2)), url(img/film-b1946.jpg)">
+          <b>PSR B1946+35</b>
+          <div class="lp-info"><div>Ambient</div><div>84 BPM</div><div>Rotation: 0.72 s</div></div>
+          <div class="lp-bottom"><span>Film, 1 hour</span></div>
+        </a>
+        <a class="lp-card lp-film" href="https://www.youtube.com/@psrfm/videos" target="_blank" rel="noopener" style="--img: linear-gradient(rgba(4,4,4,.2), rgba(4,4,4,.2)), url(img/film-j2144.jpg)">
+          <b>PSR J2144−3933</b>
+          <div class="lp-info"><div>Drone</div><div>7 BPM</div><div>Rotation: 8.51 s</div></div>
+          <div class="lp-bottom"><span>Film, 1 hour</span></div>
+        </a>
+      </div>
+    </div></section>
+    <section class="lp-sec" id="lpSupport"><div class="lp-wrap">
+      <div class="lp-promo">
+        <div class="lp-head">
+          <h2>Keep the stations on air</h2>
+          <p class="lp-lead">PSRfm is free and has no ads. If you like it, a coffee pays for the server that keeps the live stream running</p>
+        </div>
+        <a class="lp-coffee" href="https://buymeacoffee.com/deque" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+      </div>
+    </div></section>
+  </main>
+  <footer class="lp-foot" id="lpAbout">
+    <div class="lp-wrap">
+      <span class="lp-mark"><svg viewBox="0 0 54 13" width="54" height="13" aria-hidden="true"><path fill="#fff" d="M29.0996 0C34.1996 0 34.7998 3.10039 34.7998 4.40039H30.7998C30.7998 3.80045 30.2001 3.40047 28.9004 3.40039H24.0996C22.5999 3.40046 22.2998 3.80023 22.2998 4.2002C22.2999 4.60007 22.6005 4.7998 23.4004 4.7998H30.5C33.4998 4.7998 35.0994 6.39981 35.0996 8.59961C35.0996 10.7996 33.2 13 29 13H23.9004C18.9004 13 18 10.2 18 8.5H22C22.1 9.1 22.9002 9.5 24.2002 9.5H29C30.3998 9.5 30.9998 9.20008 31 8.7002C31 8.2002 30.6998 8 29.7998 8H23C19.8002 8 18.2004 6.60017 18.2002 4.40039C18.2002 2.20046 19.6999 0.000129697 24.0996 0H29.0996ZM11.7002 0.200195C14.9 0.200284 16.9998 2.39982 17 5.09961C17 7.79955 14.9001 9.90031 11.7002 9.90039H4V12.7998H0V0.200195H11.7002ZM48.0996 0.200195C51.2995 0.200195 53.4002 2.39977 53.4004 5.09961C53.4004 7.79961 52.3998 8.39981 50.7998 9.2998L53.0996 12.7998H48.5L46.7998 9.90039H40.4004V12.7998H36.4004V0.200195H48.0996ZM4 6.40039H11.7002C12.5001 6.40029 13.0996 5.79955 13.0996 5.09961C13.0994 4.39978 12.5 3.70031 11.7002 3.7002H4V6.40039ZM40.4004 6.40039H48.0996C48.7996 6.40039 49.4004 5.79961 49.4004 5.09961C49.4002 4.39972 48.7995 3.7002 48.0996 3.7002H40.4004V6.40039Z"/></svg></span><span class="lp-copy">©</span>
+      <nav><span>Data: NOAA SWPC</span><span>·</span><span>ATNF Pulsar Catalogue</span></nav>
+      <nav class="lp-r"><a href="https://www.youtube.com/@psrfm" target="_blank" rel="noopener">YouTube</a><span>·</span><button type="button" id="lpOpen">Open the radio</button></nav>
+    </div>
+  </footer>
+</div>
+
 <canvas id="c"></canvas>
 <canvas id="cFade" aria-hidden="true"></canvas>
 
@@ -28,7 +145,7 @@
   <!-- Telefon: przyciski na dole (autor, 3.12.2026): mapa | obraz w lewym dolnym rogu, w kolumnie po prawej dane ze Słońca, Auto i Shuffle. -->
   <div class="mtop m-only">
     <div class="vseg" role="group" aria-label="View">
-      <a class="home dev-only" href="landing.html" title="Home" aria-label="Home"></a>
+      <button class="home" type="button" title="Home" aria-label="Home"></button>
       <button type="button" data-view="map" aria-pressed="false" title="Sky map" aria-label="Sky map"></button>
       <button type="button" data-view="vis" aria-pressed="false" title="Visuals" aria-label="Visuals"></button>
     </div>
@@ -107,7 +224,7 @@
        pod nim na obrazie wybór stylu (autor, 9.12.2026; zamiast pigułki nad odtwarzaczem). -->
   <div class="rail d-only">
     <div class="vseg vrail" role="group" aria-label="View">
-      <a class="home dev-only" href="landing.html" title="Home" aria-label="Home"></a>
+      <button class="home" type="button" title="Home" aria-label="Home"></button>
       <button type="button" data-view="map" aria-pressed="false" title="Sky map" aria-label="Sky map"></button>
       <button type="button" data-view="vis" aria-pressed="false" title="Visuals" aria-label="Visuals"></button>
     </div>
@@ -231,5 +348,6 @@
 <script src="js/playerbar.js?v=2612241326"></script>
 <script src="js/nowplaying.js?v=2612241326"></script>
 <script src="js/ui.js?v=2612241326"></script>
+<script src="js/landing.js?v=2612241326"></script>
 </body>
 </html>
