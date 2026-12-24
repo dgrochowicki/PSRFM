@@ -207,6 +207,12 @@ function onTime(time, kind) {
   if (time < min) time = lastLate = Math.max(min, lastLate + 0.001);
   return lastOut[kind] = Math.max(time, lastOut[kind] + 0.001);
 }
+// Po długim zacięciu strony kroki nadrabiane co 1 ms ściskają się, więc nuta z przesunięciem (swing, dogranie) z poprzedniego
+// kroku może wypaść po nucie z następnego i Tone rzuca „The time must be greater than or equal to the last scheduled time”
+// (test dymny strony startowej, 24.12.2026). Taka nuta po prostu przepada, reszta kroku gra dalej.
+function safeNote(f) {
+  try { f(); } catch (e) { if (!/last scheduled time|strictly greater/.test(e.message)) throw e; perfStat.dropped = (perfStat.dropped || 0) + 1; }
+}
 function onStep(time) {
   perfMark(time);
   time = onTime(time, "step");
@@ -225,7 +231,7 @@ function onStep(time) {
   // Cięcie obrazu na ćwierćnutę; gdy ta jest krótsza niż 0,36 s, co drugą (poniżej 3 cięć na sekundę).
   // Szybkie pulsary nie mają bitu: tną przy zmianie akordu (vis.chord) albo, w Veli, przy uderzeniu basu (autor, 3.12.2026).
   if (!vis.fast && stepCount % (60 / bpmFor(psr) < 0.36 ? 8 : 4) === 0) Tone.Draw.schedule(() => vis.cut(), time);
-  G.inst.step(time, s, bar);
+  safeNote(() => G.inst.step(time, s, bar));
   holdMutes();
   stepCount++;
 }
@@ -233,7 +239,7 @@ function onStep(time) {
 function onPulse(time) {
   perfMark(time);
   time = onTime(time, "pulse");
-  if (G && G.inst.pulse) G.inst.pulse(time);
+  if (G && G.inst.pulse) safeNote(() => G.inst.pulse(time));
   Tone.Draw.schedule(() => vis.pulse(), time);
 }
 
