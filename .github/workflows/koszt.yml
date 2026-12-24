@@ -1,0 +1,36 @@
+# Koszt liczenia dźwięku stacji w chmurze (24.12.2026, przerwy w dźwięku transmisji przy szybkim wietrze).
+# Rusza po zmianie pomiaru na gałęzi broadcast albo ręcznie. Wynik bez logowania: adnotacja ::notice::.
+name: Koszt dźwięku
+on:
+  push:
+    branches: [broadcast]
+    paths: ["tests/koszt.mjs", ".github/workflows/koszt.yml"]
+  workflow_dispatch:
+    inputs:
+      stacja:
+        description: "Stacja (np. B0809)"
+        default: "B0809"
+jobs:
+  koszt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright i Google Chrome (dekoduje m4a)
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+      - name: Pomiar
+        env:
+          STACJA: ${{ github.event.inputs.stacja || 'B0809' }}
+        run: |
+          set +e
+          node tests/koszt.mjs --psr "$STACJA" 2>&1 | tee koszt.log
+          code=${PIPESTATUS[0]}
+          { echo '```'; cat koszt.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^BŁĄD|Error" koszt.log | head -10 | while IFS= read -r l; do echo "::error::$l"; done
+          if [ -f tests/out/koszt.txt ]; then echo "::notice title=Koszt dźwięku::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' tests/out/koszt.txt)"; else echo "::error title=Brak wyniku::$(tail -15 koszt.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"; fi
+          exit $code
