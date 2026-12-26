@@ -127,6 +127,9 @@ act = clicks[np.abs(clicks) > 1e-6]
 cscale = 0.32 * ref / (np.sqrt(np.mean(act ** 2)) if len(act) else 1)  # ok. −10 dB pod tykaniem
 clicks *= cscale
 intro_audio = music + np.stack([clicks, clicks], 1) * np.array([0.95, 1.0])
+pk = float(np.max(np.abs(intro_audio))) or 1
+if pk > 0.84:  # szczyt najwyżej −1,5 dBFS (próba 26.12.2026: +0,5 dBFS po wyrównaniu głośności)
+    intro_audio *= 0.84 / pk
 # Stukanie #3 na filmie: ta sama siła (na pełnej muzyce słychać je mniej, i dobrze).
 n3 = int(round((plan3[2] + FADE + 0.5) * SR))
 c3 = clicks_for([(TEXTS[2][0], plan3)], n3) * cscale
@@ -272,7 +275,7 @@ run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", "-i", FILM, "-i
     "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
     "[1:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[fa];[3:a]aformat=channel_layouts=stereo[ka];"
     "[fa][ka]amix=inputs=2:duration=first:normalize=0[a1];"
-    "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
+    "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][ac];[ac]alimiter=limit=0.89:attack=5:release=50:level=false[a]",
     "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", os.environ.get("CRF", "27"),
     "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", OUT)
 print(f"gotowe: {OUT}")
