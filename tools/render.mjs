@@ -453,37 +453,42 @@ await page.evaluate(() => {
     o2d.putImageData(img, 0, 0);
     return oc;
   };
-  // Napisy z danymi (projekt autora, 10.12.2026). Wartości płyną jak w aplikacji (cur), nuta melodii żółknie, gdy zabrzmi.
+  // Napisy z danymi (projekt autora, 10.12.2026). Wartości płyną jak w aplikacji (cur), nuta melodii rozbłyska bielą, gdy zabrzmi.
   const OV = { mel: null, lit: -1, litT: -9 };
   const g = GENRES[psr.genre], f = psrFacts(psr);
   const left = [psrTitle(), (window.__genre || g.label).toUpperCase(), g.flashes ? `${fmt(1 / psr.P, 1)} FLASHES/s` : `${f.bpm} BPM`, `PSR rotation ${f.per}`];
-  // Jak w panelu aplikacji (melLight): krok świeci, a na stacjach z wolno narastającą nutą (melGlow) świeci dłużej
-  // i gaśnie tyle, ile nuta brzmi (autor, 11.12.2026: na filmie J0437 nuta „czasem się gubi”, bo gasła po 0,6 s).
-  const glow = g.melGlow || 0, hold = glow ? 0.9 : 0.6;
-  const litCol = (dt) => {
-    if (dt < hold) return "#ffcf6e";
-    const q = glow ? 1 - (dt - hold) / glow : 0;
-    if (q <= 0) return "rgba(255,255,255,0.72)";
-    const c = (a, b) => Math.round(b + (a - b) * q);
-    return `rgba(${c(255, 255)},${c(207, 255)},${c(110, 255)},${(0.72 + 0.28 * q).toFixed(3)})`;
-  };
+  // Grająca nuta jak w transmisji (js/broadcast.js, autor 21.12.2026: żółtej nie było widać): pełna biel z lekką poświatą,
+  // potem łagodnie gaśnie; na stacjach z wolno narastającą nutą (melGlow) dłużej. Pozostałe nuty jak reszta napisów.
+  const hold = 0.8, fade = 1.2 + (g.melGlow || 0);
+  const litQ = (dt) => Math.max(0, Math.min(1, 1 - (dt - hold) / fade));
   window.drawOverlay = (t, c2d) => {
-    const k = c2d.canvas.height / 1080, w = c2d.canvas.width, M = 40 * k, LH = 29 * k, GREY = "rgba(255,255,255,0.72)", WHITE = "#fff", YEL = "#ffcf6e";
+    const k = c2d.canvas.height / 1080, w = c2d.canvas.width, M = 40 * k, LH = 29 * k, GREY = "rgba(255,255,255,0.72)", WHITE = "#fff";
     c2d.save();
     c2d.font = `${22 * k}px "JetBrains Mono", ui-monospace, monospace`;
     c2d.textBaseline = "middle"; c2d.textAlign = "left";
     c2d.shadowColor = "rgba(0,0,0,0.55)"; c2d.shadowBlur = 6 * k;
-    const line = (x, y, parts) => { for (const [txt, col] of parts) { c2d.fillStyle = col; c2d.fillText(txt, x, y); x += c2d.measureText(txt).width; } };
-    // U góry po prawej: źródło. Prawa kolumna zaczyna się tam, gdzie ten napis (do prawego marginesu).
-    const top = "RECORDED DATA · NOAA, L1", rx = w - M - c2d.measureText(top).width;
+    const line = (x, y, parts) => {
+      for (const [txt, col, q] of parts) {
+        c2d.fillStyle = col; c2d.fillText(txt, x, y);
+        if (q > 0) { // poświata nuty: to samo słowo jeszcze raz, z białym rozmyciem (jak w transmisji)
+          c2d.save(); c2d.shadowColor = `rgba(255,255,255,${(0.9 * q).toFixed(3)})`; c2d.shadowBlur = 14 * k; c2d.fillText(txt, x, y); c2d.restore();
+        }
+        x += c2d.measureText(txt).width;
+      }
+    };
+    // U góry po prawej: źródło. Prawa kolumna zaczyna się tam, gdzie ten napis (do prawego marginesu); w lewo tylko,
+    // gdy melodia się nie mieści (przy gęstym wietrze do 10 nut), jak w transmisji.
+    const top = "RECORDED DATA · NOAA, L1";
+    const melTxt = "MELODY" + (OV.mel ? OV.mel.filter(Boolean).map((n) => " " + n).join("") : " –");
+    const rx = w - M - Math.max(c2d.measureText(top).width, c2d.measureText(melTxt).width);
     line(rx, 54 * k, [[top, GREY]]); line(rx, 91 * k, [["_", GREY]]);
     // Na dole po lewej: pulsar. Ostatnia linia obu bloków na 816, kursor na 852 (nad paskiem YouTube i znakiem wodnym).
     const yl = 816 * k - (left.length - 1) * LH;
     left.forEach((txt, i) => line(M, yl + i * LH, [[txt, i ? GREY : WHITE]]));
     line(M, 852 * k, [["_", GREY]]);
-    // Na dole po prawej: pomiary. Melodia: nuty z tego pomiaru, ta, która właśnie gra, na żółto.
+    // Na dole po prawej: pomiary. Melodia: nuty z tego pomiaru, ta, która właśnie gra, w pełnej bieli z poświatą.
     const mel = [["MELODY", GREY]];
-    if (OV.mel) OV.mel.forEach((n, i) => { if (n) mel.push([" " + n, i === OV.lit ? litCol(t - OV.litT) : GREY]); });
+    if (OV.mel) OV.mel.forEach((n, i) => { if (!n) return; const q = i === OV.lit ? litQ(t - OV.litT) : 0; mel.push([" " + n, `rgba(255,255,255,${(0.72 + 0.28 * q).toFixed(3)})`, q]); });
     else mel.push([" –", GREY]);
     const bzSouth = cur.bz < -2;
     const right = [
