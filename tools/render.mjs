@@ -223,7 +223,9 @@ function description(i) {
     `Music written live by the solar wind and a pulsar ${i.dist.replace(/^about /, "")} away. No AI, nothing pre-composed – only real data.`,
     "",
     pulse,
-    i.desc.replace(/\s*It turns [^.]*\./, ""), // obrót jest już w zdaniu wyżej (jak w opisie autora)
+    // Obrót jest już w zdaniu wyżej (jak w opisie autora). Zdanie kończy kropka przed spacją: „3.8 million” to nie koniec
+    // (26.12.2026, B0626: wychodziło „Geminga.8 million years old”). Gdy dalej jest wiek albo inny fakt („, and is…”), zostaje.
+    i.desc.replace(/\s*It turns .*?, and (is|has)\b/, " It $1").replace(/\s*It turns .*?\.(?=\s|$)/, ""),
     "",
     "Space weather during this recording",
     ...(i.live ? [
@@ -236,6 +238,8 @@ function description(i) {
     "",
     "How it works",
     "Changes in solar wind speed write the melody, its density sets how much is going on, and the magnetic field sets the mood. The music follows every new measurement, minute by minute. Nothing is composed in advance and nothing is AI-generated: the music follows fixed rules, and the data comes from NOAA and the ATNF Pulsar Catalogue.",
+    "",
+    "Support the project: https://buymeacoffee.com/deque", // autor, 24.12.2026
     "",
     tags.join(" "), // hasztagi zostają (autor, 9.12.2026: „ułatwią mi pracę”); link do strony jeszcze nie
     "",
