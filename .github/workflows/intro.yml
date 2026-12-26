@@ -68,11 +68,11 @@ jobs:
           ffmpeg -hide_banner -nostats -t 30 -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
           echo "::notice title=Intro gotowe::$(tr '\n' ' ' < wynik.txt)"
           mkdir -p podglad
-          ffmpeg -v error -i "$OUT" -t 16 -vf "fps=1,scale=640:-1,tile=4x4" -frames:v 1 -q:v 3 podglad/klatki.jpg
-          for s in 3 8.5 12.5; do ffmpeg -v error -ss $s -i "$OUT" -frames:v 1 -q:v 2 podglad/klatka-$s.jpg; done
+          ffmpeg -v error -i "$OUT" -t 20 -vf "fps=1,scale=640:-1,tile=5x4" -frames:v 1 -q:v 3 podglad/klatki.jpg
+          for s in 3 8 13; do ffmpeg -v error -ss $s -i "$OUT" -frames:v 1 -q:v 2 podglad/klatka-$s.jpg; done
           ffmpeg -v error -t 20 -i "$OUT" -filter_complex "showwavespic=s=1600x300:split_channels=0" -frames:v 1 podglad/dzwiek.png
-          ffmpeg -v error -t 20 -i "$OUT" -c:a libmp3lame -q:a 4 -vn podglad/intro.mp3
-          ffmpeg -v error -t 18 -i "$OUT" -c copy -movflags +faststart podglad/intro.mp4 # bez przekodowania: jakość jak w filmie
+          ffmpeg -v error -t 24 -i "$OUT" -c:a libmp3lame -q:a 4 -vn podglad/intro.mp3
+          ffmpeg -v error -t 24 -i "$OUT" -c copy -movflags +faststart podglad/intro.mp4 # bez przekodowania: jakość jak w filmie
       - uses: actions/upload-artifact@v4
         with:
           name: film-intro
