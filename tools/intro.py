@@ -1,5 +1,6 @@
 # Intro filmów na YouTube (projekt autora z Figmy, „psr . intro . #1–#3”, 26.12.2026). 1920×1080, 30 kl./s, ok. 13 s:
-#   niebo z prawdziwymi gwiazdami wokół pulsara (data/sky.js) i świecący punkt, który błyska z każdym tyknięciem;
+#   mapa nieba jak w aplikacji wokół pulsara (data/sky.js: Droga Mleczna, gwiazdy, gwiazdozbiory, znaczniki innych stacji) i świecący
+#   punkt, który błyska z każdym tyknięciem, a z nim lekko cały ekran (jak Marmur);
 #   #1 „This is a real pulsar / We turn its flashes into a beat_”  — słychać samo tykanie (Stopa);
 #   #2 „Melody is written by the solar wind / All data are real_”  — dochodzi sama melodia z wiatru;
 #   na błysk wchodzi film (od pierwszego błysku), z pełną muzyką i obrazem, a na nim wpisuje się
@@ -176,18 +177,132 @@ for ra, de, mag, bv in sky:
     if mag < 2.5:
         R = r * 4
         dg.ellipse([px - R, py - R, px + R, py + R], fill=tuple(int(v * 0.25) for v in c))
-base = Image.fromarray(np.minimum(255, np.asarray(base, np.uint16) + np.asarray(glow.filter(ImageFilter.GaussianBlur(6 * S2)), np.uint16)).astype(np.uint8))
+def proj(raH, decD):  # rzut gnomoniczny wokół pulsara → piksele obrazu 1920×1080 (None za krawędzią sfery)
+    ra, de = math.radians(raH * 15), math.radians(decD)
+    cosc = math.sin(de0) * math.sin(de) + math.cos(de0) * math.cos(de) * math.cos(ra - ra0)
+    if cosc < 0.2:
+        return None
+    x = math.cos(de) * math.sin(ra - ra0) / cosc
+    y = (math.cos(de0) * math.sin(de) - math.sin(de0) * math.cos(de) * math.cos(ra - ra0)) / cosc
+    return W / 2 - x * fpx, H / 2 - y * fpx
 
-# Punkt pulsara: rdzeń 13 px i poświata, błysk przy każdym tyknięciu.
-def dot_layer(q):
-    D = 160
+
+# Mapa nieba jak w aplikacji (autor, 26.12.2026: „w tle dać mapę nieba, żeby jeszcze bardziej podkreślić, o co chodzi”):
+# Droga Mleczna z tych samych 5 płatów (data/sky.js, każdy 20% bieli, rozmyte; js/skysphere.js) i ten sam kolor tła z shadera kuli,
+# linie gwiazdozbiorów jak na kuli (rgba(215,220,235,.13)), poniżej znaczniki innych stacji.
+TW, TH = 2048, 1024
+mwtex = np.zeros((TH, TW), np.float32)
+for polys in json.loads(s[: s.rindex("}") + 1])["mw"]:
+    m = np.zeros((TH, TW), bool)
+    for rings in polys:
+        for ring in rings:
+            pts, px = [], None
+            for ra, de in ring:
+                x = (24 - ra) / 24 * TW
+                if px is not None:
+                    while x - px > TW / 2: x -= TW
+                    while px - x > TW / 2: x += TW
+                pts.append((x, (90 - de) / 180 * TH)); px = x
+            if abs(pts[-1][0] - pts[0][0]) > TW / 2:  # pierścień dookoła nieba domykamy przez biegun, jak w aplikacji
+                pts += [(pts[-1][0], -4), (pts[0][0], -4)]
+            im = Image.new("1", (TW, TH), 0)
+            d = ImageDraw.Draw(im)
+            for dx in (-TW, 0, TW):
+                d.polygon([(x + dx, y) for x, y in pts], fill=1)
+            m ^= np.asarray(im, bool)  # evenodd
+    mwtex += 0.2 * (1 - mwtex) * m
+mwtex = np.asarray(Image.fromarray((mwtex * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
+yy, xx = np.mgrid[0:H * S2, 0:W * S2].astype(np.float32)
+gx, gy = (W / 2 - xx / S2) / fpx, (H / 2 - yy / S2) / fpx
+rho = np.maximum(np.hypot(gx, gy), 1e-9); cc = np.arctan(rho)
+dec_ = np.arcsin(np.cos(cc) * math.sin(de0) + gy * np.sin(cc) * math.cos(de0) / rho)
+ra_ = ra0 + np.arctan2(gx * np.sin(cc), rho * math.cos(de0) * np.cos(cc) - gy * math.sin(de0) * np.sin(cc))
+u = (((24 - np.degrees(ra_) / 15) % 24) / 24 * TW).astype(np.int32) % TW
+v = np.clip(((90 - np.degrees(dec_)) / 180 * TH).astype(np.int32), 0, TH - 1)
+mw = mwtex[v, u][..., None]
+del yy, xx, gx, gy, rho, cc, dec_, ra_, u, v
+skyc = (np.array([.018, .019, .026]) + np.array([.62, .64, .74]) * mw * .4 + np.array([.3, .28, .36]) * mw * mw * .45) * 255
+cons = Image.new("RGB", (W * S2, H * S2), (0, 0, 0))
+dc = ImageDraw.Draw(cons)
+for line in json.loads(s[: s.rindex("}") + 1])["lines"]:
+    pp = [proj(ra, de) for ra, de in line]
+    for a, b in zip(pp, pp[1:]):
+        if a and b:
+            dc.line([(a[0] * S2, a[1] * S2), (b[0] * S2, b[1] * S2)], fill=(int(215 * .16), int(220 * .16), int(235 * .16)), width=2)
+del mw
+base = np.asarray(base, np.float32) - np.array([8, 8, 13], np.float32) + skyc + np.asarray(cons, np.float32) \
+    + np.asarray(glow.filter(ImageFilter.GaussianBlur(6 * S2)), np.float32)
+base = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+del skyc
+
+# Znaczniki innych stacji w kadrze, jak na mapie aplikacji: kropka i okrąg z kreską, wolne błyskają złotym światłem
+# w prawdziwym rytmie, szybkie (< 0,2 s) mają drżącą gwiazdkę. Stacje spod ?dev (dev: true) pomijamy.
+marks = []
+for e in open(os.path.join(ROOT, "js", "pulsars.js")).read().split('{ id: "')[1:]:
+    m = re.search(r'P: ([\d.e\-]+), ra: ([\d.\-]+), dec: ([\d.\-]+)', e)
+    if not m or re.search(r"\bdev: true", e.split("desc:")[0]):
+        continue
+    Pm, ra, de = map(float, m.groups())
+    q = proj(ra, de)
+    if q and 30 < q[0] < W - 30 and 30 < q[1] < H - 30 and math.hypot(q[0] - W / 2, q[1] - H / 2) > 40:
+        marks.append((q, Pm))
+SS = 4  # znaczniki rysowane 4× większe i zmniejszane, żeby były gładkie
+
+
+def sprite(kind, ang=0.0):
+    D = 48 * SS
     im = Image.new("L", (D, D), 0)
     d = ImageDraw.Draw(im)
-    d.ellipse([D / 2 - 30, D / 2 - 30, D / 2 + 30, D / 2 + 30], fill=int(min(255, 70 * q)))
-    im = im.filter(ImageFilter.GaussianBlur(14))
+    c = D / 2
+    if kind == "ring":  # okrąg 14 px z kreską 2 px i kropka 4 px (×1,4 przy 1080)
+        R = 9.8 * SS
+        d.ellipse([c - R, c - R, c + R, c + R], outline=255, width=int(2.4 * SS))
+        d.ellipse([c - 2.8 * SS, c - 2.8 * SS, c + 2.8 * SS, c + 2.8 * SS], fill=255)
+    elif kind == "star":
+        for k in range(4):
+            a = ang + k * math.pi / 4
+            r = (9.8 if k % 2 == 0 else 6) * SS
+            d.line([(c - r * math.cos(a), c - r * math.sin(a)), (c + r * math.cos(a), c + r * math.sin(a))], fill=255, width=int(2 * SS))
+        d.ellipse([c - 2.8 * SS, c - 2.8 * SS, c + 2.8 * SS, c + 2.8 * SS], fill=255)
+    else:  # złota poświata błysku
+        d.ellipse([c - 10 * SS, c - 10 * SS, c + 10 * SS, c + 10 * SS], fill=255)
+        im = im.filter(ImageFilter.GaussianBlur(6 * SS))
+    return im.resize((48, 48), Image.LANCZOS)
+
+
+SPR_RING, SPR_GLOW = sprite("ring"), sprite("glow")
+SPR_STAR = [sprite("star", k * math.pi / 24) for k in range(6)]
+
+
+def draw_marks(fr, t, z, vis):
+    for (x, y), Pm in marks:
+        X, Y = int(round(W / 2 + (x - W / 2) * z)) - 24, int(round(H / 2 + (y - H / 2) * z)) - 24
+        if Pm < 0.2:
+            fr.paste((255, 255, 255), (X, Y, X + 48, Y + 48), SPR_STAR[int(t * 30) % 6].point(lambda v: int(v * 0.55 * vis)))
+        else:
+            e = math.exp(-((t % Pm) / 0.09))
+            fr.paste((255, 205, 120), (X, Y, X + 48, Y + 48), SPR_GLOW.point(lambda v: int(v * 0.7 * e * vis)))
+            fr.paste((255, 255, 255), (X, Y, X + 48, Y + 48), SPR_RING.point(lambda v: int(v * (0.5 + 0.35 * e) * vis)))
+
+
+# Punkt pulsara: rdzeń 13 px i poświata, błysk przy każdym tyknięciu. Rysowany 4× większy i zmniejszany (autor: punkt był w złej
+# jakości; brzegi i poświata bez schodków).
+def dot_layer(q):
+    D = 160 * SS
+    im = Image.new("L", (D, D), 0)
     d = ImageDraw.Draw(im)
-    d.ellipse([D / 2 - 6.5, D / 2 - 6.5, D / 2 + 6.5, D / 2 + 6.5], fill=255)
-    return im.filter(ImageFilter.GaussianBlur(0.8))
+    d.ellipse([D / 2 - 30 * SS, D / 2 - 30 * SS, D / 2 + 30 * SS, D / 2 + 30 * SS], fill=int(min(255, 70 * q)))
+    im = im.filter(ImageFilter.GaussianBlur(14 * SS))
+    d = ImageDraw.Draw(im)
+    d.ellipse([D / 2 - 6.5 * SS, D / 2 - 6.5 * SS, D / 2 + 6.5 * SS, D / 2 + 6.5 * SS], fill=255)
+    return im.filter(ImageFilter.GaussianBlur(0.8 * SS)).resize((160, 160), Image.LANCZOS)
+
+
+# Błysk na cały ekran jak w Marmurze (autor: „delikatne pulsowanie na cały ekran”): przy każdym tyknięciu cały obraz na chwilę
+# lekko jaśnieje, a od pulsara rozchodzi się szeroka, słaba poświata.
+ry, rx = np.mgrid[0:H, 0:W].astype(np.float32)
+RADIAL = (np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2) ** 2) / 620.0 ** 2)) * 16)[..., None] * np.array([1.0, 1.0, 1.06], np.float32)
+del rx, ry
 
 dot_cache = {}
 font = ImageFont.truetype(FONT, 22)
@@ -231,7 +346,7 @@ def text_at(img, lines, y0, pl, t):
 
 iv = os.path.join(tmp, "intro.mp4")
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                        "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", aw, "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+                        "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", aw, "-c:v", "libx264", "-preset", "slow", "-crf", "10",
                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", iv], stdin=subprocess.PIPE)
 NF = int(round(L * FPS))
 for f in range(NF):
@@ -240,8 +355,9 @@ for f in range(NF):
     cw, ch = W * S2 / z, H * S2 / z
     fr = base.crop((int((W * S2 - cw) / 2), int((H * S2 - ch) / 2), int((W * S2 + cw) / 2), int((H * S2 + ch) / 2))).resize((W, H), Image.BILINEAR)
     vis = min(1, t / 0.8)
+    last = max([x for x in tick_t if x <= t], default=-9)
     if vis > 0:
-        last = max([x for x in tick_t if x <= t], default=-9)
+        draw_marks(fr, t, z, vis)
         q = round(1 + 1.6 * math.exp(-(t - last) / 0.12), 2)
         dl = dot_cache.setdefault(q, dot_layer(q))
         a = dl.point(lambda v: int(v * vis))
@@ -250,10 +366,10 @@ for f in range(NF):
     for (lines, y0), (a0, b0, e0) in zip(TEXTS[:2], plan):
         fr = text_at(fr, lines, y0, (a0, b0, e0), t)
     fade = min(1, t / 0.8)
-    arr = np.asarray(fr.convert("RGB"))
-    if fade < 1:
-        arr = (arr * fade).astype(np.uint8)
-    enc.stdin.write(arr.tobytes())
+    pe = math.exp(-(t - last) / 0.18) * vis  # błysk na cały ekran
+    arr = np.asarray(fr.convert("RGB"), np.float32) * (1 + 0.10 * pe) + RADIAL * pe
+    arr = arr * fade + rng.uniform(-0.6, 0.6, arr.shape[:2])[..., None]  # lekki szum, żeby ciemne przejścia nie robiły pasów
+    enc.stdin.write(np.clip(arr + 0.5, 0, 255).astype(np.uint8).tobytes())
 enc.stdin.close()
 assert enc.wait() == 0
 
@@ -268,7 +384,10 @@ enc.stdin.close()
 assert enc.wait() == 0
 
 # ---------- Intro + film od pierwszego błysku (z #3 i jego stukaniem) ----------
-run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", "-i", FILM, "-i", tv,
+# Jakość: film przechodzi tu drugi raz przez kompresję, więc CRF 18 i preset medium (26.12.2026 przy CRF 27 i „fast” autor widział
+# artefakty w tle i przy napisach). PODGLAD=<s>: tylko tyle sekund filmu po intro (szybki podgląd, zanim skleimy całość).
+cut = ["-t", os.environ["PODGLAD"]] if os.environ.get("PODGLAD") else []
+run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", *cut, "-i", FILM, "-i", tv,
     "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", klik3, "-filter_complex",
     "[0:v]fps=30,format=yuv420p,setsar=1[v0];"
     "[1:v]fps=30,setpts=PTS-STARTPTS[f];[f][2:v]overlay=eof_action=pass,format=yuv420p,setsar=1[v1];"
@@ -276,6 +395,6 @@ run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", "-i", FILM, "-i
     "[1:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[fa];[3:a]aformat=channel_layouts=stereo[ka];"
     "[fa][ka]amix=inputs=2:duration=first:normalize=0[a1];"
     "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][ac];[ac]alimiter=limit=0.89:attack=5:release=50:level=false[a]",
-    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", os.environ.get("CRF", "27"),
+    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", os.environ.get("CRF", "18"),
     "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", OUT)
 print(f"gotowe: {OUT}")
