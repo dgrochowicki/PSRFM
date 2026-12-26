@@ -200,3 +200,19 @@ Pomiar wyżej nie wykrył trzasków, bo liczył tylko głośność i spóźnione
   odłączone) 17,2%, czyli dwie trzecie. Głosy: Akordy 2,5, Melodia 2,4, Tło 1,4, Bas 0,3, Stopa 0,1 pkt%.
   Wniosek: wzrost obciążenia wątku dźwięku na serwerze od 23.12 po południu to nie więcej pracy dźwięku, tylko najpewniej
   wolniejsze liczenie przy zajętym procesorze (Lot przy szybkim wietrze rysuje więcej) — do sprawdzenia.
+
+## 26.12.2026: przerwy w dźwięku poza odświeżaniem, 24.12 16:00 – 26.12 11:00
+
+Serwer OVH (4 rdzenie), B0809, Lot. 43 h bez zerwania połączenia, 0 spóźnionych kroków, obraz 28,4–30 kl./s.
+Dozór: 524 przerwy, z czego ok. 500 to 1–11 ms w kilku sekundach odświeżania strony (co 6 h). Poza odświeżaniem 24,
+w tym dłuższe: 1737 ms (24.12 18:35 UTC), 2000 ms (25.12 11:30), 927, 742 ×3, 623, 556 ms; prawie zawsze 3.–7. sekunda minuty.
+
+Sprawdzone: to nie pobieranie danych NOAA (strona pobiera ok. 12–20 s po pełnej minucie) ani ustawień z GitHuba
+(ok. 12–15 s po minucie, `git fetch` 0,4 s, 12% rdzenia). Procesora nie brakuje: „czeka” i „steal” w normie, CPU 51–61%.
+Za to wątek dźwięku przy każdej dłuższej przerwie liczy więcej: 79% (zwykle 46–52), 67, 63, 56%. **Wniosek: chwilami sama
+muzyka jest cięższa do policzenia i Chrome nie zdąża**; dlaczego przy początku minuty, nie wiadomo.
+
+Następny krok (autor: „dopisz zapis zdarzeń i włącz o 16:00”): `js/broadcast.js` co 10 s pisze do logu linię
+„zdarzenia: nut/s szczyt N o MM:SS, średnio X · akord, dane, forma, rozbłysk” (wyłączenie `&bez-zdarzen`). Wchodzi przy
+odświeżeniu strony o 16:00 bez restartu transmisji. Odczyt: `journalctl -u pfm-broadcast -o cat | grep zdarzenia`
+obok `journalctl -u pfm-dozor -o cat | grep PRZERWA`.

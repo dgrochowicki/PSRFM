@@ -336,3 +336,41 @@ enterMode("live");
 applyPulsarAudio();
 requestAnimationFrame(frame);
 if (BQ.has("start")) bcStart(); else $("go").classList.add("show");
+
+// ---------- Zapis zdarzeń w muzyce (26.12.2026, autor: „dopisz zapis zdarzeń”) ----------
+// Szukamy, co dzieje się w muzyce w chwili przerw w dźwięku (tools/dozor.py: przy dłuższych przerwach wątek dźwięku liczy
+// więcej, a procesora nie brakuje). Co 10 s jedna linia do logu transmisji (console.warn przechodzi do journalctl jako
+// „strona: …”): ile nut weszło w każdej sekundzie (szczyt i średnia) i sekundy zdarzeń: akord, nowe dane, zmiana formy, rozbłysk.
+// Sekunda to chwila zaplanowania nuty (ok. 0,1 s przed zagraniem). Wyłączenie: &bez-zdarzen w adresie strony.
+if (!BQ.has("bez-zdarzen")) {
+  const ev = { notes: new Map(), marks: [] };
+  const sec = () => new Date().toTimeString().slice(0, 8);
+  const tick = () => { const s = sec(); ev.notes.set(s, (ev.notes.get(s) || 0) + 1); };
+  const mark = (what) => ev.marks.push(`${what} ${sec().slice(3)}`);
+  const wrap = (obj, name, f) => { const o = obj && obj[name]; if (typeof o === "function") obj[name] = function (...a) { f(...a); return o.apply(this, a); }; };
+  // Synth, FMSynth, Sampler… mają własne triggerAttack (Monophonic), więc owijamy każdy prototyp, który je ma, raz.
+  const own = new Set();
+  for (const k of ["Synth", "MonoSynth", "FMSynth", "AMSynth", "DuoSynth", "MembraneSynth", "MetalSynth", "NoiseSynth", "PluckSynth", "Sampler", "Instrument"])
+    for (let pr = Tone[k] && Tone[k].prototype; pr && pr !== Object.prototype; pr = Object.getPrototypeOf(pr))
+      if (Object.prototype.hasOwnProperty.call(pr, "triggerAttack")) own.add(pr);
+  // PolySynth gra przez swoje głosy (policzone wyżej), więc go nie liczymy osobno.
+  if (Tone.PolySynth) own.delete(Tone.PolySynth.prototype);
+  for (const pr of own) wrap(pr, "triggerAttack", tick);
+  wrap(Tone.Player.prototype, "start", tick);
+  wrap(vis, "chord", () => mark("akord"));
+  wrap(vis, "flare", () => mark("rozbłysk"));
+  wrap(window, "applyLive", () => mark("dane"));
+  let form = "";
+  setInterval(() => {
+    const f = typeof formState === "function" ? formState() : "";
+    if (f !== form) { if (form) mark(`forma: ${f}`); form = f; }
+  }, 1000);
+  setInterval(() => {
+    const now = sec(), v = [...ev.notes].filter(([s]) => s !== now);
+    if (!v.length && !ev.marks.length) return;
+    let top = ["–", 0], sum = 0;
+    for (const [s, n] of v) { sum += n; if (n > top[1]) top = [s, n]; ev.notes.delete(s); }
+    console.warn(`zdarzenia: nut/s szczyt ${top[1]} o ${top[0].slice(3)}, średnio ${(sum / Math.max(1, v.length)).toFixed(1)}${ev.marks.length ? " · " + ev.marks.join(", ") : ""}`);
+    ev.marks = [];
+  }, 10000);
+}
