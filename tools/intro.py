@@ -1,5 +1,5 @@
 # Intro filmów na YouTube (projekt autora z Figmy, „psr . intro . #1–#3”, 26.12.2026). 1920×1080, 30 kl./s, ok. 13 s:
-#   mapa nieba jak w aplikacji wokół pulsara (data/sky.js: Droga Mleczna, gwiazdy, gwiazdozbiory, znaczniki innych stacji) i świecący
+#   niebo wokół pulsara jak na mapie aplikacji (data/sky.js: prawdziwe gwiazdy i linie gwiazdozbiorów) i świecący
 #   punkt, który błyska z każdym tyknięciem, a z nim lekko cały ekran (jak Marmur);
 #   #1 „This is a real pulsar / We turn its flashes into a beat_”  — słychać samo tykanie (Stopa);
 #   #2 „Melody is written by the solar wind / All data are real_”  — dochodzi sama melodia z wiatru;
@@ -188,40 +188,8 @@ def proj(raH, decD):  # rzut gnomoniczny wokół pulsara → piksele obrazu 1920
 
 
 # Mapa nieba jak w aplikacji (autor, 26.12.2026: „w tle dać mapę nieba, żeby jeszcze bardziej podkreślić, o co chodzi”):
-# Droga Mleczna z tych samych 5 płatów (data/sky.js, każdy 20% bieli, rozmyte; js/skysphere.js) i ten sam kolor tła z shadera kuli,
-# linie gwiazdozbiorów jak na kuli (rgba(215,220,235,.13)), poniżej znaczniki innych stacji.
-TW, TH = 2048, 1024
-mwtex = np.zeros((TH, TW), np.float32)
-for polys in json.loads(s[: s.rindex("}") + 1])["mw"]:
-    m = np.zeros((TH, TW), bool)
-    for rings in polys:
-        for ring in rings:
-            pts, px = [], None
-            for ra, de in ring:
-                x = (24 - ra) / 24 * TW
-                if px is not None:
-                    while x - px > TW / 2: x -= TW
-                    while px - x > TW / 2: x += TW
-                pts.append((x, (90 - de) / 180 * TH)); px = x
-            if abs(pts[-1][0] - pts[0][0]) > TW / 2:  # pierścień dookoła nieba domykamy przez biegun, jak w aplikacji
-                pts += [(pts[-1][0], -4), (pts[0][0], -4)]
-            im = Image.new("1", (TW, TH), 0)
-            d = ImageDraw.Draw(im)
-            for dx in (-TW, 0, TW):
-                d.polygon([(x + dx, y) for x, y in pts], fill=1)
-            m ^= np.asarray(im, bool)  # evenodd
-    mwtex += 0.2 * (1 - mwtex) * m
-mwtex = np.asarray(Image.fromarray((mwtex * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
-yy, xx = np.mgrid[0:H * S2, 0:W * S2].astype(np.float32)
-gx, gy = (W / 2 - xx / S2) / fpx, (H / 2 - yy / S2) / fpx
-rho = np.maximum(np.hypot(gx, gy), 1e-9); cc = np.arctan(rho)
-dec_ = np.arcsin(np.cos(cc) * math.sin(de0) + gy * np.sin(cc) * math.cos(de0) / rho)
-ra_ = ra0 + np.arctan2(gx * np.sin(cc), rho * math.cos(de0) * np.cos(cc) - gy * math.sin(de0) * np.sin(cc))
-u = (((24 - np.degrees(ra_) / 15) % 24) / 24 * TW).astype(np.int32) % TW
-v = np.clip(((90 - np.degrees(dec_)) / 180 * TH).astype(np.int32), 0, TH - 1)
-mw = mwtex[v, u][..., None]
-del yy, xx, gx, gy, rho, cc, dec_, ra_, u, v
-skyc = (np.array([.018, .019, .026]) + np.array([.62, .64, .74]) * mw * .4 + np.array([.3, .28, .36]) * mw * mw * .45) * 255
+# linie gwiazdozbiorów jak na kuli (rgba(215,220,235,.13)). Drogę Mleczną i znaczniki innych stacji autor po podglądzie odrzucił
+# („rozmazana i nie wygląda dobrze”, „innego pulsara bym nie pokazywał, bo rozprasza”); wersja z nimi w historii gita (594346d).
 cons = Image.new("RGB", (W * S2, H * S2), (0, 0, 0))
 dc = ImageDraw.Draw(cons)
 for line in json.loads(s[: s.rindex("}") + 1])["lines"]:
@@ -229,60 +197,11 @@ for line in json.loads(s[: s.rindex("}") + 1])["lines"]:
     for a, b in zip(pp, pp[1:]):
         if a and b:
             dc.line([(a[0] * S2, a[1] * S2), (b[0] * S2, b[1] * S2)], fill=(int(215 * .16), int(220 * .16), int(235 * .16)), width=2)
-del mw
-base = np.asarray(base, np.float32) - np.array([8, 8, 13], np.float32) + skyc + np.asarray(cons, np.float32) \
+base = np.asarray(base, np.float32) + np.asarray(cons, np.float32) \
     + np.asarray(glow.filter(ImageFilter.GaussianBlur(6 * S2)), np.float32)
 base = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
-del skyc
 
-# Znaczniki innych stacji w kadrze, jak na mapie aplikacji: kropka i okrąg z kreską, wolne błyskają złotym światłem
-# w prawdziwym rytmie, szybkie (< 0,2 s) mają drżącą gwiazdkę. Stacje spod ?dev (dev: true) pomijamy.
-marks = []
-for e in open(os.path.join(ROOT, "js", "pulsars.js")).read().split('{ id: "')[1:]:
-    m = re.search(r'P: ([\d.e\-]+), ra: ([\d.\-]+), dec: ([\d.\-]+)', e)
-    if not m or re.search(r"\bdev: true", e.split("desc:")[0]):
-        continue
-    Pm, ra, de = map(float, m.groups())
-    q = proj(ra, de)
-    if q and 30 < q[0] < W - 30 and 30 < q[1] < H - 30 and math.hypot(q[0] - W / 2, q[1] - H / 2) > 40:
-        marks.append((q, Pm))
-SS = 4  # znaczniki rysowane 4× większe i zmniejszane, żeby były gładkie
-
-
-def sprite(kind, ang=0.0):
-    D = 48 * SS
-    im = Image.new("L", (D, D), 0)
-    d = ImageDraw.Draw(im)
-    c = D / 2
-    if kind == "ring":  # okrąg 14 px z kreską 2 px i kropka 4 px (×1,4 przy 1080)
-        R = 9.8 * SS
-        d.ellipse([c - R, c - R, c + R, c + R], outline=255, width=int(2.4 * SS))
-        d.ellipse([c - 2.8 * SS, c - 2.8 * SS, c + 2.8 * SS, c + 2.8 * SS], fill=255)
-    elif kind == "star":
-        for k in range(4):
-            a = ang + k * math.pi / 4
-            r = (9.8 if k % 2 == 0 else 6) * SS
-            d.line([(c - r * math.cos(a), c - r * math.sin(a)), (c + r * math.cos(a), c + r * math.sin(a))], fill=255, width=int(2 * SS))
-        d.ellipse([c - 2.8 * SS, c - 2.8 * SS, c + 2.8 * SS, c + 2.8 * SS], fill=255)
-    else:  # złota poświata błysku
-        d.ellipse([c - 10 * SS, c - 10 * SS, c + 10 * SS, c + 10 * SS], fill=255)
-        im = im.filter(ImageFilter.GaussianBlur(6 * SS))
-    return im.resize((48, 48), Image.LANCZOS)
-
-
-SPR_RING, SPR_GLOW = sprite("ring"), sprite("glow")
-SPR_STAR = [sprite("star", k * math.pi / 24) for k in range(6)]
-
-
-def draw_marks(fr, t, z, vis):
-    for (x, y), Pm in marks:
-        X, Y = int(round(W / 2 + (x - W / 2) * z)) - 24, int(round(H / 2 + (y - H / 2) * z)) - 24
-        if Pm < 0.2:
-            fr.paste((255, 255, 255), (X, Y, X + 48, Y + 48), SPR_STAR[int(t * 30) % 6].point(lambda v: int(v * 0.55 * vis)))
-        else:
-            e = math.exp(-((t % Pm) / 0.09))
-            fr.paste((255, 205, 120), (X, Y, X + 48, Y + 48), SPR_GLOW.point(lambda v: int(v * 0.7 * e * vis)))
-            fr.paste((255, 255, 255), (X, Y, X + 48, Y + 48), SPR_RING.point(lambda v: int(v * (0.5 + 0.35 * e) * vis)))
+SS = 4  # punkt rysowany 4× większy i zmniejszany, żeby był gładki
 
 
 # Punkt pulsara: rdzeń 13 px i poświata, błysk przy każdym tyknięciu. Rysowany 4× większy i zmniejszany (autor: punkt był w złej
@@ -357,7 +276,6 @@ for f in range(NF):
     vis = min(1, t / 0.8)
     last = max([x for x in tick_t if x <= t], default=-9)
     if vis > 0:
-        draw_marks(fr, t, z, vis)
         q = round(1 + 1.6 * math.exp(-(t - last) / 0.12), 2)
         dl = dot_cache.setdefault(q, dot_layer(q))
         a = dl.point(lambda v: int(v * vis))
