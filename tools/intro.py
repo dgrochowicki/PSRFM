@@ -134,8 +134,8 @@ tmp = os.path.join(os.path.dirname(os.path.abspath(OUT)), "intro-tmp")
 os.makedirs(tmp, exist_ok=True)
 aw = os.path.join(tmp, "intro.f32")
 intro_audio.astype("<f4").tofile(aw)
-cw = os.path.join(tmp, "klik3.f32")
-np.stack([c3 * 0.95, c3], 1).astype("<f4").tofile(cw)
+klik3 = os.path.join(tmp, "klik3.f32")
+np.stack([c3 * 0.95, c3], 1).astype("<f4").tofile(klik3)
 print(f"P {P:.4f} s, przesunięcie {off:.2f} s, pierwszy błysk filmu {f0:.3f} s, wyrównanie {20 * math.log10(gain):+.1f} dB")
 
 # ---------- Niebo ----------
@@ -266,7 +266,7 @@ assert enc.wait() == 0
 
 # ---------- Intro + film od pierwszego błysku (z #3 i jego stukaniem) ----------
 run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", "-i", FILM, "-i", tv,
-    "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", cw, "-filter_complex",
+    "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", klik3, "-filter_complex",
     "[0:v]fps=30,format=yuv420p,setsar=1[v0];"
     "[1:v]fps=30,setpts=PTS-STARTPTS[f];[f][2:v]overlay=eof_action=pass,format=yuv420p,setsar=1[v1];"
     "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
