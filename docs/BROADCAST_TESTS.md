@@ -216,3 +216,11 @@ Następny krok (autor: „dopisz zapis zdarzeń i włącz o 16:00”): `js/broad
 „zdarzenia: nut/s szczyt N o MM:SS, średnio X · akord, dane, forma, rozbłysk” (wyłączenie `&bez-zdarzen`). Wchodzi przy
 odświeżeniu strony o 16:00 bez restartu transmisji. Odczyt: `journalctl -u pfm-broadcast -o cat | grep zdarzenia`
 obok `journalctl -u pfm-dozor -o cat | grep PRZERWA`.
+
+## 26.12.2026, wieczór: pierwsza dłuższa przerwa z zapisem zdarzeń (15:00 – 22:20 UTC)
+
+Serwer OVH, B0809, Lot. Bez zerwania, 0 spóźnionych kroków, obraz 29,8–30 kl./s, CPU 48–62%.
+Dozór: 100 przerw, prawie wszystkie drobne przy odświeżeniu strony (15:00:18 i 21:00:06, najdłuższe 1106 i 1226 ms, jak zwykle).
+Poza odświeżeniem jedna dłuższa: **742 ms o 16:52:05**, znowu w 4.–5. sekundzie minuty, wątek dźwięku 59,5% (zwykle 42–46).
+Zdarzenia wokół niej nic szczególnego: nuty 2–2,5/s (szczyt 5 o 51:57), akord 51:58, dane dopiero 52:16, forma 52:18.
+**Wniosek: przerwy nie wywołuje zmiana akordu, nowa nuta ani dane**; zbieramy dalej, transmisja się nie tnie (autor: reagujemy przy groźbie cięcia).
