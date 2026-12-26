@@ -56,8 +56,10 @@ jobs:
           F=$(ls film/*/*.mp4 | head -1)
           read RA DEC < <(python3 -c "import re;p=open('js/pulsars.js').read();m=re.search(r'id: \"${{ steps.p.outputs.psr }}\".*?ra: ([\d.\-]+), dec: ([\d.\-]+)',p,re.S);print(*m.groups())")
           OUT="out/$(basename "${F%.mp4}")-intro.mp4"; mkdir -p out
-          python3 tools/intro.py "$F" renders/tick renders/mel renders/full "$RA" "$DEC" font/JetBrainsMono-Medium.ttf "$OUT" 2>&1 | tee wynik.txt
-          test ${PIPESTATUS[0]} -eq 0 || { echo "::error title=intro.py::$(tail -c 1500 wynik.txt | tr '\n' ' ')"; exit 1; }
+          echo "::notice title=Położenie::$RA $DEC"
+          python3 tools/intro.py "$F" renders/tick renders/mel renders/full "$RA" "$DEC" font/JetBrainsMono-Medium.ttf "$OUT" > wynik.txt 2>&1 \
+            || { echo "::error title=intro.py::$(tail -c 1800 wynik.txt | tr '\n' ' ')"; exit 1; }
+          cat wynik.txt
           cp film/*/opis.txt film/*/miniatura.jpg out/ 2>/dev/null || true
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$OUT" | tr '\n' ' ' >> wynik.txt
           ffmpeg -hide_banner -nostats -t 30 -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
