@@ -35,6 +35,8 @@ const [VW, VH] = arg("size", "1920x1080").split("x").map(Number);
 const OUT = path.resolve(arg("out", path.join(ROOT, "renders")));
 const DUR = Math.round(MIN * 60);
 const AUDIO_ONLY = process.argv.includes("--audio-only"), MUTE = arg("mute", "").split(",").filter(Boolean); // do szukania stuków: sam WAV, wybrane warstwy wyciszone
+// --solo Stopa: gra tylko ta warstwa (lub kilka po przecinku), reszta, także wspólne, wyciszona (intro filmów, 26.12.2026).
+const SOLO = arg("solo", "").split(",").filter(Boolean);
 const LUFS = arg("lufs", "-14"); // głośność całego nagrania jak w YouTube (−14 LUFS); --lufs off = surowy wynik silnika
 const KEEP = parseInt(arg("keep", "0"), 10);
 // Dane na ekranie (projekt autora z Figmy, 10.12.2026, docs/research/Youtube _test): pulsar na dole po lewej, pomiary na dole
@@ -285,7 +287,8 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
     // Wartości dochodzą płynnie jak na stronie (stepData: 1,2 na sekundę), co ćwierć sekundy.
     Tone.Transport.scheduleRepeat(() => { for (const key of ["wind", "dens", "bz", "by", "kp"]) cur[key] = lerp(cur[key], target[key], 0.26); }, 0.25, 0);
   }
-  for (const [key, name, node] of layerEntries()) if (mute.includes(name)) node.output.volume.value = -Infinity;
+  const solo = mute[0] === "__solo__";
+  for (const [key, name, node] of layerEntries()) if (solo ? !mute.includes(name) : mute.includes(name)) node.output.volume.value = -Infinity;
   Tone.Transport.start(0);
   const t0 = performance.now();
   // Liczenie po kawałku (7.12.2026). ctx.render() Tone najpierw planuje nuty całego nagrania, a dopiero potem przeglądarka liczy
@@ -368,7 +371,7 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
       L[i] *= gain * g; R[i] *= gain * g;
     }
   }
-}, [DUR, MUTE, LUFS, TL, SEED]);
+}, [DUR, SOLO.length ? ["__solo__", ...SOLO] : MUTE, LUFS, TL, SEED]);
 }
 if (audio) log(`etapy dźwięku: zegar Tone ${audio.phases.clock.toFixed(1)} s, liczenie przeglądarki ${audio.phases.native.toFixed(1)} s, po liczeniu ${audio.phases.post.toFixed(1)} s (strona: ${audio.phases.vis})`);
 if (audio) log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu, ${audio.fed} pomiarów NOAA`);

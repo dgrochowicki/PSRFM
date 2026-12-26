@@ -1,0 +1,81 @@
+# Intro do gotowego filmu (projekt autora z Figmy, 26.12.2026; układ i czasy w tools/intro.py). Rusza po zmianie tools/intro.json,
+# tools/intro.py albo tego pliku. Bierze paczkę „film” z przebiegu Render (żyje 14 dni; numer w "z"), liczy trzy krótkie dźwięki
+# z tymi samymi danymi co film (samo tykanie, sama melodia, całość do wyrównania głośności), skleja intro z filmem od pierwszego
+# błysku. Wynik: paczka „film-intro” (pobranie po zalogowaniu); podgląd klatek intro na gałęzi „klatki-intro” (bez logowania).
+name: Intro
+on:
+  push:
+    branches: [techno]
+    paths: ["tools/intro.json", "tools/intro.py", ".github/workflows/intro.yml"]
+permissions:
+  contents: write
+  actions: read # paczka „film” z przebiegu Render
+jobs:
+  intro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "z=$(jq -r .z tools/intro.json)" >> "$GITHUB_OUTPUT"
+          echo "psr=$(jq -r .psr tools/intro.json)" >> "$GITHUB_OUTPUT"
+          echo "tick=$(jq -r '.tick // "Stopa"' tools/intro.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: film
+          path: film/
+          run-id: ${{ steps.p.outputs.z }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Google Chrome, ffmpeg, Pillow
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          pip install -q pillow numpy
+          curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
+          unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Medium.ttf -d font
+      - name: Dźwięki do intro (te same dane co film)
+        shell: bash
+        run: |
+          export FFMPEG=$(which ffmpeg)
+          F=$(ls film/*/*.mp4 | head -1); D=$(dirname "$F")
+          echo "::notice title=Film::$F"
+          R="node tools/render.mjs --psr ${{ steps.p.outputs.psr }} --data $D/dane.json --min 0.5 --lufs off --audio-only"
+          $R --name tick --solo "${{ steps.p.outputs.tick }}" > tick.log 2>&1 & A=$!
+          $R --name mel --solo Melodia > mel.log 2>&1 & B=$!
+          $R --name full > full.log 2>&1 & C=$!
+          wait $A && wait $B && wait $C || { tail -20 tick.log mel.log full.log; exit 1; }
+          ls -la renders/*
+      - name: Intro i sklejenie
+        shell: bash
+        run: |
+          F=$(ls film/*/*.mp4 | head -1)
+          read RA DEC < <(python3 -c "import re;p=open('js/pulsars.js').read();m=re.search(r'id: \"${{ steps.p.outputs.psr }}\".*?ra: ([\d.\-]+), dec: ([\d.\-]+)',p,re.S);print(*m.groups())")
+          OUT="out/$(basename "${F%.mp4}")-intro.mp4"; mkdir -p out
+          python3 tools/intro.py "$F" renders/tick renders/mel renders/full "$RA" "$DEC" font/JetBrainsMono-Medium.ttf "$OUT" 2>&1 | tee wynik.txt
+          test ${PIPESTATUS[0]} -eq 0 || { echo "::error title=intro.py::$(tail -c 1500 wynik.txt | tr '\n' ' ')"; exit 1; }
+          cp film/*/opis.txt film/*/miniatura.jpg out/ 2>/dev/null || true
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$OUT" | tr '\n' ' ' >> wynik.txt
+          ffmpeg -hide_banner -nostats -t 30 -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
+          echo "::notice title=Intro gotowe::$(tr '\n' ' ' < wynik.txt)"
+          mkdir -p podglad
+          ffmpeg -v error -i "$OUT" -t 16 -vf "fps=1,scale=640:-1,tile=4x4" -frames:v 1 -q:v 3 podglad/klatki.jpg
+          for s in 2.5 7 11; do ffmpeg -v error -ss $s -i "$OUT" -frames:v 1 -q:v 2 podglad/klatka-$s.jpg; done
+          ffmpeg -v error -t 20 -i "$OUT" -filter_complex "showwavespic=s=1600x300:split_channels=0" -frames:v 1 podglad/dzwiek.png
+          ffmpeg -v error -t 20 -i "$OUT" -c:a libmp3lame -q:a 4 -vn podglad/intro.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film-intro
+          path: out/
+          retention-days: 14
+          compression-level: 0
+      - name: Podgląd na gałąź „klatki-intro”
+        run: |
+          cd podglad && git init -q && git checkout -q -b klatki-intro
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -q -m "Intro ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" klatki-intro
