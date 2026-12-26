@@ -7,7 +7,8 @@
 #   a potem zniknąć”; trzy linie nad napisami filmu z nazwą pulsara, więc na siebie nie wchodzą).
 # Teksty wpisują się znak po znaku jak wiadomość z maszyny (ok. 40 znaków/s) z cichym stukaniem pod tykaniem (autor: „pośrednie,
 # ale pod tykaniem”), potem chwila na przeczytanie i znikają (autor: „znikanie”). Krój jak w Figmie: JetBrains Mono Medium 22 px,
-# biały, cień 0 3 10 rgba(0,0,0,.3), x = 40; #1 i #2 linie na 699 i 728, #3 na 642 i 671 (w Figmie 729, 758, podniesione o 3 linie).
+# biały, cień 0 3 10 rgba(0,0,0,.3), x = 40; wszystkie trzy w tym samym miejscu, linie na 642 i 671 (#3 z Figmy, 729 i 758,
+# podniesione o 3 linie nad napisy filmu).
 # Wejście: <film.mp4> <katalog tick> <katalog mel> <katalog full> <ra h> <dec °> <font Medium.ttf> <wyjście.mp4>
 #   tick, mel, full: tools/render.mjs --audio-only --lufs off --data dane.json (te same dane co film), --solo Stopa / --solo Melodia / bez;
 #   full służy do wyrównania głośności z filmem (film jest znormalizowany do −14 LUFS, rendery surowe) i daje chwilę pierwszego
@@ -21,10 +22,11 @@ RA, DEC = float(RA), float(DEC)
 W, H, FPS, SR = 1920, 1080, 30, 48000
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+Y = 729 - 3 * 29  # wszystkie plansze w tym samym miejscu (autor: „całość, żeby zawsze napis był w tym samym miejscu”)
 TEXTS = [
-    (["This is a real pulsar", "We turn its flashes into a beat"], 699),
-    (["Melody is written by the solar wind", "All data are real"], 699),
-    (["There is no sound in space", "So we make it!"], 729 - 3 * 29),
+    (["This is a real pulsar", "We turn its flashes into a beat"], Y),
+    (["Melody is written by the solar wind", "All data are real"], Y),
+    (["There is no sound in space", "So we make it!"], Y),
 ]
 CPS, HOLD, FADE, GAP = 40.0, 2.4, 0.3, 0.35  # znaki na sekundę, czas na przeczytanie, znikanie, przerwa między planszami
 LH = 29  # wysokość linii przy 22 px (jak napisy filmu)
