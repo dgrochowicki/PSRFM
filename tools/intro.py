@@ -2,11 +2,12 @@
 #   niebo z prawdziwymi gwiazdami wokół pulsara (data/sky.js) i świecący punkt, który błyska z każdym tyknięciem;
 #   #1 „This is a real pulsar / We turn its flashes into a beat_”  — słychać samo tykanie (Stopa);
 #   #2 „Melody is written by the solar wind / All data are real_”  — dochodzi sama melodia z wiatru;
-#   #3 „There is no sound in space / So we make it!_”               — punkt gaśnie, muzyka cichnie, zostaje samo stukanie;
-#   na błysk wchodzi film (od pierwszego błysku), z pełną muzyką i obrazem.
+#   na błysk wchodzi film (od pierwszego błysku), z pełną muzyką i obrazem, a na nim wpisuje się
+#   #3 „There is no sound in space / So we make it!_” i znika (autor: „podnieść o 3 linie, jak wchodzi wizualizacja, dać je,
+#   a potem zniknąć”; trzy linie nad napisami filmu z nazwą pulsara, więc na siebie nie wchodzą).
 # Teksty wpisują się znak po znaku jak wiadomość z maszyny (ok. 40 znaków/s) z cichym stukaniem pod tykaniem (autor: „pośrednie,
 # ale pod tykaniem”), potem chwila na przeczytanie i znikają (autor: „znikanie”). Krój jak w Figmie: JetBrains Mono Medium 22 px,
-# biały, cień 0 3 10 rgba(0,0,0,.3), x = 40; #1 i #2 linie na 699 i 728, #3 linię niżej (729, 758).
+# biały, cień 0 3 10 rgba(0,0,0,.3), x = 40; #1 i #2 linie na 699 i 728, #3 na 642 i 671 (w Figmie 729, 758, podniesione o 3 linie).
 # Wejście: <film.mp4> <katalog tick> <katalog mel> <katalog full> <ra h> <dec °> <font Medium.ttf> <wyjście.mp4>
 #   tick, mel, full: tools/render.mjs --audio-only --lufs off --data dane.json (te same dane co film), --solo Stopa / --solo Melodia / bez;
 #   full służy do wyrównania głośności z filmem (film jest znormalizowany do −14 LUFS, rendery surowe) i daje chwilę pierwszego
@@ -23,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTS = [
     (["This is a real pulsar", "We turn its flashes into a beat"], 699),
     (["Melody is written by the solar wind", "All data are real"], 699),
-    (["There is no sound in space", "So we make it!"], 729),
+    (["There is no sound in space", "So we make it!"], 729 - 3 * 29),
 ]
 CPS, HOLD, FADE, GAP = 40.0, 2.4, 0.3, 0.35  # znaki na sekundę, czas na przeczytanie, znikanie, przerwa między planszami
 LH = 29  # wysokość linii przy 22 px (jak napisy filmu)
@@ -57,16 +58,19 @@ def lufs(path, ss, dur):
 
 
 # ---------- Plan w czasie ----------
-plan, t = [], 0.9  # (start, koniec pisania, koniec planszy)
-for lines, y in TEXTS:
+def timing(lines, t):
     n = sum(len(l) for l in lines) + len(lines) - 1
-    typed = t + n / CPS
-    hold = HOLD if len(plan) < 2 else 1.1  # po #3 od razu film
-    plan.append((t, typed, typed + hold))
-    t = typed + hold + FADE + GAP
-L = plan[2][2]  # tu, na błysku, wchodzi film
-T2, T3 = plan[1][0], plan[2][0]
-print(f"intro {L:.2f} s, plansze od {[round(p[0], 2) for p in plan]}")
+    return (t, t + n / CPS, t + n / CPS + HOLD)  # start, koniec pisania, koniec planszy
+
+
+plan, t = [], 0.9  # #1 i #2 w czasie intro
+for lines, y in TEXTS[:2]:
+    plan.append(timing(lines, t))
+    t = plan[-1][2] + FADE + GAP
+L = plan[1][2] + FADE + 0.25  # tu, na błysku, wchodzi film
+plan3 = timing(TEXTS[2][0], 0.7)  # #3 w czasie filmu: chwilę po wejściu obrazu
+T2 = plan[1][0]
+print(f"intro {L:.2f} s, #1 od {plan[0][0]:.2f}, #2 od {T2:.2f}, #3 w filmie od {plan3[0]:.2f} do {plan3[2] + FADE:.2f}")
 
 # ---------- Dźwięk ----------
 tp, fp = pulses(os.path.join(TICK, "zdarzenia.json")), pulses(os.path.join(FULL, "zdarzenia.json"))
@@ -90,34 +94,46 @@ tick, mel = seg(tick) * gain, seg(mel) * gain
 tt = np.arange(n) / SR
 env_in = np.clip(tt / 0.5, 0, 1)
 env_mel = np.clip((tt - T2) / 0.4, 0, 1)
-env_out = np.clip(1 - (tt - T3) / 1.4, 0, 1)  # „There is no sound in space”: muzyka cichnie, zostaje samo stukanie
-music = (tick * env_in[:, None] + mel * env_mel[:, None]) * env_out[:, None]
+music = tick * env_in[:, None] + mel * env_mel[:, None]
 
 # Stukanie przy każdym znaku: krótki szum (6 ms) z ostrym narastaniem, każdy trochę inny; przy nowej linii niżej i dłużej.
 rng = np.random.default_rng(7)
-clicks = np.zeros(n)
-for (lines, _), (a, b, _) in zip(TEXTS, plan):
-    i = 0
-    for li, line in enumerate(lines):
-        for ch in line + ("\n" if li < len(lines) - 1 else ""):
-            at = a + i / CPS
-            i += 1
-            if ch == " ":
-                continue
-            ln = int(SR * (0.012 if ch == "\n" else 0.006))
-            z = rng.standard_normal(ln)
-            z = np.diff(z, prepend=0) if ch != "\n" else np.convolve(z, np.ones(6) / 6, "same")  # jaśniej albo ciemniej
-            e = np.exp(-np.arange(ln) / (ln / 4)) * rng.uniform(0.7, 1.0)
-            k = int(at * SR)
-            clicks[k:k + ln] += (z * e)[: max(0, n - k)]
-ref = np.sqrt(np.mean(tick[: int(T3 * SR)] ** 2)) or 0.05
+
+
+def clicks_for(items, n):
+    out = np.zeros(n)
+    for lines, (a, b, _) in items:
+        i = 0
+        for li, line in enumerate(lines):
+            for ch in line + ("\n" if li < len(lines) - 1 else ""):
+                at = a + i / CPS
+                i += 1
+                if ch == " ":
+                    continue
+                ln = int(SR * (0.012 if ch == "\n" else 0.006))
+                z = rng.standard_normal(ln)
+                z = np.diff(z, prepend=0) if ch != "\n" else np.convolve(z, np.ones(6) / 6, "same")  # jaśniej albo ciemniej
+                e = np.exp(-np.arange(ln) / (ln / 4)) * rng.uniform(0.7, 1.0)
+                k = int(at * SR)
+                out[k:k + ln] += (z * e)[: max(0, n - k)]
+    return out
+
+
+clicks = clicks_for([(TEXTS[0][0], plan[0]), (TEXTS[1][0], plan[1])], n)
+ref = np.sqrt(np.mean(tick ** 2)) or 0.05
 act = clicks[np.abs(clicks) > 1e-6]
-clicks *= 0.32 * ref / (np.sqrt(np.mean(act ** 2)) if len(act) else 1)  # ok. −10 dB pod tykaniem
+cscale = 0.32 * ref / (np.sqrt(np.mean(act ** 2)) if len(act) else 1)  # ok. −10 dB pod tykaniem
+clicks *= cscale
 intro_audio = music + np.stack([clicks, clicks], 1) * np.array([0.95, 1.0])
+# Stukanie #3 na filmie: ta sama siła (na pełnej muzyce słychać je mniej, i dobrze).
+n3 = int(round((plan3[2] + FADE + 0.5) * SR))
+c3 = clicks_for([(TEXTS[2][0], plan3)], n3) * cscale
 tmp = os.path.join(os.path.dirname(os.path.abspath(OUT)), "intro-tmp")
 os.makedirs(tmp, exist_ok=True)
 aw = os.path.join(tmp, "intro.f32")
 intro_audio.astype("<f4").tofile(aw)
+cw = os.path.join(tmp, "klik3.f32")
+np.stack([c3 * 0.95, c3], 1).astype("<f4").tofile(cw)
 print(f"P {P:.4f} s, przesunięcie {off:.2f} s, pierwszy błysk filmu {f0:.3f} s, wyrównanie {20 * math.log10(gain):+.1f} dB")
 
 # ---------- Niebo ----------
@@ -199,6 +215,15 @@ def draw_text(img, lines, y0, shown, cursor_on, alpha):
     return Image.alpha_composite(img, layer)
 
 
+def text_at(img, lines, y0, pl, t):
+    a0, b0, e0 = pl
+    if t < a0 or t > e0 + FADE:
+        return img
+    shown = int((t - a0) * CPS) if t < b0 else 10 ** 6
+    cur = t < b0 or ((t - b0) % 1.06) < 0.6  # kursor stoi przy pisaniu, potem miga
+    return draw_text(img, lines, y0, shown, cur, 1 if t <= e0 else 1 - (t - e0) / FADE)
+
+
 iv = os.path.join(tmp, "intro.mp4")
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                         "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", aw, "-c:v", "libx264", "-preset", "medium", "-crf", "18",
@@ -209,7 +234,7 @@ for f in range(NF):
     z = 1.0 + 0.035 * t / L  # bardzo powolne przybliżanie
     cw, ch = W * S2 / z, H * S2 / z
     fr = base.crop((int((W * S2 - cw) / 2), int((H * S2 - ch) / 2), int((W * S2 + cw) / 2), int((H * S2 + ch) / 2))).resize((W, H), Image.BILINEAR)
-    vis = min(1, t / 0.8) * max(0, min(1, 1 - (t - T3) / 0.8))  # punkt gaśnie przy #3
+    vis = min(1, t / 0.8)
     if vis > 0:
         last = max([x for x in tick_t if x <= t], default=-9)
         q = round(1 + 1.6 * math.exp(-(t - last) / 0.12), 2)
@@ -217,13 +242,8 @@ for f in range(NF):
         a = dl.point(lambda v: int(v * vis))
         fr.paste((255, 255, 255), (W // 2 - 80, H // 2 - 80, W // 2 + 80, H // 2 + 80), a)
     fr = fr.convert("RGBA")
-    for (lines, y0), (a0, b0, e0) in zip(TEXTS, plan):
-        if t < a0 or t > e0 + FADE:
-            continue
-        shown = int((t - a0) * CPS) if t < b0 else 10 ** 6
-        cur = t < b0 or ((t - b0) % 1.06) < 0.6  # kursor stoi przy pisaniu, potem miga
-        al = 1 if t <= e0 else 1 - (t - e0) / FADE
-        fr = draw_text(fr, lines, y0, shown, cur, al)
+    for (lines, y0), (a0, b0, e0) in zip(TEXTS[:2], plan):
+        fr = text_at(fr, lines, y0, (a0, b0, e0), t)
     fade = min(1, t / 0.8)
     arr = np.asarray(fr.convert("RGB"))
     if fade < 1:
@@ -232,10 +252,24 @@ for f in range(NF):
 enc.stdin.close()
 assert enc.wait() == 0
 
-# ---------- Intro + film od pierwszego błysku ----------
-run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", "-i", FILM, "-filter_complex",
-    "[0:v]fps=30,format=yuv420p,setsar=1[v0];[1:v]fps=30,format=yuv420p,setsar=1[v1];"
-    "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];[1:a]aresample=48000,aformat=channel_layouts=stereo[a1];"
+# ---------- #3 na filmie: przezroczyste klatki tekstu ----------
+tv = os.path.join(tmp, "tekst3.mov")
+enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                        "-c:v", "png", tv], stdin=subprocess.PIPE)
+empty = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+for f in range(int((plan3[2] + FADE + 0.2) * FPS)):
+    enc.stdin.write(text_at(empty, TEXTS[2][0], TEXTS[2][1], plan3, f / FPS).tobytes())
+enc.stdin.close()
+assert enc.wait() == 0
+
+# ---------- Intro + film od pierwszego błysku (z #3 i jego stukaniem) ----------
+run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", "-i", FILM, "-i", tv,
+    "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", cw, "-filter_complex",
+    "[0:v]fps=30,format=yuv420p,setsar=1[v0];"
+    "[1:v]fps=30,setpts=PTS-STARTPTS[f];[f][2:v]overlay=eof_action=pass,format=yuv420p,setsar=1[v1];"
+    "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
+    "[1:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[fa];[3:a]aformat=channel_layouts=stereo[ka];"
+    "[fa][ka]amix=inputs=2:duration=first:normalize=0[a1];"
     "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]",
     "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", os.environ.get("CRF", "27"),
     "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", OUT)
