@@ -1245,7 +1245,7 @@ const GENRES = {
   // z chorusem (jak obrotowy głośnik) i pogłosem, tło szersze (chorus) bez błota w dole, hi-hat z lekkim swingiem i otwarty
   // między stopami; akordy tła z septymą. Miks z pomiaru warstw względem stopy.
   minimal: {
-    label: "Minimal techno", level: -1, /* pełny pomiar 13.12.2026: przy −1,5 −0,7 od mediany */ pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
+    label: "Deep house" /* do 26.12.2026 „Minimal techno”; autor: „to nie jest minimal techno, skłaniam się ku deep house” */, level: -1, /* pełny pomiar 13.12.2026: przy −1,5 −0,7 od mediany */ pulseRole: "Stopa", thin: true, scales: ["dorian", "phrygian"],
     make(B) {
       // Miks z pomiaru warstw solo (7.12.2026), względem stopy: bas −3, melodia −10, tło −13, otwarty hi-hat −13, klaps −12,
       // hi-hat −14, szepty ok. −20 (pojawiają się tylko przy zmianie wiatru, więc w LUFS wychodzą ciszej).
@@ -1350,7 +1350,7 @@ const GENRES = {
   hypno: {
     // level −2 dB ze słuchu (autor, 6.12.2026: „przy innych te dwa są głośniej”; LUFS równe, ale gęste techno brzmi głośniej).
     // Na karcie i w odtwarzaczu po prostu „Techno” (autor, 6.12.2026: osobne nazwy robią osobne kategorie; stacje techno
-    // mają być jednym gatunkiem do skakania między nimi). Minimal techno (B0626) zostaje osobno, bo jest spokojniejsze.
+    // mają być jednym gatunkiem do skakania między nimi). B0626 (do 26.12.2026 „Minimal techno”, teraz Deep house) zostaje osobno, bo jest spokojniejsze.
     label: "Techno", level: -15.5, pulseRole: "Stopa", thin: true, scales: ["phrygian", "phrygian"],
     make(B, q) { // q: nowa jakość (8.12.2026, pod ?dev jako hypno2)
       // Miks v3 (autor: „wszystko pod spodem ginie, cała perkusja w tle”; „zmiksuj wg zasad do techno”): poziomy z pomiaru

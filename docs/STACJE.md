@@ -2,7 +2,7 @@
 
 Tabela liczona z kodu: `node tools/stacje.mjs` (po każdej zmianie stacji). Kolumny „Jakość” i „Uwagi” są ręczne, w słowniku w skrypcie.
 
-**20 stacji na mapie dla wszystkich, 13 gatunków** (kilka stacji może grać ten sam gatunek, np. dwa Techno do miksowania).
+**20 stacji na mapie dla wszystkich, 12 gatunków** (kilka stacji może grać ten sam gatunek, np. dwa Techno do miksowania).
 Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk; szybkie grają muzykę eksperymentalną z własnego tonu.
 
 | Pulsar | Okres | Błyski | Gatunek | Kod (`GENRES`) | Dostęp | Jakość | Uwagi |
@@ -10,7 +10,7 @@ Wolne pulsary (okres od 0,2 s) grają zwykłe gatunki, jedno uderzenie na błysk
 | PSR B0329+54 | 0,7145 s | 84,0/min | Ambient | `ambient2` | wszyscy | tak (7.12) | domyślna stacja; harfa, kontrabas pizzicato, tło z barwą z wiatru |
 | PSR B1919+21 | 1,3373 s | 44,9/min | Chorale | `choral2` | wszyscy | tak (7.12) | pierwszy odkryty pulsar; chór i kotły z syntezy |
 | PSR J2144−3933 | 8,5098 s | 7,1/min | Drone | `drone2` | wszyscy | tak (7.12) | najwolniejszy, bit co 8,5 s; nona w tle |
-| PSR B0626+24 | 0,4766 s | 125,9/min | Minimal techno | `minimal` | wszyscy | tak (7.12) | organy z wiatru, szepty, płynące tło |
+| PSR B0626+24 | 0,4766 s | 125,9/min | Deep house | `minimal` | wszyscy | tak (7.12) | organy z wiatru, szepty, płynące tło |
 | PSR B0727−18 | 0,5102 s | 117,6/min | Deep house | `deepwarm3` | wszyscy | tak (7.12) | pianino elektryczne FM; pod ?dev akordy w echu jak w starym Deep |
 | PSR B2106+44 | 0,4149 s | 144,6/min | Techno | `hypno2` | wszyscy | tak (8.12) | hipnotyczne, brudny acid |
 | PSR B0919+06 | 0,4306 s | 139,3/min | Techno | `indus3` | wszyscy | tak (8.12) | industrialne, metaliczne perkusjonalia |
