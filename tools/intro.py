@@ -143,7 +143,7 @@ t = open(os.path.join(ROOT, "data", "sky.js")).read()
 s = t[t.index("SKYDATA=") + 8:]
 sky = json.loads(s[: s.rindex("}") + 1])["stars"]
 ra0, de0 = math.radians(RA * 15), math.radians(DEC)
-FOVW = math.radians(64)
+FOVW = math.radians(78)  # szerzej, bo przy obrocie kadr jest przybliżony o ok. 1,3 (widać ok. 64°)
 fpx = (W / 2) / math.tan(FOVW / 2)
 S2 = 2  # niebo liczone dwa razy większe, żeby powolne przybliżanie było gładkie
 base = Image.new("RGB", (W * S2, H * S2), (8, 8, 13))
@@ -262,13 +262,13 @@ iv = os.path.join(tmp, "intro.mp4")
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                         "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", aw, "-c:v", "libx264", "-preset", "slow", "-crf", "10",
                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", iv], stdin=subprocess.PIPE)
-ROT = 4.0  # stopni przez całe intro
+ROT = 10.0  # stopni przez całe intro (autor: ruch „mógłby być szybszy”; wcześniej 4)
 NF = int(round(L * FPS))
 for f in range(NF):
     t = f / FPS
-    # Niebo wolno obraca się wokół pulsara (autor: „ruch nieba wokół pulsara”) i przybliża; od 1,13, żeby przy obrocie
-    # rogi kadru nie wychodziły poza niebo (1,13 > cos 4° + 16/9 · sin 4°).
-    z, th = 1.13 + 0.04 * t / L, math.radians(ROT * t / L)
+    # Niebo wolno obraca się wokół pulsara (autor: „ruch nieba wokół pulsara”) i przybliża; od 1,30, żeby przy obrocie
+    # rogi kadru nie wychodziły poza niebo (1,30 > cos 10° + 16/9 · sin 10° = 1,294).
+    z, th = 1.30 + 0.05 * t / L, math.radians(ROT * t / L)
     k = 1 / z  # piksele nieba (S2) na piksel klatki S2
     a_, b_ = k * math.cos(th), k * math.sin(th)
     cx, cy = W * S2 / 2, H * S2 / 2

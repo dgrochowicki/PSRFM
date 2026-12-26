@@ -22,7 +22,8 @@ concurrency:
   group: render-${{ github.ref }}
   cancel-in-progress: false
 env:
-  CRF: "27" # 7.12.2026: przy 21 godzina miała 4,3 GB (autor: „strasznie długo będzie się ściągało”); +6 to ok. połowa, YouTube i tak przekodowuje
+  CRF: "18" # autor, 26.12.2026: na filmach do YouTube bez mocnej kompresji (przy 27 artefakty w tle i przy napisach w Strunach).
+  # Wcześniej 27 (7.12.2026: przy 21 godzina miała 4,3 GB, autor: „strasznie długo będzie się ściągało”). Pliki są teraz większe.
 jobs:
   dzwiek:
     runs-on: ubuntu-latest
