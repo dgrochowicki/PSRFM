@@ -57,6 +57,7 @@ jobs:
           GENRE=$(j genre); G=""; [ "$GENRE" != "undefined" ] && G=" --genre ${GENRE// /_}" # nazwa gatunku na filmie (spacje jako _)
           [ "$(j tour)" = "true" ] && G="$G --tour" # Lot: wycieczka po niebie wokół pulsara
           J=$(j jasno); [ "$J" != "undefined" ] && G="$G --jasno $J" # Lot: jaśniej na filmie
+          DO=$(j dane_od); [ "$DO" != "undefined" ] && G="$G --dane-od $DO" # napisy z danymi od tej sekundy (pod intro, #3)
           echo "args=--psr $PSR --min $MIN --style $STYLE --fps $FPS$G" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           # "dzwiek_z": numer przebiegu: ten sam dźwięk, dane i zdarzenia, liczy się tylko obraz (autor, 11.12.2026:

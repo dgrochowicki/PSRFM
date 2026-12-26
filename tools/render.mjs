@@ -54,6 +54,9 @@ const EVENTS = arg("events", ""); // co która klatka zapisać jako JPEG do podg
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
 const DIR = path.join(OUT, arg("name", `${PSR}-${STYLE}-${stamp}`)), base = path.join(DIR, `${PSR}-${STYLE}`);
 fs.mkdirSync(DIR, { recursive: true });
+// Napisy z danymi dopiero od tej sekundy filmu, z wejściem 0,6 s (autor, 26.12.2026: „dane dopiero po zniknięciu #3”, czyli po
+// trzecim zdaniu intro, które wpisuje się na obraz; tools/intro.py, #3 znika ok. 4,4 s po pierwszym błysku). 0 = od początku.
+const DANE_OD = parseFloat(arg("dane-od", "0")) || 0;
 const SITE = arg("site", "dgrochowicki.github.io/PulsarFM"); // po zakupie domeny: psrfm.com
 const THUMB = parseFloat(arg("thumb", String(Math.min(20, DUR / 3)))); // od tej sekundy miniaturka czeka na bit albo błysk
 
@@ -433,7 +436,7 @@ const ff = spawn(FF, ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2p
   "-pix_fmt", "yuv420p", vidPath], { stdio: ["pipe", "inherit", "inherit"] });
 let ffDead = false;
 const ffDone = new Promise((res) => ff.on("close", (c) => { ffDead = true; res(c); }));
-await page.evaluate(([full, th, raw, cover, coverText, ov, genre, tour, bright, thumbOv]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; window.__overlay = ov; window.__genre = genre; window.__fltTour = tour; window.__fltBoost = bright; window.__thumbOv = thumbOv; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text"), OVERLAY, GENRE, TOUR ? DUR : 0, BRIGHT, process.argv.includes("--thumb-dane")]);
+await page.evaluate(([full, th, raw, cover, coverText, ov, genre, tour, bright, thumbOv, daneOd]) => { window.__full = full; window.__thumbAt = th; window.__raw = raw; window.__cover = cover; window.__coverText = coverText; window.__overlay = ov; window.__genre = genre; window.__fltTour = tour; window.__fltBoost = bright; window.__thumbOv = thumbOv; window.__daneOd = daneOd; }, [process.argv.includes("--full"), THUMB, gpuArgs.length > 0, process.argv.includes("--cover"), process.argv.includes("--cover-text"), OVERLAY, GENRE, TOUR ? DUR : 0, BRIGHT, process.argv.includes("--thumb-dane"), DANE_OD]);
 if (OVERLAY) await page.evaluate(() => document.fonts.load('22px "JetBrains Mono"')).catch(() => {});
 await page.evaluate(() => {
   // Karta graficzna w Chrome bez okna rysuje czasem w losowym miejscu kropkę ok. 4×2 px prawie czarną (nie NaN z shadera:
@@ -470,7 +473,10 @@ await page.evaluate(() => {
   const litQ = (dt) => Math.max(0, Math.min(1, 1 - (dt - hold) / fade));
   window.drawOverlay = (t, c2d) => {
     const k = c2d.canvas.height / 1080, w = c2d.canvas.width, M = 40 * k, LH = 29 * k, GREY = "rgba(255,255,255,0.72)", WHITE = "#fff";
+    const ova = window.__daneOd ? Math.max(0, Math.min(1, (t - window.__daneOd) / 0.6)) : 1;
+    if (ova <= 0) return;
     c2d.save();
+    c2d.globalAlpha = ova;
     c2d.font = `${22 * k}px "JetBrains Mono", ui-monospace, monospace`;
     c2d.textBaseline = "middle"; c2d.textAlign = "left";
     c2d.shadowColor = "rgba(0,0,0,0.55)"; c2d.shadowBlur = 6 * k;
