@@ -1,1 +1,7 @@
-{ "z": 52014671992, "psr": "B0626", "tick": "Stopa", "uwaga": "27.12.2026: intro (hasło na ciszy, pulsar, melodia, obrót nieba 10°) do filmu B0626+24 Deep house w CRF 18, cały film" }
+{
+ "z": 52014671992,
+ "psr": "B0626",
+ "tick": "Stopa",
+ "uwaga": "27.12.2026: sprawdzenie intro w rozmiarze filmu (U = H/1080) na filmie 1080p, tylko 20 s filmu",
+ "podglad": 20
+}

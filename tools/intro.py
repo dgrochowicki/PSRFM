@@ -1,4 +1,5 @@
-# Intro filmów na YouTube (projekt autora z Figmy, „psr . intro . #1–#3”, 26.12.2026). 1920×1080, 30 kl./s, ok. 15 s.
+# Intro filmów na YouTube (projekt autora z Figmy, „psr . intro . #1–#3”, 26.12.2026). W rozmiarze filmu (od 27.12.2026 2560×1440;
+# wymiary z Figmy są przy 1080 i mnożone przez U), 30 kl./s, ok. 15 s.
 # Kolejność od autora (26.12.2026: „najpierw cisza i ostatnie”):
 #   na ciszy, na samym niebie, hasło „There is no sound in space / So we make it!_”;
 #   potem pojawia się pulsar z błyskiem i bitem (samo tykanie, Stopa) i od razu „This is a real pulsar / We turn its flashes into a beat_”;
@@ -20,17 +21,21 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FILM, TICK, MEL, FULL, RA, DEC, FONT, OUT = sys.argv[1:9]
 RA, DEC = float(RA), float(DEC)
-W, H, FPS, SR = 1920, 1080, 30, 48000
+FPS, SR = 30, 48000
+_wh = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", FILM],
+                     capture_output=True, text=True, check=True).stdout.strip().split(",")
+W, H = int(_wh[0]), int(_wh[1])  # intro w rozmiarze filmu
+U = H / 1080  # projekt z Figmy jest przy 1080
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-Y = 729 - 3 * 29  # wszystkie plansze w tym samym miejscu (autor: „całość, żeby zawsze napis był w tym samym miejscu”)
+Y = (729 - 3 * 29) * U  # wszystkie plansze w tym samym miejscu (autor: „całość, żeby zawsze napis był w tym samym miejscu”)
 TEXTS = [
     (["There is no sound in space", "So we make it!"], Y),
     (["This is a real pulsar", "We turn its flashes into a beat"], Y),
     (["Melody is written by the solar wind", "All data are real"], Y),
 ]
 CPS, HOLD, FADE, GAP = 40.0, 2.4, 0.3, 0.35  # znaki na sekundę, czas na przeczytanie, znikanie, przerwa między planszami
-LH = 29  # wysokość linii przy 22 px (jak napisy filmu)
+LH = 29 * U  # wysokość linii przy 22 px (jak napisy filmu)
 
 
 def run(*a, **k):
@@ -148,9 +153,9 @@ fpx = (W / 2) / math.tan(FOVW / 2)
 S2 = 2  # niebo liczone dwa razy większe, żeby powolne przybliżanie było gładkie
 base = Image.new("RGB", (W * S2, H * S2), (8, 8, 13))
 dr = ImageDraw.Draw(base)
-for _ in range(2600):  # słabe tło jak w projekcie (pył drobnych gwiazd)
+for _ in range(int(2600 * U * U)):  # słabe tło jak w projekcie (pył drobnych gwiazd)
     x, y, a = rng.uniform(0, W * S2), rng.uniform(0, H * S2), rng.uniform(0.08, 0.32)
-    r = rng.uniform(0.6, 1.3) * S2 / 2
+    r = rng.uniform(0.6, 1.3) * U * S2 / 2
     c = int(255 * a)
     dr.ellipse([x - r, y - r, x + r, y + r], fill=(c, c, int(c * 1.05)))
 glow = Image.new("RGB", base.size, (0, 0, 0))
@@ -166,14 +171,14 @@ for ra, de, mag, bv in sky:
     if not (-20 < px < W * S2 + 20 and -20 < py < H * S2 + 20):
         continue
     a = max(0.18, min(1.0, 1.15 - mag * 0.15))
-    r = max(0.7, 2.6 - mag * 0.38) * S2 / 2
+    r = max(0.7, 2.6 - mag * 0.38) * U * S2 / 2
     col = (255, 244, 230) if bv > 0.6 else (230, 238, 255) if bv < 0.1 else (248, 248, 252)
     c = tuple(int(v * a) for v in col)
     dr.ellipse([px - r, py - r, px + r, py + r], fill=c)
     if mag < 2.5:
         R = r * 4
         dg.ellipse([px - R, py - R, px + R, py + R], fill=tuple(int(v * 0.25) for v in c))
-def proj(raH, decD):  # rzut gnomoniczny wokół pulsara → piksele obrazu 1920×1080 (None za krawędzią sfery)
+def proj(raH, decD):  # rzut gnomoniczny wokół pulsara → piksele obrazu W×H (None za krawędzią sfery)
     ra, de = math.radians(raH * 15), math.radians(decD)
     cosc = math.sin(de0) * math.sin(de) + math.cos(de0) * math.cos(de) * math.cos(ra - ra0)
     if cosc < 0.2:
@@ -192,35 +197,36 @@ for line in json.loads(s[: s.rindex("}") + 1])["lines"]:
     pp = [proj(ra, de) for ra, de in line]
     for a, b in zip(pp, pp[1:]):
         if a and b:
-            dc.line([(a[0] * S2, a[1] * S2), (b[0] * S2, b[1] * S2)], fill=(int(215 * .16), int(220 * .16), int(235 * .16)), width=2)
+            dc.line([(a[0] * S2, a[1] * S2), (b[0] * S2, b[1] * S2)], fill=(int(215 * .16), int(220 * .16), int(235 * .16)), width=max(2, round(2 * U)))
 base = np.asarray(base, np.float32) + np.asarray(cons, np.float32) \
-    + np.asarray(glow.filter(ImageFilter.GaussianBlur(6 * S2)), np.float32)
+    + np.asarray(glow.filter(ImageFilter.GaussianBlur(6 * U * S2)), np.float32)
 base = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 
+DOT = 2 * round(80 * U)  # bok warstwy punktu (160 przy 1080)
 SS = 4  # punkt rysowany 4× większy i zmniejszany, żeby był gładki
 
 
 # Punkt pulsara: rdzeń 13 px i poświata, błysk przy każdym tyknięciu. Rysowany 4× większy i zmniejszany (autor: punkt był w złej
 # jakości; brzegi i poświata bez schodków).
 def dot_layer(q):
-    D = 160 * SS
+    D = DOT * SS
     im = Image.new("L", (D, D), 0)
     d = ImageDraw.Draw(im)
-    d.ellipse([D / 2 - 30 * SS, D / 2 - 30 * SS, D / 2 + 30 * SS, D / 2 + 30 * SS], fill=int(min(255, 70 * q)))
-    im = im.filter(ImageFilter.GaussianBlur(14 * SS))
+    d.ellipse([D / 2 - 30 * U * SS, D / 2 - 30 * U * SS, D / 2 + 30 * U * SS, D / 2 + 30 * U * SS], fill=int(min(255, 70 * q)))
+    im = im.filter(ImageFilter.GaussianBlur(14 * U * SS))
     d = ImageDraw.Draw(im)
-    d.ellipse([D / 2 - 6.5 * SS, D / 2 - 6.5 * SS, D / 2 + 6.5 * SS, D / 2 + 6.5 * SS], fill=255)
-    return im.filter(ImageFilter.GaussianBlur(0.8 * SS)).resize((160, 160), Image.LANCZOS)
+    d.ellipse([D / 2 - 6.5 * U * SS, D / 2 - 6.5 * U * SS, D / 2 + 6.5 * U * SS, D / 2 + 6.5 * U * SS], fill=255)
+    return im.filter(ImageFilter.GaussianBlur(0.8 * U * SS)).resize((DOT, DOT), Image.LANCZOS)
 
 
 # Błysk na cały ekran jak w Marmurze (autor: „delikatne pulsowanie na cały ekran”): przy każdym tyknięciu cały obraz na chwilę
 # lekko jaśnieje, a od pulsara rozchodzi się szeroka, słaba poświata.
 ry, rx = np.mgrid[0:H, 0:W].astype(np.float32)
-RADIAL = (np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2) ** 2) / 620.0 ** 2)) * 16)[..., None] * np.array([1.0, 1.0, 1.06], np.float32)
+RADIAL = (np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2) ** 2) / (620.0 * U) ** 2)) * 16)[..., None] * np.array([1.0, 1.0, 1.06], np.float32)
 del rx, ry
 
 dot_cache = {}
-font = ImageFont.truetype(FONT, 22)
+font = ImageFont.truetype(FONT, round(22 * U))
 adv = font.getlength("M") * 0.98  # tracking −2%
 
 
@@ -240,11 +246,11 @@ def draw_text(img, lines, y0, shown, cursor_on, alpha):
     for li, txt in pos:
         txt = txt + ("_" if cursor_on and li == last[0] else "")
         for j, ch in enumerate(txt):
-            d.text((40 + j * adv, y0 + li * LH), ch, font=font, fill=(255, 255, 255, int(255 * alpha)), anchor="lm")
+            d.text((40 * U + j * adv, y0 + li * LH), ch, font=font, fill=(255, 255, 255, int(255 * alpha)), anchor="lm")
     m = Image.new("L", img.size, 0)
-    m.paste(layer.split()[3], (0, 3))  # cień 3 px niżej, 30% czerni, rozmyty
+    m.paste(layer.split()[3], (0, round(3 * U)))  # cień 3 px niżej, 30% czerni, rozmyty
     sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    sh.putalpha(m.point(lambda v: int(v * 0.3)).filter(ImageFilter.GaussianBlur(5)))
+    sh.putalpha(m.point(lambda v: int(v * 0.3)).filter(ImageFilter.GaussianBlur(5 * U)))
     img = Image.alpha_composite(img, sh)
     return Image.alpha_composite(img, layer)
 
@@ -280,7 +286,7 @@ for f in range(NF):
         q = round(1 + 1.6 * math.exp(-(t - last) / 0.12), 2)
         dl = dot_cache.setdefault(q, dot_layer(q))
         a = dl.point(lambda v: int(v * vis))
-        fr.paste((255, 255, 255), (W // 2 - 80, H // 2 - 80, W // 2 + 80, H // 2 + 80), a)
+        fr.paste((255, 255, 255), (W // 2 - DOT // 2, H // 2 - DOT // 2, W // 2 + DOT // 2, H // 2 + DOT // 2), a)
     fr = fr.convert("RGBA")
     for (lines, y0), (a0, b0, e0) in zip(TEXTS, plan):
         fr = text_at(fr, lines, y0, (a0, b0, e0), t)

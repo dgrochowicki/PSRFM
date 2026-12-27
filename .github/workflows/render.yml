@@ -53,19 +53,22 @@ jobs:
           j() { node -e "console.log(require('./tools/render.json')['$1'])"; }
           PSR=${IN_PSR:-$(j psr)}; MIN=${IN_MIN:-$(j min)}; STYLE=${IN_STYLE:-$(j style)}; FPS=${IN_FPS:-$(j fps)}
           PARTS=$(j parts); [ "$PARTS" = "undefined" ] && PARTS=""
-          N=${PARTS:-$(node -e "console.log(Math.max(1, Math.ceil($MIN / 12)))")}
+          N=${PARTS:-$(node -e "console.log(Math.max(1, Math.ceil($MIN / 6)))")} # po 6 min: przy 1440p kawałek 7,5 min liczyłby się ok. 4 h (1080p: 2 h)
           NAME="$PSR-$STYLE-$(date -u +%Y-%m-%d-%H%M)"
           GENRE=$(j genre); G=""; [ "$GENRE" != "undefined" ] && G=" --genre ${GENRE// /_}" # nazwa gatunku na filmie (spacje jako _)
           [ "$(j tour)" = "true" ] && G="$G --tour" # Lot: wycieczka po niebie wokół pulsara
           J=$(j jasno); [ "$J" != "undefined" ] && G="$G --jasno $J" # Lot: jaśniej na filmie
           DO=$(j dane_od); [ "$DO" != "undefined" ] && G="$G --dane-od $DO" # napisy z danymi od tej sekundy (pod intro, #3)
+          # Rozmiar: filmy na YouTube w 1440p (autor, 27.12.2026: przy 1080p YouTube robi kwadraty w ciemnym tle i przy napisach;
+          # od 1440p daje kilka razy więcej danych i lepszy kodek, także widzom w 1080p). "rozmiar": "1920x1080" w zamówieniu, gdy inaczej.
+          SZ=$(j rozmiar); [ "$SZ" = "undefined" ] && SZ="2560x1440"; G="$G --size $SZ"
           echo "args=--psr $PSR --min $MIN --style $STYLE --fps $FPS$G" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           # "dzwiek_z": numer przebiegu: ten sam dźwięk, dane i zdarzenia, liczy się tylko obraz (autor, 11.12.2026:
           # ten sam film J0437 jeszcze raz, jaśniej). Paczka „dzwiek” żyje 2 dni.
           DZ=$(j dzwiek_z); [ "$DZ" != "undefined" ] && echo "from=$DZ" >> "$GITHUB_OUTPUT"
           echo "parts=$(node -e "console.log(JSON.stringify([...Array($N).keys()]))")" >> "$GITHUB_OUTPUT"
-          echo "::notice title=Zamówienie::$PSR, $MIN min, $STYLE, $FPS kl./s, $N kawałków obrazu"
+          echo "::notice title=Zamówienie::$PSR, $MIN min, $STYLE, $SZ, $FPS kl./s, $N kawałków obrazu"
       - uses: actions/download-artifact@v4
         if: steps.plan.outputs.from != ''
         with:
