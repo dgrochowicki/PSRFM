@@ -224,3 +224,18 @@ Dozór: 100 przerw, prawie wszystkie drobne przy odświeżeniu strony (15:00:18 
 Poza odświeżeniem jedna dłuższa: **742 ms o 16:52:05**, znowu w 4.–5. sekundzie minuty, wątek dźwięku 59,5% (zwykle 42–46).
 Zdarzenia wokół niej nic szczególnego: nuty 2–2,5/s (szczyt 5 o 51:57), akord 51:58, dane dopiero 52:16, forma 52:18.
 **Wniosek: przerwy nie wywołuje zmiana akordu, nowa nuta ani dane**; zbieramy dalej, transmisja się nie tnie (autor: reagujemy przy groźbie cięcia).
+
+## 27.12.2026: odświeżanie nie rusza, bo jsDelivr blokuje serwer (26.12 22:20 – 27.12 21:30 UTC)
+
+OVH, B0809, Lot. Usługa od 23.12 21:00 UTC bez restartu, rozłączeń 0, spóźnione kroki 0, strona 27,5–29,4 kl./s, ffmpeg 30,
+CPU do 65%. Przerwy w dźwięku (dozór): 280 przez dobę, prawie wszystkie przy odświeżaniu (najdłuższe 1146 ms o 03:00, 1088 ms
+o 09:00, 1171 ms o 15:00, 1007 ms o 21:00), poza nim jedna: 742 ms o 01:30:03.
+
+**Odświeżenia o 15:00 i 21:00 UTC nie ruszyły** („błąd strony: Tone is not defined”, `ERR_BLOCKED_BY_RESPONSE.NotSameOrigin`):
+jsDelivr (Cloudflare) zwraca adresowi serwera 403 z `cf-mitigated: challenge` (z innej sieci 200). Transmisja grała dalej
+na starej stronie (tak ma działać), ale ta rośnie: o 21:30 Chrome 5,2 GB przy 7,7 GB RAM (po udanym odświeżeniu ok. 1,4 GB),
+więc przy kolejnych nieudanych odświeżeniach groziło zabraknięcie pamięci.
+
+Wniosek i zmiana: `broadcast.html` bierze Tone.js 14.8.49 z kopii w repo (`vendor/tone-14.8.49.js`, ten sam plik, MIT),
+nie z jsDelivr. Serwer podaje go z dysku, więc zadziała przy najbliższym odświeżeniu (03:00 UTC) bez restartu usługi.
+Aplikacja dla słuchaczy dalej bierze Tone z jsDelivr (u nich działa).
