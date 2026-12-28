@@ -239,3 +239,6 @@ więc przy kolejnych nieudanych odświeżeniach groziło zabraknięcie pamięci.
 Wniosek i zmiana: `broadcast.html` bierze Tone.js 14.8.49 z kopii w repo (`vendor/tone-14.8.49.js`, ten sam plik, MIT),
 nie z jsDelivr. Serwer podaje go z dysku, więc zadziała przy najbliższym odświeżeniu (03:00 UTC) bez restartu usługi.
 Aplikacja dla słuchaczy dalej bierze Tone z jsDelivr (u nich działa).
+
+Sprawdzenie 28.12.2026, 03:00 UTC: odświeżanie z Tone.js z repo ruszyło („nowa strona po 7.7 s, Chrome 6371 → 1425 MB”),
+usługa bez restartu. Przed nim Chrome urósł do 6,4 GB (18 h bez odświeżenia).
