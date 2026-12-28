@@ -40,7 +40,7 @@ def flashes(d):
 segs, n = [], len(ST)
 for i, d in enumerate(DIRS):
     fl = flashes(d)
-    a = meta["f0"] if i == 0 else next(x for x in fl if x >= 1.0)
+    a = meta["f0"] if i == 0 else next((x for x in fl if x >= 1.0), 1.0)  # J0437: bez bitu i bez cięć w zapisie, więc od 1 s
     want = SEG + (XF if i == 0 else 0) + (XO if i == n - 1 else 0)
     b = next((x for x in fl if x >= a + want), a + want)
     if b - (a + want) > 1.0:  # Vela: w zapisie co 64. błysk (5,7 s); prawdziwe błyski są co 0,09 s, więc tnie się po czasie
