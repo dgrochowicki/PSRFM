@@ -45,6 +45,10 @@ for i, d in enumerate(DIRS):
     b = next((x for x in fl if x >= a + want), a + want)
     if b - (a + want) > 1.0:  # Vela: w zapisie co 64. błysk (5,7 s); prawdziwe błyski są co 0,09 s, więc tnie się po czasie
         b = a + want
+    cf = os.path.join(d, "ciecie.json")  # render ze skrętem kamery (--skret-…) policzył odcinek sam i tam skręca kamera
+    if os.path.exists(cf):
+        c = json.load(open(cf))
+        a, b = (a if i == 0 else c["a"]), c["b"]
     segs.append((video_of(d), a, b))
     print(f"{ST[i]['psr']}: {a:.3f}–{b:.3f} s ({b - a:.2f} s)")
 

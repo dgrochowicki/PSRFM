@@ -74,8 +74,36 @@ function fltInit(B, cx, cy, f) {
 }
 
 // Kreska: kierunek i długość z ruchu na ekranie (ok. 0,4 s ruchu), najwyżej cap pikseli.
+// Szybki skręt kamery przy zmianie stacji w Shorcie (tools/render.mjs --skret, autor 28.12.2026: „szybki ruch kamery jak przy
+// zmianie pulsara, a nie cięcie”): pod koniec odcinka kamera przyspiesza w stronę następnego pulsara aż do połowy drogi, tam jest
+// cięcie, a następny odcinek zaczyna od tej połowy i hamuje na swoim pulsarze. W trakcie gwiazdy ciągną krótkie smugi.
+function fltSlerp(a, b, u) {
+  const w = Math.acos(clamp(fltDot(a, b), -1, 1));
+  if (w < 1e-6) return a;
+  const sa = Math.sin((1 - u) * w) / Math.sin(w), sb = Math.sin(u * w) / Math.sin(w);
+  return fltNorm(a.map((v, i) => v * sa + b[i] * sb));
+}
+function fltWhip(fwd, T) {
+  const w = window.__fltWhip;
+  FLT.capK = 1;
+  if (!w) return fwd;
+  const D = w.d, mid = (o) => fltSlerp(fltDir(o[0], o[1]), fltDir(psr.ra, psr.dec), 0.5);
+  if (w.z && T >= w.a && T < w.a + D) { // wejście: od połowy drogi z poprzedniego pulsara, hamowanie (1 − (1 − u)²)
+    const u = (T - w.a) / D, m = mid(w.z), ang = Math.acos(clamp(fltDot(m, fwd), -1, 1));
+    FLT.capK = 1 + Math.min(14, (2 * (1 - u) * ang / D) * 5);
+    return fltSlerp(m, fwd, 1 - (1 - u) * (1 - u));
+  }
+  if (w.z && T < w.a) return mid(w.z);
+  if (w.do && T > w.b - D) { // wyjście: przyspieszanie (u²) do połowy drogi do następnego
+    const u = Math.min(1, (T - (w.b - D)) / D), m = mid(w.do), ang = Math.acos(clamp(fltDot(m, fwd), -1, 1));
+    FLT.capK = 1 + Math.min(14, (2 * u * ang / D) * 5);
+    return fltSlerp(fwd, m, u * u);
+  }
+  return fwd;
+}
 function fltDash(sx, sy, px0, py0, dt, cap, w, col, a) {
   let ex = sx, ey = sy;
+  cap *= FLT.capK || 1;
   if (px0 === px0) {
     const dx = (sx - px0) / Math.max(dt, 1e-3) * 0.4, dy = (sy - py0) / Math.max(dt, 1e-3) * 0.4, len = Math.hypot(dx, dy);
     const s = len > cap ? cap / len : 1;
@@ -114,7 +142,7 @@ function drawFlight(dt, time) {
     FLT.fwd = fltNorm(FLT.fwd.map((v, i) => v * c + k[i] * s + ax[i] * d * (1 - c)));
   }
   FLT.roll = 0.18 * Math.sin(T * 0.011) + 0.06 * Math.sin(T * 0.029 + 1);
-  const B = fltBasis(FLT.fwd, FLT.roll);
+  const B = fltBasis(fltWhip(FLT.fwd, T), FLT.roll);
   if (!FLT.cam) FLT.cam = [0, 0, 0];
   if (!FLT.p) fltInit(B, cx, cy, f);
 
@@ -147,7 +175,8 @@ function drawFlight(dt, time) {
     const a = clamp((0.95 - s.mag * 0.13) * (0.9 + 0.1 * Math.sin(T * 1.3 + s.ph)) * sky, 0.1, 1), w = Math.max(0.7, 2.3 - s.mag * 0.3);
     const col = south > 0.05 ? mix(s.c, ROSE, south * 0.5).match(/\d+/g).slice(0, 3).map(Number).map((x) => x & ~7) : s.c;
     fltDash(sx, sy, px0, py0, dt, 2.5, w * wide, col, a);
-    const gm = cov ? 4.2 : 2.2 + (fb - 1) * 1.5; // na filmie poświatę mają też słabsze gwiazdy
+    // na filmie poświatę mają też słabsze gwiazdy; --poswiata (Short, autor 28.12.2026: „dużo mniej świecących gwiazd”) ustawia próg
+    const gm = cov ? 4.2 : window.__fltGlowMag || 2.2 + (fb - 1) * 1.5;
     if (s.mag < gm) {
       const q = (5 + (gm - s.mag) * (cov ? 7 : 5)) * wide;
       ctx.globalAlpha = clamp(a * 0.6, 0, 1);

@@ -34,7 +34,12 @@ jobs:
           export FFMPEG=$(which ffmpeg)
           N=$(jq '.stacje | length' tools/short-intro.json)
           st() { jq -r ".stacje[$1].$2 // empty" tools/short-intro.json; }
-          opt() { local o="--psr $(st $1 psr) --style $(st $1 styl)"; J=$(st $1 jasno); [ -n "$J" ] && o="$o --jasno $J"; [ "$(st $1 tour)" = "true" ] && o="$o --tour"; echo "$o"; }
+          opt() { local o="--psr $(st $1 psr) --style $(st $1 styl)"; J=$(st $1 jasno); [ -n "$J" ] && o="$o --jasno $J"; [ "$(st $1 tour)" = "true" ] && o="$o --tour"; G=$(jq -r '.poswiata // empty' tools/short-intro.json); [ -n "$G" ] && o="$o --poswiata $G"
+            if [ "$(jq -r '.skret // false' tools/short-intro.json)" = "true" ]; then # skręt kamery zamiast cięcia (tylko Lot)
+              local w=$(jq -r ".sekundy // 7" tools/short-intro.json); [ $1 = 0 ] && w=$(jq -r "$w + (.przejscie // 1.5)" tools/short-intro.json) && o="$o --skret-pierwsza"
+              [ $1 = $((N - 1)) ] && w=$(jq -r "$w + 1" tools/short-intro.json); o="$o --skret-po $w"
+              [ $1 -gt 0 ] && o="$o --skret-z $(st $(($1 - 1)) psr)"; [ $1 -lt $((N - 1)) ] && o="$o --skret-do $(st $(($1 + 1)) psr)"
+            fi; echo "$o"; }
           R="node tools/render.mjs --size 1080x1920 --clean --fps 30"
           # pierwsza stacja (z intro) dłużej: intro wyrównuje głośność na 20 s od pierwszego błysku
           $R $(opt 0) --min 0.5 --name s0 2>&1 | tail -3
@@ -53,7 +58,7 @@ jobs:
           S0=$(jq -r '.stacje[0].psr' tools/short-intro.json)
           read RA DEC < <(python3 -c "import re;p=open('js/pulsars.js').read();m=re.search(r'id: \"$S0\".*?ra: ([\d.\-]+), dec: ([\d.\-]+)',p,re.S);print(*m.groups())")
           mkdir -p out
-          export INTRO_SHORT=1 INTRO_EXT=$(jq -r '.przejscie // 1.5' tools/short-intro.json) OUTRO="$(jq -c '.koniec' tools/short-intro.json)"
+          export KLIK=$(jq -r '.klik // 1' tools/short-intro.json) INTRO_SHORT=1 INTRO_EXT=$(jq -r '.przejscie // 1.5' tools/short-intro.json) OUTRO="$(jq -c '.koniec' tools/short-intro.json)"
           INTRO_ONLY=out/intro.json python3 tools/intro.py "$(ls renders/s0/*.mp4)" renders/tick renders/mel renders/full "$RA" "$DEC" \
             font/JetBrainsMono-Medium.ttf out/x.mp4 | tee wynik.txt
           N=$(jq '.stacje | length' tools/short-intro.json)

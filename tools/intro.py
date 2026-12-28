@@ -151,7 +151,7 @@ def clicks_for(items, n):
 clicks = clicks_for([(TEXTS[i][0], plan[i]) for i in range(3)], n)
 ref = np.sqrt(np.mean(tick[int(T1 * SR):] ** 2)) or 0.05
 act = clicks[np.abs(clicks) > 1e-6]
-cscale = 0.32 * ref / (np.sqrt(np.mean(act ** 2)) if len(act) else 1)  # ok. −10 dB pod tykaniem
+cscale = 0.32 * float(os.environ.get("KLIK", "1") or 1) * ref / (np.sqrt(np.mean(act ** 2)) if len(act) else 1)  # ok. −10 dB pod tykaniem; KLIK: mnożnik (Short, autor 28.12.2026: „głośniejsze pisanie”)
 clicks *= cscale
 intro_audio = music + np.stack([clicks, clicks], 1) * np.array([0.95, 1.0])
 pk = float(np.max(np.abs(intro_audio))) or 1
