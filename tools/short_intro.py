@@ -17,6 +17,11 @@ ST = cfg["stacje"]
 assert len(ST) == len(DIRS), "tyle katalogów, ile stacji"
 SEG = float(cfg.get("sekundy", 7))
 L, XF, OUTRO = meta["L"], meta["ext"], meta["outro"]  # XF: przenikanie intro → pierwsza stacja
+# "bez_intro": true (Short „od najszybszego do najwolniejszego”, autor 29.12.2026: „odwrotnie, wówczas przykujemy uwagę, a na koniec
+# wyjaśnimy, o co chodzi”): od razu pierwsza stacja, bez intro; odcinki z ciecie.json (render ze skrętem kamery).
+BEZ = bool(cfg.get("bez_intro"))
+if BEZ:
+    XF = 0
 XO = 1.0  # przenikanie ostatniej stacji w zakończenie; dźwięk gaśnie przez FO
 FO = 1.4
 W, H, FPS = 1080, 1920, 30
@@ -41,14 +46,14 @@ segs, n = [], len(ST)
 for i, d in enumerate(DIRS):
     fl = flashes(d)
     a = meta["f0"] if i == 0 else next((x for x in fl if x >= 1.0), 1.0)  # J0437: bez bitu i bez cięć w zapisie, więc od 1 s
-    want = SEG + (XF if i == 0 else 0) + (XO if i == n - 1 else 0)
+    want = float(ST[i].get("sekundy", SEG)) + (XF if i == 0 else 0) + (XO if i == n - 1 else 0)
     b = next((x for x in fl if x >= a + want), a + want)
     if b - (a + want) > 1.0:  # Vela: w zapisie co 64. błysk (5,7 s); prawdziwe błyski są co 0,09 s, więc tnie się po czasie
         b = a + want
     cf = os.path.join(d, "ciecie.json")  # render ze skrętem kamery (--skret-…) policzył odcinek sam i tam skręca kamera
     if os.path.exists(cf):
         c = json.load(open(cf))
-        a, b = (a if i == 0 else c["a"]), c["b"]
+        a, b = (a if i == 0 and not BEZ else c["a"]), c["b"]
     segs.append((video_of(d), a, b))
     print(f"{ST[i]['psr']}: {a:.3f}–{b:.3f} s ({b - a:.2f} s)")
 
@@ -56,10 +61,17 @@ for i, d in enumerate(DIRS):
 font = ImageFont.truetype(FONT, round(22 * U))
 X, Y, LH = 40 * U, (729 - 3 * 29) * U, 29 * U
 pngs = []
+big = ImageFont.truetype(FONT.replace("Regular", "Medium"), round(64 * U))
 for i, st in enumerate(ST):
     im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
-    for k, t in enumerate(st["info"]):
+    if "liczba" in st:  # duża liczba na środku (tempo w BPM), pod nią jednostka i nazwa pulsara
+        cy = H * 0.40
+        rows = [(st["liczba"], big, 255, 0), ("BPM", font, 230, 78 * U), (st.get("podpis", ""), font, 190, 112 * U)]
+        for t, f_, al, dy in rows:
+            d.text((W / 2, cy + dy), t, font=f_, fill=(255, 255, 255, al), anchor="mm")
+            ds.text((W / 2, cy + dy + 3 * U), t, font=f_, fill=(0, 0, 0, 170), anchor="mm")
+    for k, t in enumerate(st.get("info", [])):
         d.text((X, Y + k * LH), t, font=font, fill=(255, 255, 255, 255 if k == 0 else 215), anchor="lm")
         ds.text((X, Y + k * LH + 2 * U), t, font=font, fill=(0, 0, 0, 150), anchor="lm")
     p = os.path.join(os.path.dirname(os.path.abspath(OUT)), f"info-{i}.png")
@@ -79,9 +91,11 @@ fc = [f"[0:v]{V},split[ia][ib]", f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0]"
       f"[ib]trim=start={L:.4f},setpts=PTS-STARTPTS,format=yuva420p,fade=t=out:st=0:d={XF:.3f}:alpha=1[itail]",
       f"[0:a]{A},asplit[aa][ab]", f"[aa]atrim=end={L:.4f},asetpts=PTS-STARTPTS[a0]",
       f"[ab]atrim=start={L:.4f},asetpts=PTS-STARTPTS,afade=t=out:d={XF:.3f}[atail]"]
+if BEZ:  # intro nieużywane (wejście 0 zostaje tylko dla numeracji)
+    fc = []
 for i, (v, a, b) in enumerate(segs):
     k, dur = i + 1, b - a
-    first, last = i == 0, i == n - 1
+    first, last = i == 0 and not BEZ, i == n - 1
     fc.append(f"[{k}:v]trim=start={a:.4f}:end={b:.4f},setpts=PTS-STARTPTS,{V}[s{k}]")
     fc.append(f"[{io + 1 + i}:v]trim=duration={dur:.4f},format=rgba[i{k}]")
     if first:  # niebo z pulsarem gaśnie nad stacją, informacja dopiero po przenikaniu
@@ -105,7 +119,8 @@ fc.append(f"[{io}:v]{V}[ov]")
 fc.append(f"[v{lastk}][ov]xfade=transition=fade:duration={XO}:offset={ldur - XO:.4f}[vend]")
 fc.append(f"[{io}:a]{A}[oa]")
 fc.append(f"[a{lastk}][oa]acrossfade=d={XO}:c1=nofade:c2=nofade[aend]")
-fc.append("".join(f"[v{k}][a{k}]" for k in range(n)) + f"[vend][aend]concat=n={n + 1}:v=1:a=1[v][ac]")
+ks = range(1, n) if BEZ else range(n)
+fc.append("".join(f"[v{k}][a{k}]" for k in ks) + f"[vend][aend]concat=n={len(ks) + 1}:v=1:a=1[v][ac]")
 fc.append("[ac]alimiter=limit=0.89:attack=5:release=50:level=false[a]")
 args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow",
          "-crf", os.environ.get("CRF", "18"), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", OUT]

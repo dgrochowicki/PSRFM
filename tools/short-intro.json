@@ -1,51 +1,21 @@
 {
  "stacje": [
-  {
-   "psr": "B0809",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "info": [
-    "PSR B0809+74",
-    "AMBIENT",
-    "46.4 BPM",
-    "1,400 light-years away"
-   ]
-  },
-  {
-   "psr": "J0437",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "info": [
-    "PSR J0437−4715",
-    "EXPERIMENTAL AMBIENT",
-    "173.7 FLASHES/S",
-    "510 light-years away"
-   ]
-  },
-  {
-   "psr": "J2144",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "info": [
-    "PSR J2144−3933",
-    "DRONE",
-    "7.05 BPM",
-    "520 light-years away"
-   ]
-  }
+  {"psr": "Ter5", "styl": "flight", "jasno": 3, "tour": true, "od": 5, "sekundy": 2, "liczba": "42,981", "podpis": "PSR J1748−2446ad · Terzan 5"},
+  {"psr": "J0437", "styl": "flight", "jasno": 3, "tour": true, "od": 4, "sekundy": 2, "liczba": "10,421", "podpis": "PSR J0437−4715"},
+  {"psr": "Crab", "styl": "flight", "jasno": 3, "tour": true, "od": 3, "sekundy": 2, "liczba": "1,772", "podpis": "Crab Pulsar"},
+  {"psr": "Vela", "styl": "flight", "jasno": 3, "tour": true, "od": 3, "sekundy": 2.5, "liczba": "671", "podpis": "Vela Pulsar"},
+  {"psr": "B2255", "styl": "flight", "jasno": 3, "tour": true, "od": 2, "sekundy": 3, "liczba": "163", "podpis": "PSR B2255+58"},
+  {"psr": "B0329", "styl": "flight", "jasno": 3, "tour": true, "od": 2, "sekundy": 3.5, "liczba": "84", "podpis": "PSR B0329+54"},
+  {"psr": "J2144", "styl": "flight", "jasno": 3, "tour": true, "od": 4, "przed": 1.5, "sekundy": 4, "liczba": "7.05", "podpis": "PSR J2144−3933"}
  ],
+ "bez_intro": true,
+ "intro_z": 5,
  "tick": "Stopa",
- "sekundy": 5,
  "przejscie": 1.5,
- "koniec": [
-  "Ambient from real pulsars",
-  "Live 24/7 on @psrfm"
- ],
- "uwaga": "28.12.2026, Short ambientowy (autor: „cały we Flight i ambientach”): stacje z kanału w Locie, jaśniej niż na filmach (w pionie Lot był ciemny i pusty) i z wycieczką kamery; poprzedni Short (B0626 Struny, B0329 Marmur, B0809 Lot) w historii gita, 0a195a5 klik: głośność pisania (mnożnik); poswiata: poświata tylko na gwiazdach jaśniejszych niż ta wielkość (2,2 jak w aplikacji); skret: szybki skręt kamery do następnego pulsara zamiast cięcia (Lot).",
+ "koniec": ["These were real pulsars", "Each flash is a beat", "Live 24/7 on @psrfm"],
  "klik": 1.8,
  "poswiata": 2.2,
- "skret": true
+ "skret": true,
+ "skret_czas": 0.5,
+ "uwaga": "Short „od najszybszego do najwolniejszego” (autor, 29.12.2026: Lot, BPM wszędzie). bez_intro: od razu pierwsza stacja, intro.py liczy tylko zakończenie (z dźwięku stacji intro_z). Przy stacji: od = odcinek od pierwszego błysku po tej chwili (szybkie stacje później, bo ich dźwięk narasta), przed = odcinek zaczyna się tyle przed tym błyskiem, sekundy = długość odcinka, liczba/podpis = duża liczba BPM na środku. skret_czas: długość skrętu kamery na brzegu odcinka. Poprzednie zamówienie (Short_02, ambient) w historii gita. klik, poswiata, skret jak w Short_02."
 }

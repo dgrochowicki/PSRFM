@@ -415,18 +415,21 @@ if (AUDIO_ONLY) { await browser.close(); srv.close(); process.exit(0); }
 // Odcinek tej stacji liczony tak jak w short_intro.py (od pierwszego błysku po 1 s, u pierwszej od pierwszego błysku, do pierwszego
 // błysku po <s>), a na jego brzegach kamera skręca do poprzedniego i następnego pulsara (js/visual/flight.js, fltWhip). Odcinek idzie
 // do ciecie.json, short_intro.py tnie dokładnie tam.
+// --skret-od <s>: odcinek od pierwszego błysku po tej chwili (domyślnie 1 s; szybkie stacje później, bo dźwięk narasta),
+// --skret-przed <s>: odcinek zaczyna się tyle przed tym błyskiem (J2144: chwila ciszy i uderzenie), --skret-czas <s>: długość skrętu.
 const WHIP_Z = arg("skret-z", ""), WHIP_DO = arg("skret-do", ""), WHIP_PO = parseFloat(arg("skret-po", "0")) || 0;
+const WHIP_OD = parseFloat(arg("skret-od", "1")), WHIP_PRZED = parseFloat(arg("skret-przed", "0")) || 0, WHIP_D = parseFloat(arg("skret-czas", "0.8")) || 0.8;
 if (WHIP_Z || WHIP_DO) {
-  const cut = await page.evaluate(([z, nx, po, first]) => {
+  const cut = await page.evaluate(([z, nx, po, first, od, przed, dd]) => {
     const dir = (id) => { if (!id) return null; const p = PULSARS.find((x) => x.id === id); if (!p) throw new Error("Nie ma pulsara " + id); return [p.ra, p.dec]; };
     let fl = window.__ev.filter((e) => e[1] === "pulse").map((e) => e[0]).sort((x, y) => x - y);
     if (!fl.length) fl = window.__ev.filter((e) => e[1] === "beat" || e[1] === "cut").map((e) => e[0]).sort((x, y) => x - y);
-    const a = first ? fl[0] : (fl.find((x) => x >= 1.0) ?? 1.0);
+    const a = Math.max(0, (first && fl.length ? fl[0] : (fl.find((x) => x >= od) ?? od)) - przed);
     let b = fl.find((x) => x >= a + po) ?? a + po;
     if (b - (a + po) > 1.0) b = a + po;
-    window.__fltWhip = { z: dir(z), do: dir(nx), a, b, d: 0.8 };
+    window.__fltWhip = { z: dir(z), do: dir(nx), a, b, d: dd };
     return { a, b };
-  }, [WHIP_Z, WHIP_DO, WHIP_PO, process.argv.includes("--skret-pierwsza")]);
+  }, [WHIP_Z, WHIP_DO, WHIP_PO, process.argv.includes("--skret-pierwsza"), WHIP_OD, WHIP_PRZED, WHIP_D]);
   fs.writeFileSync(path.join(DIR, "ciecie.json"), JSON.stringify(cut));
   log(`skręt kamery: odcinek ${cut.a.toFixed(3)}–${cut.b.toFixed(3)} s, z ${WHIP_Z || "-"} do ${WHIP_DO || "-"}`);
 }
