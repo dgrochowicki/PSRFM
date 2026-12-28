@@ -83,6 +83,9 @@ for i, (v, a, b) in enumerate(segs):
     if first:  # niebo z pulsarem gaśnie nad stacją, informacja dopiero po przenikaniu
         fc.append(f"[s{k}][itail]overlay=0:0:eof_action=pass[s{k}x]")
         fc.append(f"[s{k}x][i{k}]overlay=0:0:shortest=1:enable='gte(t,{XF:.3f})',{V}[v{k}]")
+    elif last:  # informacja gaśnie przed przenikaniem w zakończenie, żeby nie nakładała się na jego tekst
+        fc.append(f"[i{k}]fade=t=out:st={dur - XO - 0.4:.4f}:d=0.4:alpha=1[i{k}f]")
+        fc.append(f"[s{k}][i{k}f]overlay=0:0:shortest=1,{V}[v{k}]")
     else:
         fc.append(f"[s{k}][i{k}]overlay=0:0:shortest=1,{V}[v{k}]")
     at = f"[{k}:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{A}"

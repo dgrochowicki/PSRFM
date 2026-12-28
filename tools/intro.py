@@ -356,7 +356,7 @@ assert enc.wait() == 0
 outro = None
 if os.environ.get("OUTRO"):
     olines = json.loads(os.environ["OUTRO"])
-    opl = timing(olines, 0.6)
+    opl = timing(olines, 1.2)  # dopiero po przenikaniu ze stacją (1 s), żeby nie nakładał się na informację (autor, 28.12.2026)
     LO = opl[2] + FADE + 0.9
     no = int(round(LO * SR))
     oc = clicks_for([(olines, opl)], no) * cscale
