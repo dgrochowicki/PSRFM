@@ -1,0 +1,73 @@
+# Short z intro (autor, 28.12.2026): intro filmów w pionie, potem kilka stacji w Marmurze z twardym cięciem na błysk i informacją
+# po lewej. Ustawienia: tools/short-intro.json; sklejenie: tools/short_intro.py, intro: tools/intro.py (INTRO_ONLY).
+# Rusza po zmianie tools/short-intro.json, tools/short_intro.py albo tego pliku. Wynik: paczka „short-intro” i podgląd bez logowania
+# na gałęzi „short-intro” (short.mp4, klatki.jpg).
+name: Short z intro
+on:
+  workflow_dispatch:
+  push:
+    branches: [techno]
+    paths: ["tools/short-intro.json", "tools/short_intro.py", ".github/workflows/short-intro.yml"]
+permissions:
+  contents: write
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Google Chrome, ffmpeg, Pillow i czcionki
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          pip install -q pillow numpy
+          curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
+          unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Medium.ttf fonts/ttf/JetBrainsMono-Regular.ttf -d font
+      - name: Stacje w pionie (Marmur, te same dane)
+        shell: bash
+        run: |
+          set -o pipefail
+          export FFMPEG=$(which ffmpeg)
+          S=($(jq -r '.stacje[]' tools/short-intro.json))
+          R="node tools/render.mjs --size 1080x1920 --clean --style marble --fps 30"
+          # pierwsza stacja (z intro) dłużej: intro wyrównuje głośność na 20 s od pierwszego błysku
+          $R --psr "${S[0]}" --min 0.5 --name s0 2>&1 | tail -3
+          D=renders/s0/dane.json
+          for i in $(seq 1 $((${#S[@]} - 1))); do $R --psr "${S[$i]}" --min 0.25 --data $D --name s$i > s$i.log 2>&1 & done
+          A="node tools/render.mjs --psr ${S[0]} --data $D --min 0.5 --lufs off --audio-only"
+          $A --name tick --solo Stopa > tick.log 2>&1 &
+          $A --name mel --solo Melodia > mel.log 2>&1 &
+          $A --name full > full.log 2>&1 &
+          wait || true
+          for f in s*.log tick.log mel.log full.log; do tail -2 $f; done
+          ls renders/*
+      - name: Intro w pionie i sklejenie
+        shell: bash
+        run: |
+          S0=$(jq -r '.stacje[0]' tools/short-intro.json)
+          read RA DEC < <(python3 -c "import re;p=open('js/pulsars.js').read();m=re.search(r'id: \"$S0\".*?ra: ([\d.\-]+), dec: ([\d.\-]+)',p,re.S);print(*m.groups())")
+          mkdir -p out
+          INTRO_ONLY=out/intro.json python3 tools/intro.py "$(ls renders/s0/*.mp4)" renders/tick renders/mel renders/full "$RA" "$DEC" \
+            font/JetBrainsMono-Medium.ttf out/x.mp4 | tee wynik.txt
+          N=$(jq '.stacje | length' tools/short-intro.json)
+          python3 tools/short_intro.py out/intro.json font/JetBrainsMono-Regular.ttf out/short.mp4 $(for i in $(seq 0 $((N - 1))); do echo renders/s$i; done) | tee -a wynik.txt
+          ffprobe -v error -show_entries format=duration,size:stream=width,height -of default=nw=1 out/short.mp4 | tr '\n' ' ' >> wynik.txt
+          ffmpeg -hide_banner -nostats -i out/short.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
+          echo "::notice title=Short gotowy::$(tr '\n' ' ' < wynik.txt)"
+          mkdir -p podglad && cp out/short.mp4 podglad/
+          ffmpeg -v error -i out/short.mp4 -vf "fps=1/2,scale=216:-1,tile=6x4" -frames:v 1 -q:v 3 podglad/klatki.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-intro
+          path: out/short.mp4
+          retention-days: 14
+      - name: Podgląd na gałąź „short-intro”
+        run: |
+          cd podglad && git init -q && git checkout -q -b short-intro
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -q -m "Short ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" short-intro

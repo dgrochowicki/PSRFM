@@ -2,5 +2,6 @@
  "z": 52132514126,
  "psr": "B0626",
  "tick": "Stopa",
- "uwaga": "27.12.2026: intro do filmu B0626+24 Deep house w 1440p (CRF 18), cały film"
+ "uwaga": "28.12.2026: sprawdzenie intro.py po zmianach pod Shorta (pion, INTRO_ONLY) na filmie 1440p, tylko 20 s filmu",
+ "podglad": 20
 }

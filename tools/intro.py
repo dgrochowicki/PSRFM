@@ -149,11 +149,11 @@ s = t[t.index("SKYDATA=") + 8:]
 sky = json.loads(s[: s.rindex("}") + 1])["stars"]
 ra0, de0 = math.radians(RA * 15), math.radians(DEC)
 FOVW = math.radians(78)  # szerzej, bo przy obrocie kadr jest przybliżony o ok. 1,3 (widać ok. 64°)
-fpx = (W / 2) / math.tan(FOVW / 2)
+fpx = (max(W, H) / 2) / math.tan(FOVW / 2)  # kąt na dłuższym boku (w pionie, w Shorcie, na wysokości)
 S2 = 2  # niebo liczone dwa razy większe, żeby powolne przybliżanie było gładkie
 base = Image.new("RGB", (W * S2, H * S2), (8, 8, 13))
 dr = ImageDraw.Draw(base)
-for _ in range(int(2600 * U * U)):  # słabe tło jak w projekcie (pył drobnych gwiazd)
+for _ in range(int(2600 * W * H / (1920 * 1080))):  # gęstość pyłu jak przy 1920×1080  # słabe tło jak w projekcie (pył drobnych gwiazd)
     x, y, a = rng.uniform(0, W * S2), rng.uniform(0, H * S2), rng.uniform(0.08, 0.32)
     r = rng.uniform(0.6, 1.3) * U * S2 / 2
     c = int(255 * a)
@@ -222,7 +222,7 @@ def dot_layer(q):
 # Błysk na cały ekran jak w Marmurze (autor: „delikatne pulsowanie na cały ekran”): przy każdym tyknięciu cały obraz na chwilę
 # lekko jaśnieje, a od pulsara rozchodzi się szeroka, słaba poświata.
 ry, rx = np.mgrid[0:H, 0:W].astype(np.float32)
-RADIAL = (np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2) ** 2) / (620.0 * U) ** 2)) * 16)[..., None] * np.array([1.0, 1.0, 1.06], np.float32)
+RADIAL = (np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2) ** 2) / (620.0 * min(W, H) / 1080) ** 2)) * 16)[..., None] * np.array([1.0, 1.0, 1.06], np.float32)
 del rx, ry
 
 dot_cache = {}
@@ -301,6 +301,11 @@ assert enc.wait() == 0
 # ---------- Intro + film od pierwszego błysku ----------
 # Jakość: film przechodzi tu drugi raz przez kompresję, więc CRF 18 i preset medium (26.12.2026 przy CRF 27 i „fast” autor widział
 # artefakty w tle i przy napisach). PODGLAD=<s>: tylko tyle sekund filmu po intro (szybki podgląd, zanim skleimy całość).
+# INTRO_ONLY=<plik.json>: samo intro bez doklejania filmu (Short z kilku stacji, tools/short_intro.py skleja dalej).
+if os.environ.get("INTRO_ONLY"):
+    json.dump({"intro": iv, "f0": f0, "L": L}, open(os.environ["INTRO_ONLY"], "w"))
+    print(f"samo intro: {iv}, film od {f0:.3f} s")
+    sys.exit(0)
 cut = ["-t", os.environ["PODGLAD"]] if os.environ.get("PODGLAD") else []
 run("ffmpeg", "-v", "error", "-y", "-i", iv, "-ss", f"{f0:.4f}", *cut, "-i", FILM, "-filter_complex",
     "[0:v]fps=30,format=yuv420p,setsar=1[v0];"
