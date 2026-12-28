@@ -1,12 +1,12 @@
 {
  "stacje": [
-  { "psr": "B0626", "styl": "strings", "info": ["PSR B0626+24", "DEEP HOUSE", "125.9 BPM", "9,500 light-years away"] },
-  { "psr": "B0329", "styl": "marble", "info": ["PSR B0329+54", "AMBIENT", "84.0 BPM", "5,500 light-years away"] },
-  { "psr": "B0809", "styl": "flight", "jasno": 2, "info": ["PSR B0809+74", "AMBIENT", "46.4 BPM", "1,400 light-years away"] }
+  { "psr": "B0809", "styl": "flight", "jasno": 3, "tour": true, "info": ["PSR B0809+74", "AMBIENT", "46.4 BPM", "1,400 light-years away"] },
+  { "psr": "J0437", "styl": "flight", "jasno": 3, "tour": true, "info": ["PSR J0437−4715", "EXPERIMENTAL AMBIENT", "173.7 FLASHES/S", "510 light-years away"] },
+  { "psr": "J2144", "styl": "flight", "jasno": 3, "tour": true, "info": ["PSR J2144−3933", "DRONE", "7.05 BPM", "520 light-years away"] }
  ],
  "tick": "Stopa",
  "sekundy": 5,
  "przejscie": 1.5,
- "koniec": ["Every pulsar plays its own music", "Live 24/7 on @psrfm"],
- "uwaga": "28.12.2026, czwarta wersja (autor): stacje z kanału w ich stylach (Struny, Marmur, Lot), intro na B0626 z lotem przez pył i szybszym początkiem, Marmur w pionie w skali od krótszego boku, na końcu transmisja"
+ "koniec": ["Ambient from real pulsars", "Live 24/7 on @psrfm"],
+ "uwaga": "28.12.2026, Short ambientowy (autor: „cały we Flight i ambientach”): stacje z kanału w Locie, jaśniej niż na filmach (w pionie Lot był ciemny i pusty) i z wycieczką kamery; poprzedni Short (B0626 Struny, B0329 Marmur, B0809 Lot) w historii gita, 0a195a5"
 }

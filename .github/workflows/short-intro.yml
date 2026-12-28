@@ -34,7 +34,7 @@ jobs:
           export FFMPEG=$(which ffmpeg)
           N=$(jq '.stacje | length' tools/short-intro.json)
           st() { jq -r ".stacje[$1].$2 // empty" tools/short-intro.json; }
-          opt() { local o="--psr $(st $1 psr) --style $(st $1 styl)"; J=$(st $1 jasno); [ -n "$J" ] && o="$o --jasno $J"; echo "$o"; }
+          opt() { local o="--psr $(st $1 psr) --style $(st $1 styl)"; J=$(st $1 jasno); [ -n "$J" ] && o="$o --jasno $J"; [ "$(st $1 tour)" = "true" ] && o="$o --tour"; echo "$o"; }
           R="node tools/render.mjs --size 1080x1920 --clean --fps 30"
           # pierwsza stacja (z intro) dłużej: intro wyrównuje głośność na 20 s od pierwszego błysku
           $R $(opt 0) --min 0.5 --name s0 2>&1 | tail -3
