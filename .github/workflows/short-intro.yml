@@ -53,7 +53,7 @@ jobs:
           S0=$(jq -r '.stacje[0].psr' tools/short-intro.json)
           read RA DEC < <(python3 -c "import re;p=open('js/pulsars.js').read();m=re.search(r'id: \"$S0\".*?ra: ([\d.\-]+), dec: ([\d.\-]+)',p,re.S);print(*m.groups())")
           mkdir -p out
-          export INTRO_EXT=$(jq -r '.przejscie // 1.5' tools/short-intro.json) OUTRO="$(jq -c '.koniec' tools/short-intro.json)"
+          export INTRO_SHORT=1 INTRO_EXT=$(jq -r '.przejscie // 1.5' tools/short-intro.json) OUTRO="$(jq -c '.koniec' tools/short-intro.json)"
           INTRO_ONLY=out/intro.json python3 tools/intro.py "$(ls renders/s0/*.mp4)" renders/tick renders/mel renders/full "$RA" "$DEC" \
             font/JetBrainsMono-Medium.ttf out/x.mp4 | tee wynik.txt
           N=$(jq '.stacje | length' tools/short-intro.json)

@@ -1,53 +1,12 @@
 {
  "stacje": [
-  {
-   "psr": "B0329",
-   "styl": "strings",
-   "info": [
-    "PSR B0329+54",
-    "AMBIENT",
-    "84.0 BPM",
-    "5,500 light-years away"
-   ]
-  },
-  {
-   "psr": "B1706",
-   "styl": "strings",
-   "info": [
-    "PSR B1706−16",
-    "HIP-HOP",
-    "91.9 BPM",
-    "1,800 light-years away"
-   ]
-  },
-  {
-   "psr": "B0626",
-   "styl": "strings",
-   "info": [
-    "PSR B0626+24",
-    "DEEP HOUSE",
-    "125.9 BPM",
-    "9,500 light-years away"
-   ]
-  },
-  {
-   "psr": "Vela",
-   "styl": "flight",
-   "jasno": 2,
-   "info": [
-    "VELA PULSAR",
-    "EXPERIMENTAL",
-    "11.2 FLASHES/S",
-    "910 light-years away"
-   ]
-  }
+  { "psr": "B0626", "styl": "strings", "info": ["PSR B0626+24", "DEEP HOUSE", "125.9 BPM", "9,500 light-years away"] },
+  { "psr": "B0329", "styl": "marble", "info": ["PSR B0329+54", "AMBIENT", "84.0 BPM", "5,500 light-years away"] },
+  { "psr": "B0809", "styl": "flight", "jasno": 2, "info": ["PSR B0809+74", "AMBIENT", "46.4 BPM", "1,400 light-years away"] }
  ],
+ "tick": "Stopa",
  "sekundy": 5,
  "przejscie": 1.5,
- "koniec": [
-  "Every pulsar plays its own music",
-  "Full tracks: @psrfm"
- ],
- "uwaga": "28.12.2026, trzecia wersja (autor: pierwsze bity „jak blacha”, stacje krócej): tykanie B0329 to stopa z kontrabasem (sama stopa ok. 45 Hz na małych głośnikach to tylko trzask), stacje po 5 s",
- "tick": "Stopa,Bas rytmiczny"
+ "koniec": ["Every pulsar plays its own music", "Live 24/7 on @psrfm"],
+ "uwaga": "28.12.2026, czwarta wersja (autor): stacje z kanału w ich stylach (Struny, Marmur, Lot), intro na B0626 z lotem przez pył i szybszym początkiem, Marmur w pionie w skali od krótszego boku, na końcu transmisja"
 }

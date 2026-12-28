@@ -88,7 +88,9 @@ function drawMarble(dt, time) {
   if (!MARBLE) return drawRidges(dt, time); // bez WebGL zostają Grzbiety
   runShader(MARBLE, dt, map(cur.wind, 300, 800, 0.35, 1.3), (gl, U) => {
     gl.uniform1f(U.beat, Math.min(1, vis.pulseT * 0.8 + vis.beatT));
-    gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2));
+    // Render w pionie (Short, 28.12.2026): wzór liczony od wysokości wychodził prawie 2× większy i miękki, więc skala od krótszego
+    // boku jak na komputerze. Tylko w renderach (tools/render.mjs ustawia __marbleMin); aplikacja bez zmian.
+    gl.uniform1f(U.warp, map(cur.dens, 1, 20, 1.5, 3.2) * (window.__marbleMin && H > W ? H / W : 1));
     gl.uniform1f(U.dark, southward());
     gl.uniform1f(U.flare, Math.min(1, vis.flareT * (vis.flareLevel >= 4 ? 1 : 0.6)));
   });

@@ -35,6 +35,12 @@ TEXTS = [
     (["Melody is written by the solar wind", "All data are real"], Y),
 ]
 CPS, HOLD, FADE, GAP = 40.0, 2.4, 0.3, 0.35  # znaki na sekundę, czas na przeczytanie, znikanie, przerwa między planszami
+# INTRO_SHORT=1 (Short, autor 28.12.2026: „początek jest za wolny”): krótsza cisza i pauzy, szybsze wejście z czerni, lot przez
+# pył w stronę pulsara (gwiazdy mijają kamerę), niebo szybciej się obraca i przybliża.
+SHORT = os.environ.get("INTRO_SHORT") == "1"
+if SHORT:
+    HOLD = 1.8
+START, FADEIN = (0.3, 0.3) if SHORT else (0.9, 0.8)
 LH = 29 * U  # wysokość linii przy 22 px (jak napisy filmu)
 
 
@@ -71,7 +77,7 @@ def timing(lines, t):
     return (t, t + n / CPS, t + n / CPS + HOLD)  # start, koniec pisania, koniec planszy
 
 
-plan = [timing(TEXTS[0][0], 0.9)]  # hasło na ciszy
+plan = [timing(TEXTS[0][0], START)]  # hasło na ciszy
 TP = plan[0][2] + FADE + 0.3  # od pierwszego błysku po tej chwili: pulsar i bit
 plan.append(timing(TEXTS[1][0], TP + 0.55))  # „od razu tekst o pulsarze”
 plan.append(timing(TEXTS[2][0], plan[1][2] + FADE + GAP))
@@ -107,11 +113,14 @@ T1 = next(x for x in tick_t if x >= TP)  # pierwszy błysk pulsara w intro; wcze
 # Tykanie od samego początku nagrania (pierwsze uderzenie po ciszy), przesunięte tak, żeby to uderzenie wypadło na T1; siatka
 # błysków ta sama (co P od pierwszego). Wcześniej brane od „off”, a w B0329 stopa brzmi 1,5 s przy odstępie 0,71 s: dźwięk
 # wchodził w ogon poprzedniego uderzenia i pierwszy bit był podwójny i zniekształcony (autor, 28.12.2026).
-sh = int(round((T1 - tp[0]) * SR))
-tick = np.zeros((n, 2), np.float32)
-part = tick_raw[: max(0, n - sh)]
-tick[sh: sh + len(part)] = part
-tick *= gain
+if os.environ.get("TICK_OD_POCZATKU") == "1":  # przy długiej stopie (B0329); przy B0329 autor i tak słyszał „blachę”
+    sh = int(round((T1 - tp[0]) * SR))
+    tick = np.zeros((n, 2), np.float32)
+    part = tick_raw[: max(0, n - sh)]
+    tick[sh: sh + len(part)] = part
+    tick *= gain
+else:  # jak w intro filmów (B0626, autorowi pasowało): to samo miejsce nagrania co film
+    tick = seg(tick_raw) * gain
 env_in = np.clip((tt - (T1 - 0.025)) / 0.02, 0, 1)  # ogon wcześniejszego uderzenia wyciszony, zanim pulsar się pojawi
 env_mel = np.clip((tt - T2) / 0.4, 0, 1)
 music = tick * env_in[:, None] + mel * env_mel[:, None]
@@ -280,16 +289,44 @@ enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_f
                         "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", aw, "-c:v", "libx264", "-preset", "slow", "-crf", "10",
                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", iv], stdin=subprocess.PIPE)
 ROT = 10.0  # stopni przez całe intro (autor: ruch „mógłby być szybszy”; wcześniej 4)
+Z1 = 0.05  # o ile przybliża się niebo przez całe intro
+if SHORT:
+    ROT, Z1 = 16.0, 0.55  # 1,30 → 1,85: niebo wyraźnie najeżdża (S2 = 2, więc dalej ostre)
+# Pył, przez który leci kamera (tylko w Shorcie): punkty w przestrzeni przed kamerą, rzut perspektywiczny, im bliżej, tym większe
+# i jaśniejsze, z krótką smugą ruchu. Kamera leci stałą prędkością w stronę pulsara.
+DN, DSPD = 700, 0.32
+dx, dy, dz = rng.uniform(-1.4, 1.4, DN), rng.uniform(-1.4, 1.4, DN), rng.uniform(0.08, 1.0, DN)
+if W >= H:
+    dy *= H / W
+else:
+    dx *= W / H
 NF = int(round(LE * FPS))
 for f in range(NF):
     t = f / FPS
     # Niebo wolno obraca się wokół pulsara (autor: „ruch nieba wokół pulsara”) i przybliża; od 1,30, żeby przy obrocie
     # rogi kadru nie wychodziły poza niebo (1,30 > cos 10° + 16/9 · sin 10° = 1,294).
-    z, th = 1.30 + 0.05 * t / L, math.radians(ROT * t / L)
+    z, th = 1.30 + Z1 * t / LE, math.radians(ROT * t / LE)
     k = 1 / z  # piksele nieba (S2) na piksel klatki S2
     a_, b_ = k * math.cos(th), k * math.sin(th)
     cx, cy = W * S2 / 2, H * S2 / 2
     fr = base.transform((W * S2, H * S2), Image.AFFINE, (a_, b_, cx - a_ * cx - b_ * cy, -b_, a_, cy + b_ * cx - a_ * cy), Image.BILINEAR)
+    if SHORT:
+        dd = ImageDraw.Draw(fr)
+        z0 = dz.copy()
+        dz -= DSPD / FPS
+        back = dz < 0.06
+        dz[back] += 0.94
+        z0[back] = dz[back]
+        fp_ = max(W, H) * S2 * 0.5
+        for i in range(DN):
+            x1, y1 = cx + dx[i] / dz[i] * fp_, cy + dy[i] / dz[i] * fp_
+            if not (-40 < x1 < W * S2 + 40 and -40 < y1 < H * S2 + 40):
+                continue
+            x0, y0 = cx + dx[i] / z0[i] * fp_, cy + dy[i] / z0[i] * fp_
+            near = 1 - dz[i]
+            c = int(255 * min(1, 0.08 + near ** 2.2 * 0.85) * min(1, t / FADEIN if FADEIN else 1))
+            wd = max(1, round((0.6 + 2.6 * near ** 3) * U * S2))
+            dd.line([(x0, y0), (x1, y1)], fill=(c, c, int(min(255, c * 1.04))), width=wd)
     fr = fr.resize((W, H), Image.BILINEAR)
     vis = 0 if t < T1 - 0.01 else min(1, (t - T1 + 0.01) / 0.12)  # pulsar pojawia się na pierwszym błysku
     last = max([x for x in tick_t if x <= t], default=-9)
@@ -301,7 +338,7 @@ for f in range(NF):
     fr = fr.convert("RGBA")
     for (lines, y0), (a0, b0, e0) in zip(TEXTS, plan):
         fr = text_at(fr, lines, y0, (a0, b0, e0), t)
-    fade = min(1, t / 0.8)
+    fade = min(1, t / FADEIN)
     pe = math.exp(-(t - last) / 0.18) * vis  # błysk na cały ekran
     arr = np.asarray(fr.convert("RGB"), np.float32) * (1 + 0.10 * pe) + RADIAL * pe
     arr = arr * fade + rng.uniform(-0.6, 0.6, arr.shape[:2])[..., None]  # lekki szum, żeby ciemne przejścia nie robiły pasów
