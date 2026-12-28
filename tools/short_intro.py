@@ -40,6 +40,8 @@ for i, d in enumerate(DIRS):
     fl = flashes(d)
     a = meta["f0"] if i == 0 else next(x for x in fl if x >= 1.0)
     b = next((x for x in fl if x >= a + SEG), a + SEG)
+    if b - (a + SEG) > 1.0:  # Vela: w zapisie co 64. błysk (5,7 s); prawdziwe błyski są co 0,09 s, więc tnie się po SEG s
+        b = a + SEG
     segs.append((video_of(d), a, b))
     print(f"{os.path.basename(d)}: {a:.3f}–{b:.3f} s ({b - a:.2f} s)")
 
@@ -53,10 +55,10 @@ for i, lines in enumerate(INFO):
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
     for k, t in enumerate(lines):
-        col = (255, 255, 255, 255) if k == 0 else (255, 255, 255, 184)
+        col = (255, 255, 255, 255) if k == 0 else (255, 255, 255, 220)
         d.text((X, Y + k * LH), t, font=font, fill=col, anchor="lm")
-        ds.text((X, Y + k * LH + 3 * U), t, font=font, fill=(0, 0, 0, 90), anchor="lm")  # cień jak w intro
-    out = Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5 * U)), im)
+        ds.text((X, Y + k * LH + 2 * U), t, font=font, fill=(0, 0, 0, 200), anchor="lm")  # cień mocniejszy niż w intro: jasny Marmur (B1706)
+    out = Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im)
     p = os.path.join(os.path.dirname(os.path.abspath(OUT)), f"info-{i}.png")
     out.save(p)
     pngs.append(p)
