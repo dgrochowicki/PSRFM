@@ -1,11 +1,12 @@
 {
- "stacje": ["B0329", "B2106", "B1706", "Vela"],
- "sekundy": 7,
- "info": [
-  ["PSR B0329+54", "AMBIENT", "84.0 BPM", "5,500 light-years away"],
-  ["PSR B2106+44", "TECHNO", "144.6 BPM", "14,200 light-years away"],
-  ["PSR B1706−16", "HIP-HOP", "91.9 BPM", "1,800 light-years away"],
-  ["VELA PULSAR", "EXPERIMENTAL", "11.2 FLASHES/S", "910 light-years away"]
+ "stacje": [
+  { "psr": "B0329", "styl": "strings", "info": ["PSR B0329+54", "AMBIENT", "84.0 BPM", "5,500 light-years away"] },
+  { "psr": "B1706", "styl": "strings", "info": ["PSR B1706−16", "HIP-HOP", "91.9 BPM", "1,800 light-years away"] },
+  { "psr": "B0626", "styl": "strings", "info": ["PSR B0626+24", "DEEP HOUSE", "125.9 BPM", "9,500 light-years away"] },
+  { "psr": "Vela", "styl": "flight", "jasno": 2, "info": ["VELA PULSAR", "EXPERIMENTAL", "11.2 FLASHES/S", "910 light-years away"] }
  ],
- "uwaga": "28.12.2026: Short z intro (autor): intro w pionie, potem cztery stacje po ok. 7 s, twarde cięcie na błysk, Marmur, informacja po lewej"
+ "sekundy": 7,
+ "przejscie": 1.5,
+ "koniec": ["Every pulsar plays its own music", "Full tracks: @psrfm"],
+ "uwaga": "28.12.2026, druga wersja (autor: „ma być dynamiczne, zachęcające, to Short”): czysty pierwszy bit, płynne przejście z intro, Struny zamiast Marmuru, Deep house zamiast Techno, Lot dla Veli, zakończenie na niebie z tekstem"
 }

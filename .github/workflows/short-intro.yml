@@ -27,18 +27,20 @@ jobs:
           pip install -q pillow numpy
           curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
           unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Medium.ttf fonts/ttf/JetBrainsMono-Regular.ttf -d font
-      - name: Stacje w pionie (Marmur, te same dane)
+      - name: Stacje w pionie (styl z zamówienia, te same dane)
         shell: bash
         run: |
           set -o pipefail
           export FFMPEG=$(which ffmpeg)
-          S=($(jq -r '.stacje[]' tools/short-intro.json))
-          R="node tools/render.mjs --size 1080x1920 --clean --style marble --fps 30"
+          N=$(jq '.stacje | length' tools/short-intro.json)
+          st() { jq -r ".stacje[$1].$2 // empty" tools/short-intro.json; }
+          opt() { local o="--psr $(st $1 psr) --style $(st $1 styl)"; J=$(st $1 jasno); [ -n "$J" ] && o="$o --jasno $J"; echo "$o"; }
+          R="node tools/render.mjs --size 1080x1920 --clean --fps 30"
           # pierwsza stacja (z intro) dłużej: intro wyrównuje głośność na 20 s od pierwszego błysku
-          $R --psr "${S[0]}" --min 0.5 --name s0 2>&1 | tail -3
+          $R $(opt 0) --min 0.5 --name s0 2>&1 | tail -3
           D=renders/s0/dane.json
-          for i in $(seq 1 $((${#S[@]} - 1))); do $R --psr "${S[$i]}" --min 0.25 --data $D --name s$i > s$i.log 2>&1 & done
-          A="node tools/render.mjs --psr ${S[0]} --data $D --min 0.5 --lufs off --audio-only"
+          for i in $(seq 1 $((N - 1))); do $R $(opt $i) --min 0.3 --data $D --name s$i > s$i.log 2>&1 & done
+          A="node tools/render.mjs --psr $(st 0 psr) --data $D --min 0.5 --lufs off --audio-only"
           $A --name tick --solo Stopa > tick.log 2>&1 &
           $A --name mel --solo Melodia > mel.log 2>&1 &
           $A --name full > full.log 2>&1 &
@@ -48,9 +50,10 @@ jobs:
       - name: Intro w pionie i sklejenie
         shell: bash
         run: |
-          S0=$(jq -r '.stacje[0]' tools/short-intro.json)
+          S0=$(jq -r '.stacje[0].psr' tools/short-intro.json)
           read RA DEC < <(python3 -c "import re;p=open('js/pulsars.js').read();m=re.search(r'id: \"$S0\".*?ra: ([\d.\-]+), dec: ([\d.\-]+)',p,re.S);print(*m.groups())")
           mkdir -p out
+          export INTRO_EXT=$(jq -r '.przejscie // 1.5' tools/short-intro.json) OUTRO="$(jq -c '.koniec' tools/short-intro.json)"
           INTRO_ONLY=out/intro.json python3 tools/intro.py "$(ls renders/s0/*.mp4)" renders/tick renders/mel renders/full "$RA" "$DEC" \
             font/JetBrainsMono-Medium.ttf out/x.mp4 | tee wynik.txt
           N=$(jq '.stacje | length' tools/short-intro.json)

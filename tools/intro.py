@@ -76,6 +76,9 @@ TP = plan[0][2] + FADE + 0.3  # od pierwszego błysku po tej chwili: pulsar i bi
 plan.append(timing(TEXTS[1][0], TP + 0.55))  # „od razu tekst o pulsarze”
 plan.append(timing(TEXTS[2][0], plan[1][2] + FADE + GAP))
 L = plan[2][2] + FADE + 0.25  # tu, na błysku, wchodzi film
+# INTRO_EXT=<s>: niebo z pulsarem trwa jeszcze tyle po L (Short przenika je z pierwszą stacją, autor, 28.12.2026: „płynnie”).
+EXT = float(os.environ.get("INTRO_EXT", "0") or 0)
+LE = L + EXT
 T2 = plan[2][0]  # melodia
 print(f"intro {L:.2f} s, hasło od {plan[0][0]:.2f}, pulsar od ok. {TP:.2f}, tekst o pulsarze od {plan[1][0]:.2f}, melodia od {T2:.2f}")
 
@@ -87,7 +90,7 @@ off = sK - L  # czas renderu = czas intro + off; następny błysk po intro to pi
 f0 = fp[0]
 fullw = wav_of(FULL)
 gain = 10 ** ((lufs(FILM, f0, 20) - lufs(fullw, f0, 20)) / 20)
-n = int(round(L * SR))
+n = int(round(LE * SR))
 tick, mel = read_wav(wav_of(TICK)), read_wav(wav_of(MEL))
 def seg(a):
     o = int(off * SR)
@@ -97,10 +100,18 @@ def seg(a):
     return out
 
 
-tick, mel = seg(tick) * gain, seg(mel) * gain
+tick_raw, mel = tick, seg(mel) * gain
 tt = np.arange(n) / SR
-tick_t = [x - off for x in tp if 0 <= x - off < L]
+tick_t = [x - off for x in tp if 0 <= x - off < LE]
 T1 = next(x for x in tick_t if x >= TP)  # pierwszy błysk pulsara w intro; wcześniej cisza
+# Tykanie od samego początku nagrania (pierwsze uderzenie po ciszy), przesunięte tak, żeby to uderzenie wypadło na T1; siatka
+# błysków ta sama (co P od pierwszego). Wcześniej brane od „off”, a w B0329 stopa brzmi 1,5 s przy odstępie 0,71 s: dźwięk
+# wchodził w ogon poprzedniego uderzenia i pierwszy bit był podwójny i zniekształcony (autor, 28.12.2026).
+sh = int(round((T1 - tp[0]) * SR))
+tick = np.zeros((n, 2), np.float32)
+part = tick_raw[: max(0, n - sh)]
+tick[sh: sh + len(part)] = part
+tick *= gain
 env_in = np.clip((tt - (T1 - 0.025)) / 0.02, 0, 1)  # ogon wcześniejszego uderzenia wyciszony, zanim pulsar się pojawi
 env_mel = np.clip((tt - T2) / 0.4, 0, 1)
 music = tick * env_in[:, None] + mel * env_mel[:, None]
@@ -269,7 +280,7 @@ enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_f
                         "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", aw, "-c:v", "libx264", "-preset", "slow", "-crf", "10",
                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", iv], stdin=subprocess.PIPE)
 ROT = 10.0  # stopni przez całe intro (autor: ruch „mógłby być szybszy”; wcześniej 4)
-NF = int(round(L * FPS))
+NF = int(round(LE * FPS))
 for f in range(NF):
     t = f / FPS
     # Niebo wolno obraca się wokół pulsara (autor: „ruch nieba wokół pulsara”) i przybliża; od 1,30, żeby przy obrocie
@@ -302,8 +313,37 @@ assert enc.wait() == 0
 # Jakość: film przechodzi tu drugi raz przez kompresję, więc CRF 18 i preset medium (26.12.2026 przy CRF 27 i „fast” autor widział
 # artefakty w tle i przy napisach). PODGLAD=<s>: tylko tyle sekund filmu po intro (szybki podgląd, zanim skleimy całość).
 # INTRO_ONLY=<plik.json>: samo intro bez doklejania filmu (Short z kilku stacji, tools/short_intro.py skleja dalej).
+# OUTRO='["linia 1", "linia 2"]': zakończenie Shorta na tym samym niebie co początek intro (bez pulsara, bez obrotu), tekst
+# wpisuje się jak w intro, na końcu obraz gaśnie do czerni, a pętla wraca do intro, które z czerni wychodzi (autor, 28.12.2026:
+# „całość nijak się kończy, urywa się”).
+outro = None
+if os.environ.get("OUTRO"):
+    olines = json.loads(os.environ["OUTRO"])
+    opl = timing(olines, 0.6)
+    LO = opl[2] + FADE + 0.9
+    no = int(round(LO * SR))
+    oc = clicks_for([(olines, opl)], no) * cscale
+    oa = np.stack([oc, oc], 1) * np.array([0.95, 1.0])
+    oaw = os.path.join(tmp, "outro.f32")
+    oa.astype("<f4").tofile(oaw)
+    outro = os.path.join(tmp, "outro.mp4")
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                            "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", oaw, "-c:v", "libx264", "-preset", "slow", "-crf", "10",
+                            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", outro], stdin=subprocess.PIPE)
+    k = 1 / 1.30  # jak pierwsza klatka intro: przybliżenie 1,30, bez obrotu
+    cx, cy = W * S2 / 2, H * S2 / 2
+    sky0 = base.transform((W * S2, H * S2), Image.AFFINE, (k, 0, cx - k * cx, 0, k, cy - k * cy), Image.BILINEAR).resize((W, H), Image.BILINEAR)
+    for f in range(int(round(LO * FPS))):
+        t = f / FPS
+        fr = text_at(sky0.convert("RGBA"), olines, Y, opl, t)
+        fade = min(1, (LO - t) / 0.5)
+        arr = np.asarray(fr.convert("RGB"), np.float32) * fade + rng.uniform(-0.6, 0.6, (H, W))[..., None]
+        enc.stdin.write(np.clip(arr + 0.5, 0, 255).astype(np.uint8).tobytes())
+    enc.stdin.close()
+    assert enc.wait() == 0
+    print(f"zakończenie {LO:.2f} s")
 if os.environ.get("INTRO_ONLY"):
-    json.dump({"intro": iv, "f0": f0, "L": L}, open(os.environ["INTRO_ONLY"], "w"))
+    json.dump({"intro": iv, "f0": f0, "L": L, "ext": EXT, "outro": outro}, open(os.environ["INTRO_ONLY"], "w"))
     print(f"samo intro: {iv}, film od {f0:.3f} s")
     sys.exit(0)
 cut = ["-t", os.environ["PODGLAD"]] if os.environ.get("PODGLAD") else []
