@@ -41,7 +41,7 @@ jobs:
           D=renders/s0/dane.json
           for i in $(seq 1 $((N - 1))); do $R $(opt $i) --min 0.3 --data $D --name s$i > s$i.log 2>&1 & done
           A="node tools/render.mjs --psr $(st 0 psr) --data $D --min 0.5 --lufs off --audio-only"
-          $A --name tick --solo Stopa > tick.log 2>&1 &
+          $A --name tick --solo "$(jq -r '.tick // "Stopa"' tools/short-intro.json)" > tick.log 2>&1 & # B0329: stopa z kontrabasem (sama stopa na małych głośnikach brzmi „jak blacha”)
           $A --name mel --solo Melodia > mel.log 2>&1 &
           $A --name full > full.log 2>&1 &
           wait || true
