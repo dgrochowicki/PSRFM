@@ -61,7 +61,7 @@ jobs:
           ffprobe -v error -show_entries format=duration,size:stream=width,height -of default=nw=1 out/short.mp4 | tr '\n' ' ' >> wynik.txt
           ffmpeg -hide_banner -nostats -i out/short.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
           echo "::notice title=Short gotowy::$(tr '\n' ' ' < wynik.txt)"
-          mkdir -p podglad && cp out/short.mp4 podglad/
+          mkdir -p podglad && split -b 90m out/short.mp4 podglad/short.mp4.part- # GitHub przyjmuje pliki do 100 MB; sklejenie: cat short.mp4.part-* > short.mp4
           ffmpeg -v error -i out/short.mp4 -vf "fps=1/2,scale=216:-1,tile=6x4" -frames:v 1 -q:v 3 podglad/klatki.jpg
       - uses: actions/upload-artifact@v4
         with:
