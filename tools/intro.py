@@ -295,22 +295,28 @@ if SHORT:
 # Pył, przez który leci kamera (tylko w Shorcie): punkty w przestrzeni przed kamerą, rzut perspektywiczny, im bliżej, tym większe
 # i jaśniejsze, z krótką smugą ruchu. Kamera leci stałą prędkością w stronę pulsara.
 DN, DSPD = 700, 0.32
-dx, dy, dz = rng.uniform(-1.4, 1.4, DN), rng.uniform(-1.4, 1.4, DN), rng.uniform(0.08, 1.0, DN)
-if W >= H:
-    dy *= H / W
-else:
-    dx *= W / H
-NF = int(round(LE * FPS))
-for f in range(NF):
-    t = f / FPS
+
+
+def new_dust():
+    x, y, z = rng.uniform(-1.4, 1.4, DN), rng.uniform(-1.4, 1.4, DN), rng.uniform(0.08, 1.0, DN)
+    if W >= H:
+        y *= H / W
+    else:
+        x *= W / H
+    return [x, y, z]
+
+
+def sky_frame(t, span, dust, fadein):
+    """Niebo w chwili t z obrotem i przybliżeniem rozłożonym na span sekund, w Shorcie z pyłem (dust zmienia się w miejscu)."""
     # Niebo wolno obraca się wokół pulsara (autor: „ruch nieba wokół pulsara”) i przybliża; od 1,30, żeby przy obrocie
     # rogi kadru nie wychodziły poza niebo (1,30 > cos 10° + 16/9 · sin 10° = 1,294).
-    z, th = 1.30 + Z1 * t / LE, math.radians(ROT * t / LE)
+    z, th = 1.30 + Z1 * t / span, math.radians(ROT * t / span)
     k = 1 / z  # piksele nieba (S2) na piksel klatki S2
     a_, b_ = k * math.cos(th), k * math.sin(th)
     cx, cy = W * S2 / 2, H * S2 / 2
     fr = base.transform((W * S2, H * S2), Image.AFFINE, (a_, b_, cx - a_ * cx - b_ * cy, -b_, a_, cy + b_ * cx - a_ * cy), Image.BILINEAR)
     if SHORT:
+        dx, dy, dz = dust
         dd = ImageDraw.Draw(fr)
         z0 = dz.copy()
         dz -= DSPD / FPS
@@ -324,9 +330,17 @@ for f in range(NF):
                 continue
             x0, y0 = cx + dx[i] / z0[i] * fp_, cy + dy[i] / z0[i] * fp_
             near = 1 - dz[i]
-            c = int(255 * min(1, 0.08 + near ** 2.2 * 0.85) * min(1, t / FADEIN if FADEIN else 1))
+            c = int(255 * min(1, 0.08 + near ** 2.2 * 0.85) * min(1, t / fadein if fadein else 1))
             wd = max(1, round((0.6 + 2.6 * near ** 3) * U * S2))
             dd.line([(x0, y0), (x1, y1)], fill=(c, c, int(min(255, c * 1.04))), width=wd)
+    return fr
+
+
+dust = new_dust()
+NF = int(round(LE * FPS))
+for f in range(NF):
+    t = f / FPS
+    fr = sky_frame(t, LE, dust, FADEIN)
     fr = fr.resize((W, H), Image.BILINEAR)
     vis = 0 if t < T1 - 0.01 else min(1, (t - T1 + 0.01) / 0.12)  # pulsar pojawia się na pierwszym błysku
     last = max([x for x in tick_t if x <= t], default=-9)
@@ -367,12 +381,13 @@ if os.environ.get("OUTRO"):
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                             "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", oaw, "-c:v", "libx264", "-preset", "slow", "-crf", "10",
                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", outro], stdin=subprocess.PIPE)
-    k = 1 / 1.30  # jak pierwsza klatka intro: przybliżenie 1,30, bez obrotu
-    cx, cy = W * S2 / 2, H * S2 / 2
-    sky0 = base.transform((W * S2, H * S2), Image.AFFINE, (k, 0, cx - k * cx, 0, k, cy - k * cy), Image.BILINEAR).resize((W, H), Image.BILINEAR)
+    # Niebo w ruchu jak w intro (autor, 28.12.2026: „ostatnia plansza powinna być też animowana”): obrót i najazd w tym samym
+    # tempie co w intro, w Shorcie z lecącym pyłem; zaczyna od kadru pierwszej klatki intro.
+    odust = new_dust()
     for f in range(int(round(LO * FPS))):
         t = f / FPS
-        fr = text_at(sky0.convert("RGBA"), olines, Y, opl, t)
+        sky = sky_frame(t, LE, odust, 0).resize((W, H), Image.BILINEAR)
+        fr = text_at(sky.convert("RGBA"), olines, Y, opl, t)
         fade = min(1, (LO - t) / 0.5)
         arr = np.asarray(fr.convert("RGB"), np.float32) * fade + rng.uniform(-0.6, 0.6, (H, W))[..., None]
         enc.stdin.write(np.clip(arr + 0.5, 0, 255).astype(np.uint8).tobytes())
