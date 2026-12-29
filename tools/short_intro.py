@@ -61,16 +61,15 @@ for i, d in enumerate(DIRS):
 font = ImageFont.truetype(FONT, round(22 * U))
 X, Y, LH = 40 * U, (729 - 3 * 29) * U, 29 * U
 pngs = []
-big = ImageFont.truetype(FONT.replace("Regular", "Medium"), round(64 * U))
+big = ImageFont.truetype(FONT.replace("Regular", "Medium"), round(52 * U))
 for i, st in enumerate(ST):
     im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
-    if "liczba" in st:  # duża liczba na środku (tempo w BPM), pod nią jednostka i nazwa pulsara
-        cy = H * 0.40
-        rows = [(st["liczba"], big, 255, 0), ("BPM", font, 230, 78 * U), (st.get("podpis", ""), font, 190, 112 * U)]
-        for t, f_, al, dy in rows:
-            d.text((W / 2, cy + dy), t, font=f_, fill=(255, 255, 255, al), anchor="mm")
-            ds.text((W / 2, cy + dy + 3 * U), t, font=f_, fill=(0, 0, 0, 170), anchor="mm")
+    if "liczba" in st:  # tempo dużo, liczba razem z „BPM” jednym rozmiarem, po lewej jak informacja w innych Shortach, pod nim nazwa
+        # (autor, 29.12.2026: „duża liczba nic nie mówi, a dopiero potem mamy malutkie BPM”, „wolę do lewej”)
+        for t, f_, al, dy in [(f"{st['liczba']} BPM", big, 255, 0), (st.get("podpis", ""), font, 215, 62 * U)]:
+            d.text((X, Y + dy), t, font=f_, fill=(255, 255, 255, al), anchor="lm")
+            ds.text((X, Y + dy + 3 * U), t, font=f_, fill=(0, 0, 0, 170), anchor="lm")
     for k, t in enumerate(st.get("info", [])):
         d.text((X, Y + k * LH), t, font=font, fill=(255, 255, 255, 255 if k == 0 else 215), anchor="lm")
         ds.text((X, Y + k * LH + 2 * U), t, font=font, fill=(0, 0, 0, 150), anchor="lm")
@@ -121,7 +120,7 @@ fc.append(f"[{io}:a]{A}[oa]")
 fc.append(f"[a{lastk}][oa]acrossfade=d={XO}:c1=nofade:c2=nofade[aend]")
 ks = range(1, n) if BEZ else range(n)
 fc.append("".join(f"[v{k}][a{k}]" for k in ks) + f"[vend][aend]concat=n={len(ks) + 1}:v=1:a=1[v][ac]")
-fc.append("[ac]alimiter=limit=0.89:attack=5:release=50:level=false[a]")
+fc.append("[ac]alimiter=limit=0.84:attack=5:release=50:level=false[a]")  # 0,89 dawało przy twardych cięciach +0,2 dBFS po AAC (29.12.2026)
 args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow",
          "-crf", os.environ.get("CRF", "18"), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", OUT]
 subprocess.run(args, check=True)
