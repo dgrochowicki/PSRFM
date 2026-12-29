@@ -10,7 +10,7 @@ function trkWire(mix) {
   TRK.lanes = []; TRK.meters = [];
   if (!TRK.on) return;
   for (const [name, node] of Object.entries(mix)) {
-    const lane = { name, notes: [], lo: null, hi: null, drum: /Stopa|Werbel|Hi-hat|Klaps|Perkusja|Impuls|Shaker|Tamburyn|Rimshot|Talerz/i.test(name), meter: null };
+    const lane = { name, notes: [], lo: null, hi: null, drum: /Stopa|Werbel|Hi-hat|Klaps|Perkusja|Impuls|Shaker|Tamburyn|Rimshot|Talerz|Kick|Snare|Clap|Hat/i.test(name), meter: null };
     TRK.lanes.push(lane);
     const src = node.triggerAttack ? node : null, out = node.connect ? node : node.output;
     try { const m = new Tone.Meter({ smoothing: 0.85 }); out.connect(m); lane.meter = m; TRK.meters.push(m); } catch (e) {}

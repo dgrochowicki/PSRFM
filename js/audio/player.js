@@ -85,7 +85,8 @@ async function initAudio() {
 // Najwyżej raz na 3 minuty (pod ?dev raz na 20 s); częstsze skręty przełączają skalę po cichu, jak wcześniej.
 // Gatunki z bitem (thin): gęstość wiatru wyraźnie poniżej swojej mediany z ostatnich 30 minut daje
 // 8 taktów przerzedzenia bez perkusji. Warstwa, która gra sam błysk pulsara (pulseRole), zostaje zawsze.
-const DRUM_ROLES = ["Stopa", "Stopa 2", "Stopa średnica", "Werbel", "Werbel szum", "Werbel cichy", "Klaps", "Rimshot", "Hi-hat", "Otwarty hi-hat", "Shaker", "Ride", "Perkusjonalia", "Impuls"];
+const DRUM_ROLES = ["Stopa", "Stopa 2", "Stopa średnica", "Werbel", "Werbel szum", "Werbel cichy", "Klaps", "Rimshot", "Hi-hat", "Otwarty hi-hat", "Shaker", "Ride", "Perkusjonalia", "Impuls",
+  "Kick", "Snare", "Clap", "Closed Hat", "Open Hat"]; // Electro: nazwy warstw jak w nagraniu autora (29.12.2026)
 const TURN_GAP_MS = () => (devMode ? 20e3 : 180e3);
 const FORM = { phase: null, at: 0, lastTurn: -Infinity, thinUntil: -1, thinNext: 0, force: false, gone: new Set(), base: new Map() };
 let densTail = [];
@@ -104,7 +105,7 @@ function densRatio() {
 }
 function formLayers(all) {
   const keep = G.pulseRole || "Impuls";
-  return Object.entries(G.inst.mix).filter(([name]) => name !== keep && (all ? !name.startsWith("Tło") && name !== "Szum" : DRUM_ROLES.includes(name)));
+  return Object.entries(G.inst.mix).filter(([name]) => name !== keep && (all ? !name.startsWith("Tło") && name !== "Szum" && name !== "Pad" : DRUM_ROLES.includes(name)));
 }
 function formOut(entries, t, dur) {
   for (const [name, node] of entries) {

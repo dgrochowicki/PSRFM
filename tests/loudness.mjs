@@ -154,7 +154,7 @@ lines.push("", `Rozrzut między stacjami: ${spread.toFixed(1)} dB (cel: najwyże
 // Warstwy: głośność każdej osobno i względem stopy (średnia energetyczna ze stanów).
 if (LAYERS) for (const r of rows) {
   const avg = (o) => { const v = Object.values(o).map((x) => x.lufs).filter(Number.isFinite); return v.length ? 10 * Math.log10(v.reduce((s, x) => s + 10 ** (x / 10), 0) / v.length) : -Infinity; };
-  const L = Object.fromEntries(Object.entries(r.solo || {}).map(([k, o]) => [k, avg(o)])), ref = L["Stopa"] ?? r.avg;
+  const L = Object.fromEntries(Object.entries(r.solo || {}).map(([k, o]) => [k, avg(o)])), ref = L["Stopa"] ?? L["Kick"] ?? r.avg;
   lines.push("", `Warstwy ${r.id} (solo, LUFS; względem stopy):`);
   for (const [k, v] of Object.entries(L).sort((a, b) => b[1] - a[1])) lines.push(`  ${k.padEnd(16)} ${v.toFixed(1).padStart(6)}   ${(v - ref >= 0 ? "+" : "") + (v - ref).toFixed(1)}`);
 }

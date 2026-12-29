@@ -172,17 +172,17 @@ Skale: dorycka (jasno), eolska (Bz na południe; zamiast frygijskiej, żeby zost
 
 ## Electro (`electro`, pod ?dev na B2306+55, 29.12.2026)
 
-Wzór: nagranie autora z rozbiorem gatunku (126 BPM, siatka 16 kroków, instrumenty wchodzą po kolei). B2306+55 błyska 126,3 razy na minutę; błysk to akcentowany hi-hat na ćwierćnucie, bo stopa electro celowo nie gra równej czwórki. Pierwsza wersja (dźwięki na oko, głos robota z formantów) autorowi „nie brzmi jak przykład”, „bas za słaby”, głos „dziwny”; druga z pomiaru nagrania: każdy etap minus poprzedni daje jeden instrument (skrypty w notatkach sesji, analiza lokalnie w Swift/Pythonie, bez wysyłania nagrania).
+Wzór brzmień: nagranie autora z rozbiorem gatunku (126 BPM, instrumenty wchodzą po kolei, więc każdy etap minus poprzedni daje jeden instrument; pomiar lokalnie w Swift/Pythonie, nagranie nigdzie nie wychodzi). Kompozycja nasza (autor: „całość jest odtworzeniem przykładu, a to ma być nasza stacja, nasz utwór w pro jakości”). **Nazwy warstw jak w nagraniu** (autor: „są odpowiednio dobrane”): Pad, Kick, Snare, Closed Hat, Bass, Blips, Clap, Open Hat, Lead (wyjątek od polskich nazw ról; `DRUM_ROLES` w `js/audio/player.js` zna je). B2306+55 błyska 126,3 razy na minutę; błysk to akcentowany Closed Hat na ćwierćnucie.
 
-| Warstwa | Z pomiaru | Instrument |
+| Warstwa | Z pomiaru nagrania | U nas |
 |---|---|---|
-| Stopa | sinus ok. 50 Hz (53 → 47), −8 dB po 0,2 s, bez kliku; kroki 1, 7, 11, 14 | membrana A1 z małym zjazdem, decay 0,33 s |
-| Werbel | dwa tony ok. 175 i 345 Hz (prawie cała energia), −11 dB po 40 ms; szum od 2 kHz cichy i krótki | dwie membrany + krótki szum |
-| Klaps | szum 800–1600 Hz, kilka uderzeń w 30 ms, ogon ok. 0,2 s | trzy krótkie szumy co 11 ms + ogon w paśmie 1,1 kHz |
-| Hi-hat, Otwarty hi-hat | zamknięty ok. 40 ms; otwarty trzyma ok. 0,15 s i się urywa | wysoki szum |
-| Bas | D2/D3, prawie sama podstawa (2. harmoniczna −2…−9 dB, dalsze −18…−30) | piła przez filtr ok. 260 Hz, nasycona; riff pulsara, skoki o oktawę z gęstości |
-| Melodia | piknięcia ok. 70 ms w rejestrze E♭4–B♭4, mocny alikwot dwie oktawy wyżej (1, 2, 4, 6) | ton z alikwotów 1, 2, 4, 6, echo ping-pong, stereo z By; melodia z wiatru |
-| Lead | miękki ton (2. i 3. harmoniczna −8…−16 dB), długie nuty | ton z alikwotów, wibrato 5 Hz, echo; melodia z wiatru wolno (co pół taktu) |
-| Tło | akord Dm w D3–F5, energia 125–1000 Hz | piły z septymą i noną, filtr, phaser i chorus |
+| Kick | sinus ok. 50 Hz (53 → 47), −8 dB po 0,2 s, bez kliku | ten sam dźwięk; nasze dwa wzory na zmianę co 2 takty (kroki 1, 7, 11 i 1, 4, 9, 12), przy gęstym wietrze dodatkowe uderzenie |
+| Snare | dwa tony ok. 175 i 345 Hz, cichy krótki szum od 2 kHz | ten sam dźwięk na 2 i 4; co 8 taktów przejście, co 16 rolka szesnastkami bez stopy |
+| Clap | szum 800–1600 Hz, trzy uderzenia w 30 ms, ogon ok. 0,2 s | z werblem na 2 i 4 |
+| Closed Hat, Open Hat | zamknięty ok. 40 ms; otwarty ok. 0,15 s i urwany | zamknięty szesnastkami (ćwierćnuty gra błysk), otwarty na „i” po 2 i 4 |
+| Blips | pełny szereg harmonicznych z rezonansowym szczytem ok. 6× nad nutą, ok. 70 ms, E♭4–B♭4 | piła przez filtr z rezonansem ustawianym na 6× każdej nuty; **melodia z wiatru**; co nuta druga strona, echo, stereo z By |
+| Bass | (w nagraniu okrągły, prawie sama podstawa) | nasz: kwadrat przez rezonansowy filtr otwierany na początku nuty (jaśniej przy szybkim wietrze) + sinus pod spodem; **te same nuty z wiatru** dwie oktawy niżej, nasz rytm; gęstość wyznacza skoki o oktawę |
+| Lead | miękki ton, długie nuty | ten sam dźwięk; melodia z wiatru wolno, w drugiej połowie każdych 16 taktów |
+| Pad | akord w D3–F5, 125–1000 Hz | akord z wiatru co 4 takty, septyma i nona, phaser i chorus |
 
-Skale: frygijska (jak w nagraniu: Dm i E♭ co dwa takty), lokrycka przy Bz na południe. Bas i tło pompują pod stopą.
+Skale: frygijska, lokrycka przy Bz na południe. Bass i Pad pompują pod stopą. Odrzucone: głos robota z formantów („brzmi dziwnie”), kopia riffu basu i wzoru stopy z nagrania.
