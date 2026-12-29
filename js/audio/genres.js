@@ -480,15 +480,16 @@ const GENRES = {
       const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 0.35, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.33, sustain: 0, release: 0.02 } }), -4).connect(kSat);
       // Werbel elektroniczny: dwa tony ok. 175 i 345 Hz niosą prawie całą energię (−11 dB po 40 ms, −23 po 90 ms), krótki szum
       // od 2 kHz pod spodem (−12 dB po 40 ms).
-      const sOut = new Tone.Gain(1);
+      const sOut = new Tone.Volume(0); // Volume, bo włączniki warstw ściszają output.volume
       sOut.connect(B.lim); sOut.connect(new Tone.Gain(0.25).connect(B.rev));
       const sT1 = vol(new Tone.MembraneSynth({ pitchDecay: 0.015, octaves: 0.4, envelope: { attack: 0.001, decay: 0.1, sustain: 0, release: 0.02 } }), -10).connect(sOut);
       const sT2 = vol(new Tone.MembraneSynth({ pitchDecay: 0.015, octaves: 0.3, envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.02 } }), -16).connect(sOut);
       const sHp = new Tone.Filter({ type: "highpass", frequency: 2000 }).connect(sOut);
       const snare = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.07, sustain: 0 } }), -22).connect(sHp);
       // Klaps elektroniczny: szum w paśmie ok. 1 kHz (800–1600 Hz), trzy szybkie uderzenia i ogon ok. 0,2 s w pogłosie.
-      const cBp = new Tone.Filter({ type: "bandpass", frequency: 1100, Q: 1.2 });
-      cBp.connect(B.lim); cBp.connect(new Tone.Gain(0.4).connect(B.rev));
+      const cOut = new Tone.Volume(0);
+      cOut.connect(B.lim); cOut.connect(new Tone.Gain(0.4).connect(B.rev));
+      const cBp = new Tone.Filter({ type: "bandpass", frequency: 1100, Q: 1.2 }).connect(cOut);
       const clapHit = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.009, sustain: 0 } }), -12).connect(cBp);
       const clapTail = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.17, sustain: 0 } }), -15).connect(cBp);
       // Hi-hat zamknięty ok. 40 ms; otwarty trzyma ok. 0,15 s i urywa się.
@@ -531,8 +532,8 @@ const GENRES = {
       let chordDeg = 0, kickN = 0;
       const motif = new Motif(16, [0, 7], 0.4);
       return {
-        mix: { Melodia: blip, Lead: lead, "Tło": pad, Bas: bass, Stopa: kick, Werbel: { output: sOut }, Klaps: { output: cBp }, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [kSat, kick, sOut, sT1, sT2, sHp, snare, cBp, clapHit, clapTail, hF, hat, oF, ohat, bOut, bSat, bass, pEcho, pEchoIn, pF, blip, lOut, lVib, lead, padHp, padCh, padPh, padF, pad, ...pumps.map(([g]) => g)],
+        mix: { Melodia: blip, Lead: lead, "Tło": pad, Bas: bass, Stopa: kick, Werbel: { output: sOut }, Klaps: { output: cOut }, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kSat, kick, sOut, sT1, sT2, sHp, snare, cOut, cBp, clapHit, clapTail, hF, hat, oF, ohat, bOut, bSat, bass, pEcho, pEchoIn, pF, blip, lOut, lVib, lead, padHp, padCh, padPh, padF, pad, ...pumps.map(([g]) => g)],
         tun: [kick, bass, blip, lead, pad],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds();
