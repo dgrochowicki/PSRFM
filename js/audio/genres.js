@@ -536,10 +536,11 @@ const GENRES = {
       const blip = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 12 }, filter: { type: "lowpass", Q: 5, rolloff: -12 }, envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.03 }, filterEnvelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.03, baseFrequency: 300, octaves: 2 } }), -13).connect(pOut);
       // Lead: PWM z poślizgiem, filtr z obwiednią, wolny chorus i opóźnione wibrato, echo i pogłos.
       const lOut = new Tone.Volume(0);
-      lOut.connect(B.lim); lOut.connect(new Tone.Gain(0.35).connect(B.rev)); lOut.connect(new Tone.Gain(0.3).connect(B.delay));
+      // „Lonely over the machine” (opis z przykładu): samotny, długi głos wysoko i daleko, dużo echa i pogłosu.
+      lOut.connect(new Tone.Gain(0.7).connect(B.lim)); lOut.connect(new Tone.Gain(0.8).connect(B.rev)); lOut.connect(new Tone.Gain(0.55).connect(B.delay));
       const lCh = new Tone.Chorus(0.8, 3, 0.45).start().connect(lOut);
       const lVib = new Tone.Vibrato(5.5, 0).connect(lCh);
-      const lead = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "pwm", modulationFrequency: 0.4 }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.03, decay: 0.3, sustain: 0.8, release: 0.3 }, filterEnvelope: { attack: 0.06, decay: 0.5, sustain: 0.4, release: 0.3, baseFrequency: 500, octaves: 2.5 } }), -31.7).connect(lVib);
+      const lead = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "pwm", modulationFrequency: 0.4 }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.25, decay: 0.6, sustain: 0.85, release: 1.2 }, filterEnvelope: { attack: 0.4, decay: 1.2, sustain: 0.5, release: 1, baseFrequency: 600, octaves: 2 } }), -31.7).connect(lVib);
       // Pad jak string machine: piły w dwóch oktawach przez ensemble (wolny chorus i drugi, szybki, płytki), bez dołu;
       // filtr otwiera się przez 16 taktów; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 250 });
@@ -637,13 +638,14 @@ const GENRES = {
             blip.triggerAttackRelease(n, 0.05, t, bv); bMetal.triggerAttackRelease(n, 0.05, t, bv);
             E.note(n, t); if (mel) E.mel(i, t, n);
           }
-          // Lead: w drugiej połowie każdych 16 taktów, co pół taktu pierwsza nuta melodii z tej połowy, trzymana; wibrato wchodzi później.
-          if (b16 >= 8 && (s === 0 || s === 8)) {
-            const from = (bar % 2) * 8 + (s ? 4 : 0);
-            const half = [0, 1, 2, 3].map((j) => melAt(from + j)).find((x) => x != null);
-            if (half != null) {
-              lead.triggerAttackRelease(E.n(half, 0), six * 7.2, t + 0.002, 0.8);
-              lVib.depth.setValueAtTime(0, t); lVib.depth.linearRampToValueAtTime(0.07, t + six * 5);
+          // Lead: w drugiej połowie każdych 16 taktów jedna długa nuta na takt (pierwsza nuta melodii z taktu), oktawę wyżej;
+          // wibrato rozkwita dopiero pod koniec nuty.
+          if (b16 >= 8 && s === 0) {
+            const from = (bar % 2) * 8;
+            const note = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => melAt(from + j)).find((x) => x != null);
+            if (note != null) {
+              lead.triggerAttackRelease(E.n(note, 1), six * 13, t + 0.002, 0.75);
+              lVib.depth.setValueAtTime(0, t); lVib.depth.linearRampToValueAtTime(0.09, t + six * 12);
             }
           }
           if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
