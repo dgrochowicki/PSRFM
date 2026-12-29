@@ -469,7 +469,7 @@ const GENRES = {
   // filtr otwiera się przez 16 taktów). B2306+55 błyska 126,3 razy na minutę; każdy błysk to akcentowany Closed Hat.
   // Melodia z wiatru na Blips; Bass gra te same nuty nisko, gęstość wiatru wyznacza skoki o oktawę; Lead w drugiej połowie 16 taktów.
   electro: {
-    label: "Electro", level: -9.5, /* jedna idea, runda 1: +1 od mediany przy −8,5 */ /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5, z Space Ladies i Buzzy Lead +1 przy −7,5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -10, /* jedna idea: runda 1 +1 od mediany przy −8,5, runda 2 −0,5 przy −9,5, potem riff +4 dB */ /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5, z Space Ladies i Buzzy Lead +1 przy −7,5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties, built on a single idea: one riff. The sixteen notes of the melody written by the solar wind become the sixteen steps of a bar, and its rests become the rhythm. Two real vintage synthesizers play it together, a round bass two octaves down and a short brass voice up high through a resonant filter that shapes the whole track: open, then a breakdown where the drums drop out and the filter closes, a build with a snare roll, and the drop. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat on a recreated analogue drum machine, and denser solar wind makes the bass jump between octaves more.`,
     make(B) {
       const pumps = [];
@@ -535,7 +535,7 @@ const GENRES = {
       const riffF = new Tone.Filter({ type: "lowpass", frequency: 800, rolloff: -24, Q: 5 }).connect(rCh);
       const riffHp = new Tone.Filter({ type: "highpass", frequency: 180 }).connect(riffF);
       const smp = (name, notes, rel) => sampler(Object.fromEntries(notes.split(" ").map((n) => [n.replace("s", "#"), `el-${name}-${n}`])), rel);
-      const riff = vol(smp("pad-brass", "Gs2 C3 D3 F3 Gs3 C4 D4 F4 Gs4 C5 D5 F5", 0.08), 3) /* z pomiaru: przy −14 −25 względem Kick; riff to główna myśl, cel ok. −4 */.connect(riffHp);
+      const riff = vol(smp("pad-brass", "Gs2 C3 D3 F3 Gs3 C4 D4 F4 Gs4 C5 D5 F5", 0.08), 7) /* z pomiaru: przy −14 −25, przy 3 −8,4 względem Kick; riff to główna myśl, cel ok. −4 */.connect(riffHp);
       // Tło: Oberheim Xpander „Big Stack” nisko, tylko podstawa i kwinta (bez akordów), wolno narasta co 4 takty; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 90 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
