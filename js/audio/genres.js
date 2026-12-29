@@ -239,7 +239,7 @@ const GENRES = {
       timp.connect(B.rev); timp.connect(B.lim);
       const prog = [0, 3, 4, 0, 5, 3, 1, 4];
       const melody = new Motif(8, [7, 12], 0.85);
-      let k = 0, lastTop = 7;
+      let k = 0, lastTop = 7, lastOrg = null;
       return {
         mix: { Melodia: choir, Akordy: organ, Bas: pedal, Stopa: timp },
         nodes: [orgCh, orgDry, organ, pedSat, pedal, vHp, vCh, f1, f2, f3g, f3, vib, choir, timp], tun: [choir, timp],
@@ -249,14 +249,20 @@ const GENRES = {
           if (s % 8 !== 0) return;
           const deg = prog[k % prog.length];
           const mel = windMelody(), own = mel && mel[k % 16];
-          if (o.hold && mel && own == null) { k++; if (k % 8 === 0) melody.mutate(0.9); return; }
+          // Pauza w melodii: ten sam akord organów uderza ponownie, ciszej (puls co pół taktu zostaje, nowych dźwięków brak);
+          // bas i chór trwają (autor: „słychać ładne tło, ciężkie basowe”).
+          if (o.hold && mel && own == null) {
+            if (lastOrg && organ.loaded) { organ.releaseAll(t); organ.triggerAttack(lastOrg, t, 0.42); }
+            k++; if (k % 8 === 0) melody.mutate(0.9); return;
+          }
           const top = mel ? (own != null ? (lastTop = 7 + own) : lastTop) : melody.at(k);
           const voices = [E.n(deg, -1), E.n(deg + 2, -1), E.n(deg + 4, -1)];
           if (deg === 0 || deg === 3) voices.push(E.n(deg + 8, -1)); // nona w I i IV: jaśniej, jak u Pärta
           const sop = E.m(top, -1), tones = [deg, deg + 2, deg + 4, deg + 7, deg + 9].map((d) => E.m(d, -1));
           const snap = tones.reduce((a, b) => (Math.abs(b - sop) < Math.abs(a - sop) ? b : a));
           const s0 = mel ? nn(sop) : nn(snap);
-          organ.releaseAll(t); if (organ.loaded) organ.triggerAttack([...voices, s0], t, 0.6);
+          lastOrg = [...voices, s0];
+          organ.releaseAll(t); if (organ.loaded) organ.triggerAttack(lastOrg, t, 0.6);
           pedal.releaseAll(t); if (pedal.loaded) pedal.triggerAttack(E.n(deg, -2), t, 0.7);
           if (own != null) E.mel(k % 16, t, s0);
           choir.releaseAll(t); choir.triggerAttack([E.n(deg + 2, -1), E.n(deg + 4, -1), s0], t, 0.4 + E.busy() * 0.3);
