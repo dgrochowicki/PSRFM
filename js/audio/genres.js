@@ -529,18 +529,34 @@ const GENRES = {
       const pPan = new Tone.Panner(0);
       pPan.connect(B.side(B.lim)); pPan.connect(new Tone.Gain(0.25).connect(B.side(B.rev))); pPan.connect(pEchoIn);
       const blip = vol(sampler({ A3: "el-blip-A3", C4: "el-blip-C4", "D#4": "el-blip-Ds4", "F#4": "el-blip-Fs4", A4: "el-blip-A4", C5: "el-blip-C5", "D#5": "el-blip-Ds5", "F#5": "el-blip-Fs5", A5: "el-blip-A5", C6: "el-blip-C6" }, 0.05), -10).connect(pPan);
-      // Lead: Roland JX-8P „Buzzy Lead” (autor 29.12.2026: Sequential MAX brzmiał jak flet, „nie pasuje do elektro”); „lonely over the machine” (opis z przykładu): samotny, długi głos wysoko i daleko,
+      // Lead: do wyboru (niżej LEADS; autor 29.12.2026: Sequential MAX brzmiał jak flet, JX-8P „nieznośny”); „lonely over the machine” (opis z przykładu): samotny, długi głos wysoko i daleko,
       // późne wibrato, dużo echa i pogłosu.
       const lOut = new Tone.Volume(0);
       lOut.connect(new Tone.Gain(0.7).connect(B.lim)); lOut.connect(new Tone.Gain(0.8).connect(B.rev)); lOut.connect(new Tone.Gain(0.55).connect(B.delay));
       const lVib = new Tone.Vibrato(5.5, 0).connect(lOut);
-      const lead = vol(sampler({ A3: "el-lead-A3", C4: "el-lead-C4", "D#4": "el-lead-Ds4", "F#4": "el-lead-Fs4", A4: "el-lead-A4", C5: "el-lead-C5", "D#5": "el-lead-Ds5", "F#5": "el-lead-Fs5", A5: "el-lead-A5", C6: "el-lead-C6" }, 1.2), -22.0).connect(lVib);
-      // Pad: Korg Z1 „Space Ladies”, syntetyczny chór (autor 29.12.2026: JX-8P „brzmi jak coś, co już mamy”; wcześniej: głos robota to
-      // podstawa electro); bez dołu, filtr otwiera się przez 16 taktów; pompuje.
-      const padHp = new Tone.Filter({ type: "highpass", frequency: 200 });
+      // Kandydaci do porównania w całym utworze (autor 29.12.2026: „bez wszystkiego ciężko dobrać”): `&lead=N`, `&pad=N` w adresie.
+      const smp = (name, notes, rel) => sampler(Object.fromEntries(notes.split(" ").map((n) => [n.replace("s", "#"), `el-${name}-${n}`])), rel);
+      const q = new URLSearchParams(location.search);
+      const LEADS = [
+        ["lead-jup", "A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5"], // 1: Roland Jupiter-4 „Lead”
+        ["lead-mono", "A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6 Ds6 Fs6"], // 2: Korg Mono/Poly „Sweet Lead”
+        ["lead", "A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6"], // 3: Roland JX-8P „Buzzy Lead”
+      ];
+      const PADS = [
+        ["pad-stack", "A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5"], // 1: Oberheim Xpander „Big Stack”, niskie dęte „bwaaa”
+        ["pad-brass", "Gs2 C3 D3 F3 Gs3 C4 D4 F4 Gs4 C5 D5 F5"], // 2: Roland JX-3P „Brassy”
+        ["pad-pwm", "C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5"], // 3: Roland Jupiter-4 „PWM Strings”
+        ["pad-juno", "A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5"], // 4: Roland Juno-6 „Open Pad”
+        ["pad", "A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5"], // 5: Korg Z1 „Space Ladies”
+      ];
+      const pick = (list, key) => list[Math.min(list.length, Math.max(1, +q.get(key) || 1)) - 1];
+      const lead = vol(smp(...pick(LEADS, "lead"), 1.2), -22.0).connect(lVib);
+      // Pad: do wyboru (PADS; autor 29.12.2026: Space Ladies „nieznośny”, chce niskiego dętego „bwaaa”; wcześniej: głos robota to
+      // podstawa electro); filtr otwiera się przy każdym akordzie; pompuje.
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 120 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
-      const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padHp);
-      const pad = vol(sampler({ A2: "el-pad-A2", C3: "el-pad-C3", "D#3": "el-pad-Ds3", "F#3": "el-pad-Fs3", A3: "el-pad-A3", C4: "el-pad-C4", "D#4": "el-pad-Ds4", "F#4": "el-pad-Fs4", A4: "el-pad-A4", C5: "el-pad-C5", "D#5": "el-pad-Ds5", "F#5": "el-pad-Fs5" }, 2), -31).connect(padF);
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 400, rolloff: -12, Q: 2 }).connect(padHp);
+      const pad = vol(smp(...pick(PADS, "pad"), 2), -31).connect(padF);
       // Nasza perkusja: dwa wzory stopy na zmianę co 2 takty, przy gęstym wietrze dodatkowe uderzenie; co 8 taktów przejście
       // na tomach, co 16 na końcu takt bez stopy i z rolką werbla.
       const KICKS = [[0, 6, 10], [0, 3, 8, 11]];
@@ -568,10 +584,13 @@ const GENRES = {
             pad.releaseAll(t); pad.triggerAttack(notes, t + 0.02, 0.6);
             E.chord(notes, t);
           }
-          // Filtr padu otwiera się przez 16 taktów (wyżej przy szybkim wietrze) i wraca na początku następnych.
-          if (s === 0 && b16 === 0) {
-            padF.frequency.cancelScheduledValues(t); padF.frequency.setValueAtTime(900, t);
-            padF.frequency.linearRampToValueAtTime(1800 + E.bright() * 2200, t + Tone.Time("1m").toSeconds() * 15.5);
+          // Filtr padu otwiera się przy każdym akordzie przez takt („bwaaa”, autor 29.12.2026: „niskie biłaaałaa”; wyżej przy
+          // szybkim wietrze) i wolno przymyka do następnego.
+          if (s === 0 && bar % 4 === 0) {
+            const m = Tone.Time("1m").toSeconds(), top = 1400 + E.bright() * 2000;
+            padF.frequency.cancelScheduledValues(t); padF.frequency.setValueAtTime(350, t);
+            padF.frequency.exponentialRampToValueAtTime(top, t + m);
+            padF.frequency.exponentialRampToValueAtTime(top * 0.45, t + m * 3.9);
           }
           // Kick: nasze dwa wzory; w ostatniej ćwiartce przed nową szesnastką taktów cisza (rolka na werblu).
           const kp = KICKS[(bar >> 1) % 2].concat(busy > 0.3 && bar % 2 ? [13] : []);
