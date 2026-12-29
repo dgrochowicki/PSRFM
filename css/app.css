@@ -187,6 +187,11 @@ body:not(.dev) .dev-only { display: none !important; }
 .dsteps i.on { background: rgba(255,207,110,0.22); color: rgba(255,207,110,0.85); }
 .dsteps i { transition: background-color var(--fade, .6s) ease, color var(--fade, .6s) ease, box-shadow var(--fade, .6s) ease; }
 .dsteps i.on.lit { background: #ffcf6e; color: #1a1406; box-shadow: 0 0 10px rgba(255,207,110,0.55); transition: none; }
+/* Kreska pod krokiem: tę nutę gra też drugi głos stacji, np. Lead w Electro (autor, 29.12.2026), świeci, póki nuta brzmi. */
+.dsteps i { position: relative; }
+.dsteps i::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -5px; height: 2px; border-radius: 1px; background: #ffcf6e; opacity: 0; transition: opacity .4s ease; }
+.dsteps i.under { overflow: visible; }
+.dsteps i.under::after { opacity: 1; transition: none; }
 .dchart circle[data-i] { transition: fill var(--fade, .6s) ease, stroke var(--fade, .6s) ease; }
 .dchart circle.lit { fill: #ffcf6e; stroke: #ffcf6e; transition: none; }
 .dgap { margin-top: 8px; }

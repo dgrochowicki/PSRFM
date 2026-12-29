@@ -75,6 +75,8 @@ const E = {
   note(n, t) { Tone.Draw.schedule(() => vis.note(n), t); },
   // Krok i (0–15) melodii z wiatru właśnie zabrzmiał: zapala się w panelu danych (autor, 26.11.2026).
   // n to nuta, która naprawdę zabrzmiała (nazwa albo Hz): panel pokazuje jej nazwę.
+  // Drugi głos stacji (np. Lead w Electro) gra nutę z kroku i przez dur sekund: kreska pod krokiem w panelu danych.
+  mel2(i, t, dur) { Tone.Draw.schedule(() => UI.mel2(i, dur), t); },
   mel(i, t, n) { const name = n == null ? null : FLAT_NAMES[((Math.round(Tone.Frequency(n).toMidi()) % 12) + 12) % 12]; Tone.Draw.schedule(() => { UI.mel(i, name, G && G.melGlow); vis.mel(); }, t); },
   chord(notes, t) {
     if (A && E.glow() > 0) {

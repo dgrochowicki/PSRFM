@@ -175,6 +175,13 @@ UI.status = (st) => {
 UI.mode = (m) => { showMode(); syncSliders(); };
 UI.layers = () => renderLayers();
 UI.mel = (i, name, glow) => melLight(i, name, glow);
+UI.mel2 = (i, dur) => {
+  const cell = $("dSteps").children[i];
+  if (!cell || !dataShown()) return;
+  for (const c of $("dSteps").children) if (c !== cell) { clearTimeout(c._under); c.classList.remove("under"); }
+  clearTimeout(cell._under); cell.classList.add("under");
+  cell._under = setTimeout(() => cell.classList.remove("under"), dur * 1000);
+};
 UI.beat = () => skyBeat();
 UI.resize = () => { if (sheetOpen) sizeSky(); if (sunOpen && innerWidth > 640) toggleSun(false); if (npOpen && innerWidth > 640) toggleNowPlaying(false); };
 UI.frame = (t, dt) => {

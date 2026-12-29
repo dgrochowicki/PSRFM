@@ -633,9 +633,10 @@ const GENRES = {
           // wibrato rozkwita dopiero pod koniec nuty.
           if (b16 >= 8 && s === 0) {
             const from = (bar % 2) * 8;
-            const note = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => melAt(from + j)).find((x) => x != null);
+            const j = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => melAt(from + k) != null), note = j == null ? null : melAt(from + j);
             if (note != null) {
               lead.triggerAttackRelease(E.n(note, 1), six * 13, t + 0.002, 0.75);
+              if (windMelody()) E.mel2(from + j, t, six * 13); // kreska pod tym krokiem w panelu danych (autor, 29.12.2026)
               lVib.depth.setValueAtTime(0, t); lVib.depth.linearRampToValueAtTime(0.09, t + six * 12);
             }
           }

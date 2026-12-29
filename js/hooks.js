@@ -6,6 +6,7 @@ const UI = {
   mode(m) {},                    // zmiana trybu danych (pod ?dev: przyciski trybu i suwaki)
   layers() {},                   // zmiana warstw dźwięku (pod ?dev: włączniki)
   mel(i, name) {},               // zabrzmiał krok melodii z wiatru (panel danych)
+  mel2(i, dur) {},               // tę nutę z wiatru gra też drugi głos (np. Lead) przez dur sekund (kreska pod krokiem)
   beat() {},                     // błysk pulsara (mapa)
   resize() {},                   // zmiana rozmiaru okna
   frame(t, dt) { return false; }, // co klatkę; true = scena zakryta (mapa), obrazu nie rysujemy
