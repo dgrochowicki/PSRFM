@@ -32,7 +32,7 @@ jobs:
       # Pełny pomiar przed wypuszczeniem stacji na mapę: wyczyścić STACJA (albo uruchomić ręcznie z pustym polem).
       - name: Pomiar
         env:
-          STACJA: ${{ github.event.inputs.stacja || 'B1919,B2306' }}
+          STACJA: ${{ github.event.inputs.stacja || 'B2306' }}
           MEDIANA: "-14.1" # pełny pomiar 13.12.2026 (wersja dla wszystkich)
         run: |
           set +e

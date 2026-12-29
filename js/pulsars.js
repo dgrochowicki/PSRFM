@@ -6,8 +6,7 @@ const PULSARS = [
   { id: "B0329", genre: "ambient2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „nie słyszę różnicy, zostajemy przy nowej”); stary w GENRES.ambient
      name: "PSR B0329+54", short: "B0329+54", P: 0.714520, ra: 3.550, dec: 54.58,
     dist: 1.68, desc: "The brightest pulsar in the northern sky, in the constellation Camelopardalis. Found in 1968, it is loud enough that radio amateurs with a big dish can hear its ticks themselves." },
-  { id: "B1919", genre: "choral2", devGenre: "choral3", // choral3: drugi głos (róg), próba pod ?dev od 29.12.2026
-    // od 7.12.2026 nowa jakość dla wszystkich (autor: „chorale są ok, puszczamy”); stary w GENRES.choral
+  { id: "B1919", genre: "choral2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „chorale są ok, puszczamy”); stary w GENRES.choral
     name: "PSR B1919+21", short: "B1919+21", P: 1.337302, ra: 19.362, dec: 21.88,
     dist: 0.3, desc: "The first pulsar ever found. Jocelyn Bell Burnell spotted its pulses in 1967 at Cambridge; they were so regular that it was nicknamed LGM-1, for “little green men”. A plot of its pulses became the cover of Joy Division’s Unknown Pleasures." },
   { id: "J2144", genre: "drone2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „imo jest super, lecimy”); stary w GENRES.drone

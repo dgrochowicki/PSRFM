@@ -171,48 +171,13 @@ const GENRES = {
     },
   },
 
-  // Chorale z drugim głosem (29.12.2026, pod ?dev przez devGenre; autor o kresce pod krokiem w panelu danych: „pierwsza droga,
-  // zacznij od Chorale”): wszystko jak w choral2, a co 4 takty róg (VSCO 2 CE, F Horn, sus, cicha dynamika) bierze nutę z wiatru,
-  // którą właśnie śpiewa sopran, oktawę niżej, i trzyma ją przez 2 takty; w panelu danych kreska pod tym krokiem (E.mel2).
-  // Nowy akord tylko tam, gdzie w panelu zapala się nuta; na pauzie akord trwa (o.hold w choral2).
-  choral3: {
-    label: "Chorale", level: 2.5, /* pomiar 29.12.2026 z rogiem: +0,8 przy 3 */ pulseRole: "Stopa", scales: ["major", "aeolian"],
-    make(B) {
-      const base = GENRES.choral2.make(B, { hold: true }); // akord tylko na krokach z nutą z wiatru
-      const hOut = new Tone.Volume(0);
-      hOut.connect(new Tone.Gain(0.5).connect(B.lim)); hOut.connect(B.side(B.rev));
-      const horn = vol(sampler({ "A#2": "ch-rog-As2", D3: "ch-rog-D3", F3: "ch-rog-F3", A3: "ch-rog-A3", C4: "ch-rog-C4", D5: "ch-rog-D5" }, 2.2), -14).connect(hOut);
-      let k = 0, until = -1;
-      return {
-        ...base,
-        mix: { ...base.mix, "Drugi głos": horn },
-        nodes: [...base.nodes, hOut, horn],
-        step(t, s, bar) {
-          base.step(t, s, bar);
-          if (s % 8 !== 0) return;
-          // Ten sam krok melodii co sopran w choral2 (akord co pół taktu, k-ty akord bierze krok k % 16).
-          const mel = windMelody(), own = mel && mel[k % 16], half = Tone.Time("1m").toSeconds() / 2;
-          if (own != null && k % 8 < 4 && t >= until && horn.loaded) {
-            const dur = half * (4 - (k % 8)) - 0.05;
-            horn.triggerAttackRelease(nn(E.m(7 + own, -2)), dur, t + 0.03, 0.55 + E.busy() * 0.2);
-            E.mel2(k % 16, t, dur);
-            until = t + dur;
-          }
-          k++;
-        },
-      };
-    },
-  },
-
   // Chorale w nowej jakości (7.12.2026, najpierw pod ?dev): te same role i ten sam przebieg akordów, ale prawdziwe
   // organy piszczałkowe i kotły z VCSL (próbki ch-*), pedał organowy jako bas (nasycony), organy w wolnym chorusie
   // i pogłosie, nona w I i IV stopniu, chór z syntezy przez trzy formanty samogłoski „a” zamiast jednego filtra.
   choral2: {
     // level z pomiaru 7.12.2026 (4,5 → 3,5 → 2,5; ze starym kotłem 3)
     label: "Chorale", level: 3, pulseRole: "Stopa", scales: ["major", "aeolian"],
-    // o.hold (choral3 pod ?dev): na krokach bez nuty z wiatru akord trwa, bez nowego uderzenia (autor, 29.12.2026: „akordy nie
-    // pasują do końca do nut, które pokazujemy… czasem słychać dodatkowe nuty”).
-    make(B, o = {}) {
+    make(B) {
       const orgCh = new Tone.Chorus(0.5, 3, 0.25).start();
       orgCh.connect(B.rev);
       const orgDry = new Tone.Gain(0.45).connect(B.lim); // trochę wprost, żeby piszczałki nie tonęły w pogłosie
@@ -239,7 +204,7 @@ const GENRES = {
       timp.connect(B.rev); timp.connect(B.lim);
       const prog = [0, 3, 4, 0, 5, 3, 1, 4];
       const melody = new Motif(8, [7, 12], 0.85);
-      let k = 0, lastTop = 7, lastOrg = null;
+      let k = 0, lastTop = 7;
       return {
         mix: { Melodia: choir, Akordy: organ, Bas: pedal, Stopa: timp },
         nodes: [orgCh, orgDry, organ, pedSat, pedal, vHp, vCh, f1, f2, f3g, f3, vib, choir, timp], tun: [choir, timp],
@@ -249,20 +214,13 @@ const GENRES = {
           if (s % 8 !== 0) return;
           const deg = prog[k % prog.length];
           const mel = windMelody(), own = mel && mel[k % 16];
-          // Pauza w melodii: ten sam akord organów uderza ponownie, ciszej (puls co pół taktu zostaje, nowych dźwięków brak);
-          // bas i chór trwają (autor: „słychać ładne tło, ciężkie basowe”).
-          if (o.hold && mel && own == null) {
-            if (lastOrg && organ.loaded) { organ.releaseAll(t); organ.triggerAttack(lastOrg, t, 0.42); }
-            k++; if (k % 8 === 0) melody.mutate(0.9); return;
-          }
           const top = mel ? (own != null ? (lastTop = 7 + own) : lastTop) : melody.at(k);
           const voices = [E.n(deg, -1), E.n(deg + 2, -1), E.n(deg + 4, -1)];
           if (deg === 0 || deg === 3) voices.push(E.n(deg + 8, -1)); // nona w I i IV: jaśniej, jak u Pärta
           const sop = E.m(top, -1), tones = [deg, deg + 2, deg + 4, deg + 7, deg + 9].map((d) => E.m(d, -1));
           const snap = tones.reduce((a, b) => (Math.abs(b - sop) < Math.abs(a - sop) ? b : a));
           const s0 = mel ? nn(sop) : nn(snap);
-          lastOrg = [...voices, s0];
-          organ.releaseAll(t); if (organ.loaded) organ.triggerAttack(lastOrg, t, 0.6);
+          organ.releaseAll(t); if (organ.loaded) organ.triggerAttack([...voices, s0], t, 0.6);
           pedal.releaseAll(t); if (pedal.loaded) pedal.triggerAttack(E.n(deg, -2), t, 0.7);
           if (own != null) E.mel(k % 16, t, s0);
           choir.releaseAll(t); choir.triggerAttack([E.n(deg + 2, -1), E.n(deg + 4, -1), s0], t, 0.4 + E.busy() * 0.3);
