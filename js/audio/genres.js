@@ -614,9 +614,10 @@ const GENRES = {
           if (r) {
             const jumps = 2 + clamp(Math.round(Math.log2(Math.max(cur.dens, 0.5))), 0, 2);
             const up = OCT.slice(0, jumps).includes(s) ? 1 : 0;
-            // Krótkie nuty (autor: „short bass sequence, jumping octaves”); na −3 basu nie było słychać (autor), więc od D2.
-            const n = E.n(lastDeg, -2 + up), dur = r[1] * six * 0.6, v = 0.75 + Math.random() * 0.2;
-            bass.triggerAttackRelease(n, dur, t, v); sub.triggerAttackRelease(E.n(lastDeg, -2), dur, t, v);
+            // Krótkie nuty (autor: „short bass sequence, jumping octaves”); oktawę niżej, od D1 (autor: „bas niżej”; przy syntezie
+            // na tej wysokości basu nie było słychać, próbka Juno ma dość alikwotów).
+            const n = E.n(lastDeg, -3 + up), dur = r[1] * six * 0.6, v = 0.75 + Math.random() * 0.2;
+            bass.triggerAttackRelease(n, dur, t, v); sub.triggerAttackRelease(E.n(lastDeg, -3), dur, t, v);
           }
           // Blips: melodia z wiatru, każdy pomiar to ósemka (fraza na dwa takty); co nuta na drugą stronę.
           if (s % 2 === 0 && d != null) {
