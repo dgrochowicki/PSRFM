@@ -515,11 +515,12 @@ const GENRES = {
       const toms = [0, 1, 2].map(() => vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 1.8, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.05 } }), -13).connect(tOut));
       // Instrumenty z nut to prawdziwe analogowe syntezatory nagrane nuta po nucie (modularsamples, CC0, opis w audio/README.md);
       // autor o syntezie z Tone.js: „brzmi jak tani syntezator, to ma być pro”.
-      // Bass: Roland Juno 6 „Pulse Bass”, krótkie nuty, lekko nasycony dla małych głośników; cichy sinus pod spodem; przysiada pod stopą.
+      // Bass: Roland JX-3P „Rounder Bass”, okrągły i miękki (autor 29.12.2026: Juno „Pulse Bass” „za kwadratowy”, ma być „nisko,
+      // miękki, ale też elektroniczny”), krótkie nuty, delikatnie nasycony dla małych głośników; cichy sinus pod spodem; przysiada pod stopą.
       const bOut = new Tone.Volume(0);
       bOut.connect(pumped(B.lim, 0.55));
-      const bDrive = new Tone.Distortion({ distortion: 0.25, wet: 0.25, oversample: "2x" }).connect(bOut);
-      const bass = vol(sampler({ C1: "el-bass-C1", "D#1": "el-bass-Ds1", "F#1": "el-bass-Fs1", A1: "el-bass-A1", C2: "el-bass-C2", "D#2": "el-bass-Ds2", "F#2": "el-bass-Fs2", A2: "el-bass-A2", C3: "el-bass-C3", "D#3": "el-bass-Ds3", "F#3": "el-bass-Fs3", A3: "el-bass-A3", C4: "el-bass-C4", "D#4": "el-bass-Ds4" }, 0.06), -6).connect(bDrive);
+      const bDrive = new Tone.Distortion({ distortion: 0.2, wet: 0.15, oversample: "2x" }).connect(bOut);
+      const bass = vol(sampler({ "G#0": "el-bass-Gs0", C1: "el-bass-C1", E1: "el-bass-E1", "G#1": "el-bass-Gs1", C2: "el-bass-C2", E2: "el-bass-E2", "G#2": "el-bass-Gs2", C3: "el-bass-C3", E3: "el-bass-E3", "G#3": "el-bass-Gs3" }, 0.06), -6).connect(bDrive);
       const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -18).connect(bOut);
       // Blips: Fender Chroma Polaris „Ring Sync” (modulacja kołowa i synchronizacja dają metaliczny, nieharmoniczny ton; autor:
       // „metallic blips bouncing left and right”), krótko, co nuta na drugą stronę, echo ósemka z kropką i pogłos.
