@@ -175,12 +175,12 @@ const GENRES = {
   // zacznij od Chorale”): wszystko jak w choral2, a co 4 takty róg (VSCO 2 CE, F Horn, sus, cicha dynamika) bierze nutę z wiatru,
   // którą właśnie śpiewa sopran, oktawę niżej, i trzyma ją przez 2 takty; w panelu danych kreska pod tym krokiem (E.mel2).
   choral3: {
-    label: "Chorale", level: 3, pulseRole: "Stopa", scales: ["major", "aeolian"],
+    label: "Chorale", level: 2.5, /* pomiar 29.12.2026 z rogiem: +0,8 przy 3 */ pulseRole: "Stopa", scales: ["major", "aeolian"],
     make(B) {
       const base = GENRES.choral2.make(B);
       const hOut = new Tone.Volume(0);
       hOut.connect(new Tone.Gain(0.5).connect(B.lim)); hOut.connect(B.side(B.rev));
-      const horn = vol(sampler({ "A#2": "ch-rog-As2", D3: "ch-rog-D3", F3: "ch-rog-F3", A3: "ch-rog-A3", C4: "ch-rog-C4", D5: "ch-rog-D5" }, 2.2), -20).connect(hOut);
+      const horn = vol(sampler({ "A#2": "ch-rog-As2", D3: "ch-rog-D3", F3: "ch-rog-F3", A3: "ch-rog-A3", C4: "ch-rog-C4", D5: "ch-rog-D5" }, 2.2), -14).connect(hOut);
       let k = 0, until = -1;
       return {
         ...base,
@@ -501,7 +501,7 @@ const GENRES = {
   // filtr otwiera się przez 16 taktów). B2306+55 błyska 126,3 razy na minutę; każdy błysk to akcentowany Closed Hat.
   // Melodia z wiatru na Blips; Bass gra te same nuty nisko, gęstość wiatru wyznacza skoki o oktawę; Lead w drugiej połowie 16 taktów.
   electro: {
-    label: "Electro", level: -7.5, /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -8.5, /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5, z Space Ladies i Buzzy Lead +1 przy −7,5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties, played on a recreated analogue drum machine and real vintage synthesizers recorded note by note. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming kick breaks away from the straight four. Metallic ring-modulated blips play the melody written by the solar wind and bounce left and right, and a short Juno bass follows the same notes, jumping between octaves; denser solar wind makes it jump more. A dark pad slowly opens over sixteen bars, a lonely lead sings the melody in the second half, and toms roll into each new section.`,
     make(B) {
       const pumps = [];
@@ -565,13 +565,13 @@ const GENRES = {
       const lOut = new Tone.Volume(0);
       lOut.connect(new Tone.Gain(0.7).connect(B.lim)); lOut.connect(new Tone.Gain(0.8).connect(B.rev)); lOut.connect(new Tone.Gain(0.55).connect(B.delay));
       const lVib = new Tone.Vibrato(5.5, 0).connect(lOut);
-      const lead = vol(sampler({ A3: "el-lead-A3", C4: "el-lead-C4", "D#4": "el-lead-Ds4", "F#4": "el-lead-Fs4", A4: "el-lead-A4", C5: "el-lead-C5", "D#5": "el-lead-Ds5", "F#5": "el-lead-Fs5", A5: "el-lead-A5", C6: "el-lead-C6" }, 1.2), -21).connect(lVib);
+      const lead = vol(sampler({ A3: "el-lead-A3", C4: "el-lead-C4", "D#4": "el-lead-Ds4", "F#4": "el-lead-Fs4", A4: "el-lead-A4", C5: "el-lead-C5", "D#5": "el-lead-Ds5", "F#5": "el-lead-Fs5", A5: "el-lead-A5", C6: "el-lead-C6" }, 1.2), -22.0).connect(lVib);
       // Pad: Korg Z1 „Space Ladies”, syntetyczny chór (autor 29.12.2026: JX-8P „brzmi jak coś, co już mamy”; wcześniej: głos robota to
       // podstawa electro); bez dołu, filtr otwiera się przez 16 taktów; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 200 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
       const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padHp);
-      const pad = vol(sampler({ A2: "el-pad-A2", C3: "el-pad-C3", "D#3": "el-pad-Ds3", "F#3": "el-pad-Fs3", A3: "el-pad-A3", C4: "el-pad-C4", "D#4": "el-pad-Ds4", "F#4": "el-pad-Fs4", A4: "el-pad-A4", C5: "el-pad-C5", "D#5": "el-pad-Ds5", "F#5": "el-pad-Fs5" }, 2), -30).connect(padF);
+      const pad = vol(sampler({ A2: "el-pad-A2", C3: "el-pad-C3", "D#3": "el-pad-Ds3", "F#3": "el-pad-Fs3", A3: "el-pad-A3", C4: "el-pad-C4", "D#4": "el-pad-Ds4", "F#4": "el-pad-Fs4", A4: "el-pad-A4", C5: "el-pad-C5", "D#5": "el-pad-Ds5", "F#5": "el-pad-Fs5" }, 2), -31).connect(padF);
       // Nasza perkusja: dwa wzory stopy na zmianę co 2 takty, przy gęstym wietrze dodatkowe uderzenie; co 8 taktów przejście
       // na tomach, co 16 na końcu takt bez stopy i z rolką werbla.
       const KICKS = [[0, 6, 10], [0, 3, 8, 11]];
