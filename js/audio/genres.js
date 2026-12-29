@@ -470,7 +470,7 @@ const GENRES = {
   // Melodia z wiatru na Blips; Bass gra te same nuty nisko, gęstość wiatru wyznacza skoki o oktawę; Lead w drugiej połowie 16 taktów.
   electro: {
     label: "Electro", level: -5, /* pomiar 29.12.2026: +2,1 od mediany przy −2, +1,1 przy −4 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
-    how: (psr) => `Electro, the machine music of the early eighties, played on a recreated analogue drum machine. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming kick breaks away from the straight four. Zapping blips play the melody written by the solar wind and bounce left and right, and a gritty bass follows the same notes down low; denser solar wind makes it jump between octaves. A string machine opens slowly over sixteen bars, a pulse-width lead sings the melody in the second half, and toms roll into each new section.`,
+    how: (psr) => `Electro, the machine music of the early eighties, played on a recreated analogue drum machine and real vintage synthesizers recorded note by note. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming kick breaks away from the straight four. Metallic ring-modulated blips play the melody written by the solar wind and bounce left and right, and a short Juno bass follows the same notes, jumping between octaves; denser solar wind makes it jump more. A dark pad slowly opens over sixteen bars, a lonely lead sings the melody in the second half, and toms roll into each new section.`,
     make(B) {
       const pumps = [];
       const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
@@ -513,42 +513,32 @@ const GENRES = {
       // Toms 808 w przejściach: trzy bębny strojone do tonacji, wysoki, średni, niski.
       const tOut = out(B.lim, 0.3);
       const toms = [0, 1, 2].map(() => vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 1.8, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.05 } }), -13).connect(tOut));
-      // Bass: trzy rozstrojone piły przez rezonansowy filtr 24 dB z własną obwiednią (jaśniej przy szybkim wietrze), lekki
-      // poślizg, przester i ciemny filtr po nim; sinus pod spodem; przysiada pod stopą.
+      // Instrumenty z nut to prawdziwe analogowe syntezatory nagrane nuta po nucie (modularsamples, CC0, opis w audio/README.md);
+      // autor o syntezie z Tone.js: „brzmi jak tani syntezator, to ma być pro”.
+      // Bass: Roland Juno 6 „Pulse Bass”, krótkie nuty, lekko nasycony dla małych głośników; cichy sinus pod spodem; przysiada pod stopą.
       const bOut = new Tone.Volume(0);
       bOut.connect(pumped(B.lim, 0.55));
-      const bG = new Tone.Gain(Tone.dbToGain(15)).connect(bOut); // z pomiaru, za przesterem
-      const bLp = new Tone.Filter({ type: "lowpass", frequency: 3500 }).connect(bG);
-      const bDrive = new Tone.Distortion({ distortion: 0.35, wet: 0.5, oversample: "2x" }).connect(bLp);
-      const bass = vol(new Tone.MonoSynth({ portamento: 0.02, oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.002, decay: 0.12, sustain: 0.4, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0.2, release: 0.04, baseFrequency: 100, octaves: 2.5 } }), -26).connect(bDrive);
-      const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -13.7).connect(bOut);
-      // Blips: „zap” – dwie rozstrojone piły przez rezonansowy filtr, który zjeżdża z ok. 10× do 1,2× nuty w 80 ms; lekko
-      // przesterowane, co nuta inna strona, echo ósemka z kropką i pogłos.
+      const bDrive = new Tone.Distortion({ distortion: 0.25, wet: 0.25, oversample: "2x" }).connect(bOut);
+      const bass = vol(sampler({ C1: "el-bass-C1", "D#1": "el-bass-Ds1", "F#1": "el-bass-Fs1", A1: "el-bass-A1", C2: "el-bass-C2", "D#2": "el-bass-Ds2", "F#2": "el-bass-Fs2", A2: "el-bass-A2", C3: "el-bass-C3", "D#3": "el-bass-Ds3", "F#3": "el-bass-Fs3", A3: "el-bass-A3", C4: "el-bass-C4", "D#4": "el-bass-Ds4" }, 0.06), -6).connect(bDrive);
+      const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -18).connect(bOut);
+      // Blips: Fender Chroma Polaris „Ring Sync” (modulacja kołowa i synchronizacja dają metaliczny, nieharmoniczny ton; autor:
+      // „metallic blips bouncing left and right”), krótko, co nuta na drugą stronę, echo ósemka z kropką i pogłos.
       const pEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.35, wet: 1 }).connect(B.rev);
       const pEchoIn = new Tone.Volume(-9).connect(pEcho);
       const pPan = new Tone.Panner(0);
       pPan.connect(B.side(B.lim)); pPan.connect(new Tone.Gain(0.25).connect(B.side(B.rev))); pPan.connect(pEchoIn);
-      const pG = new Tone.Gain(Tone.dbToGain(14.4)).connect(pPan); // z pomiaru, za przesterem
-      const pDrive = new Tone.Distortion({ distortion: 0.2, wet: 0.3 }).connect(pG);
-      const pOut = new Tone.Volume(0).connect(pDrive);
-      // Metal (autor: „metallic blips bouncing left and right”): FM o niewspółmiernym stosunku daje nieharmoniczne alikwoty jak blacha.
-      const bMetal = vol(new Tone.FMSynth({ harmonicity: 3.51, modulationIndex: 9, oscillator: { type: "sine" }, modulation: { type: "square" }, envelope: { attack: 0.001, decay: 0.1, sustain: 0, release: 0.03 }, modulationEnvelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }), -10).connect(pOut);
-      const blip = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 12 }, filter: { type: "lowpass", Q: 5, rolloff: -12 }, envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.03 }, filterEnvelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.03, baseFrequency: 300, octaves: 2 } }), -13).connect(pOut);
-      // Lead: PWM z poślizgiem, filtr z obwiednią, wolny chorus i opóźnione wibrato, echo i pogłos.
+      const blip = vol(sampler({ A3: "el-blip-A3", C4: "el-blip-C4", "D#4": "el-blip-Ds4", "F#4": "el-blip-Fs4", A4: "el-blip-A4", C5: "el-blip-C5", "D#5": "el-blip-Ds5", "F#5": "el-blip-Fs5", A5: "el-blip-A5", C6: "el-blip-C6" }, 0.05), -12).connect(pPan);
+      // Lead: Sequential MAX „Sad Lead”; „lonely over the machine” (opis z przykładu): samotny, długi głos wysoko i daleko,
+      // późne wibrato, dużo echa i pogłosu.
       const lOut = new Tone.Volume(0);
-      // „Lonely over the machine” (opis z przykładu): samotny, długi głos wysoko i daleko, dużo echa i pogłosu.
       lOut.connect(new Tone.Gain(0.7).connect(B.lim)); lOut.connect(new Tone.Gain(0.8).connect(B.rev)); lOut.connect(new Tone.Gain(0.55).connect(B.delay));
-      const lCh = new Tone.Chorus(0.8, 3, 0.45).start().connect(lOut);
-      const lVib = new Tone.Vibrato(5.5, 0).connect(lCh);
-      const lead = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "pwm", modulationFrequency: 0.4 }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.25, decay: 0.6, sustain: 0.85, release: 1.2 }, filterEnvelope: { attack: 0.4, decay: 1.2, sustain: 0.5, release: 1, baseFrequency: 600, octaves: 2 } }), -33.2).connect(lVib);
-      // Pad jak string machine: piły w dwóch oktawach przez ensemble (wolny chorus i drugi, szybki, płytki), bez dołu;
-      // filtr otwiera się przez 16 taktów; pompuje.
-      const padHp = new Tone.Filter({ type: "highpass", frequency: 250 });
+      const lVib = new Tone.Vibrato(5.5, 0).connect(lOut);
+      const lead = vol(sampler({ A3: "el-lead-A3", C4: "el-lead-C4", "D#4": "el-lead-Ds4", "F#4": "el-lead-Fs4", A4: "el-lead-A4", C5: "el-lead-C5", "D#5": "el-lead-Ds5", "F#5": "el-lead-Fs5", A5: "el-lead-A5", C6: "el-lead-C6" }, 1.2), -14).connect(lVib);
+      // Pad: Roland JX-8P „Dark Pad Detune”, zimny i ciemny; bez dołu, filtr otwiera się przez 16 taktów; pompuje.
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 200 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
-      const padEn2 = new Tone.Chorus(6, 1, 0.15).start().connect(padHp);
-      const padEn1 = new Tone.Chorus(0.6, 3.5, 0.6).start().connect(padEn2);
-      const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padEn1);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sawtooth" }, envelope: { attack: 0.6, decay: 0.3, sustain: 0.9, release: 1.8 } }), -34.1).connect(padF); // autor: „pad ciszej”
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padHp);
+      const pad = vol(sampler({ A1: "el-pad-A1", C2: "el-pad-C2", "D#2": "el-pad-Ds2", "F#2": "el-pad-Fs2", A2: "el-pad-A2", C3: "el-pad-C3", "D#3": "el-pad-Ds3", "F#3": "el-pad-Fs3", A3: "el-pad-A3", C4: "el-pad-C4", "D#4": "el-pad-Ds4", "F#4": "el-pad-Fs4" }, 2), -22).connect(padF);
       // Nasza perkusja: dwa wzory stopy na zmianę co 2 takty, przy gęstym wietrze dodatkowe uderzenie; co 8 taktów przejście
       // na tomach, co 16 na końcu takt bez stopy i z rolką werbla.
       const KICKS = [[0, 6, 10], [0, 3, 8, 11]];
@@ -561,23 +551,23 @@ const GENRES = {
       const melAt = (i) => { const mel = windMelody(); return mel ? mel[i] : motif.at(i); };
       const closed = (t, v) => { if (t > ohAt + 0.01 && t < ohAt + 0.4) ohEnv.triggerRelease(t); hEnv.triggerAttackRelease(0.03, t, v); };
       return {
-        mix: { Blips: { output: pOut }, Lead: { output: lOut }, Pad: pad, Bass: { output: bOut }, Kick: { output: kOut }, Snare: { output: sOut }, Clap: { output: cOut }, "Closed Hat": { output: hOut }, "Open Hat": { output: ohOut }, Toms: { output: tOut } },
-        nodes: [sG, hG, ohG, bG, pG, kOut, kDrive, kick, kClF, kClick, sOut, sDrive, sT1, sT2, sHp, sLp, snappy, snShort, cOut, cBp, clapHit, clapTail, metal, ...hOscs, mBp, mHp, hOut, ohOut, hEnv, ohEnv, tOut, ...toms, bOut, bLp, bDrive, bass, sub, pEcho, pEchoIn, pPan, pDrive, pOut, bMetal, blip, lOut, lCh, lVib, lead, padHp, padEn2, padEn1, padF, pad, ...pumps.map(([g]) => g)],
-        tun: [kick, bass, sub, blip, bMetal, lead, pad, ...toms],
+        mix: { Blips: blip, Lead: { output: lOut }, Pad: pad, Bass: { output: bOut }, Kick: { output: kOut }, Snare: { output: sOut }, Clap: { output: cOut }, "Closed Hat": { output: hOut }, "Open Hat": { output: ohOut }, Toms: { output: tOut } },
+        nodes: [sG, hG, ohG, kOut, kDrive, kick, kClF, kClick, sOut, sDrive, sT1, sT2, sHp, sLp, snappy, snShort, cOut, cBp, clapHit, clapTail, metal, ...hOscs, mBp, mHp, hOut, ohOut, hEnv, ohEnv, tOut, ...toms, bOut, bDrive, bass, sub, pEcho, pEchoIn, pPan, blip, lOut, lVib, lead, padHp, padF, pad, ...pumps.map(([g]) => g)],
+        tun: [kick, sub, ...toms], // próbki syntezatorów bez strojenia w centach (jak organy w Chorale)
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds(), b16 = bar % 16, fill8 = bar % 8 === 7, last16 = b16 === 15, busy = E.busy();
-          // Akord co 4 takty: z wiatru, a bez danych z kolejki; struny w dwóch oktawach.
+          // Akord co 4 takty: z wiatru, a bez danych z kolejki; w dwóch oktawach.
           if (s === 0 && bar % 4 === 0) {
             const part = (bar / 4) % 4;
             chordDeg = windChord(part) ?? prog[part];
             const degs = [...chordDegs(chordDeg, 4), chordDeg + 8];
             const notes = [...degs.map((d) => E.n(d, -1)), ...degs.slice(0, 3).map((d) => E.n(d, 0))];
-            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.02, 0.45);
+            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.02, 0.6);
             E.chord(notes, t);
           }
-          // Filtr strun otwiera się przez 16 taktów (wyżej przy szybkim wietrze) i wraca na początku następnych.
+          // Filtr padu otwiera się przez 16 taktów (wyżej przy szybkim wietrze) i wraca na początku następnych.
           if (s === 0 && b16 === 0) {
-            padF.frequency.cancelScheduledValues(t); padF.frequency.setValueAtTime(700, t);
+            padF.frequency.cancelScheduledValues(t); padF.frequency.setValueAtTime(900, t);
             padF.frequency.linearRampToValueAtTime(1800 + E.bright() * 2200, t + Tone.Time("1m").toSeconds() * 15.5);
           }
           // Kick: nasze dwa wzory; w ostatniej ćwiartce przed nową szesnastką taktów cisza (rolka na werblu).
@@ -624,19 +614,17 @@ const GENRES = {
           if (r) {
             const jumps = 2 + clamp(Math.round(Math.log2(Math.max(cur.dens, 0.5))), 0, 2);
             const up = OCT.slice(0, jumps).includes(s) ? 1 : 0;
-            bass.filterEnvelope.octaves = 2.2 + E.bright();
-            // Piła na wysokości słyszalnej w małych głośnikach, sinus oktawę niżej daje głębię (autor: „basu nie słychać” przy obu na −3).
-            const n = E.n(lastDeg, -2 + up), dur = r[1] * six * 0.5, v = 0.75 + Math.random() * 0.15;
-            bass.triggerAttackRelease(n, dur, t, v); sub.triggerAttackRelease(E.n(lastDeg, -3), dur, t, v);
+            // Krótkie nuty (autor: „short bass sequence, jumping octaves”); na −3 basu nie było słychać (autor), więc od D2.
+            const n = E.n(lastDeg, -2 + up), dur = r[1] * six * 0.6, v = 0.75 + Math.random() * 0.2;
+            bass.triggerAttackRelease(n, dur, t, v); sub.triggerAttackRelease(E.n(lastDeg, -2), dur, t, v);
           }
-          // Blips: melodia z wiatru, każdy pomiar to ósemka (fraza na dwa takty); filtr zjeżdża od ok. 10× nuty; co nuta inna strona.
+          // Blips: melodia z wiatru, każdy pomiar to ósemka (fraza na dwa takty); co nuta na drugą stronę.
           if (s % 2 === 0 && d != null) {
-            const n = E.n(d, 0), f = Tone.Frequency(n).toFrequency();
-            blip.filterEnvelope.baseFrequency = f * 1.2;
+            const n = E.n(d, 0);
             pan = pan > 0 ? -0.8 : 0.8; pPan.pan.setValueAtTime(pan, t);
             const mel = windMelody();
             const bv = mel ? 0.6 + Math.min(windChange(i) / 12, 1) * 0.3 : 0.6;
-            blip.triggerAttackRelease(n, 0.05, t, bv); bMetal.triggerAttackRelease(n, 0.05, t, bv);
+            blip.triggerAttackRelease(n, 0.07, t, bv);
             E.note(n, t); if (mel) E.mel(i, t, n);
           }
           // Lead: w drugiej połowie każdych 16 taktów jedna długa nuta na takt (pierwsza nuta melodii z taktu), oktawę wyżej;
