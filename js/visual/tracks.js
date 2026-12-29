@@ -36,7 +36,7 @@ function trkWire(mix) {
       src.triggerAttack = (...a) => {
         const [n, t, v] = noNote ? [null, a[0], a[1]] : a, t0 = sec(t), s0 = trkStep(t0);
         if (!poly && !noNote) close(null, t0); // jednogłosowy: nowa nuta kończy poprzednią
-        if (s0 != null) many(n, (x) => src.__trkLane.notes.push({ m: x == null ? null : midi(x), t0, s0, t1: null, s1: null, v: v ?? 0.7 }));
+        many(n, (x) => src.__trkLane.notes.push({ m: x == null ? null : midi(x), t0, s0: s0 ?? 0, t1: null, s1: null, v: v ?? 0.7 })); // bez zegara (przed pierwszym krokiem) na początek
         const ln = src.__trkLane.notes; if (ln.length > 600) ln.splice(0, 300); // gdy styl nie jest rysowany, nikt nie sprząta
         return fa(...a);
       };
