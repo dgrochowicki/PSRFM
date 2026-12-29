@@ -469,7 +469,7 @@ const GENRES = {
   // filtr otwiera się przez 16 taktów). B2306+55 błyska 126,3 razy na minutę; każdy błysk to akcentowany Closed Hat.
   // Melodia z wiatru na Blips; Bass gra te same nuty nisko, gęstość wiatru wyznacza skoki o oktawę; Lead w drugiej połowie 16 taktów.
   electro: {
-    label: "Electro", level: -8.5, /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5, z Space Ladies i Buzzy Lead +1 przy −7,5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -9.5, /* jedna idea, runda 1: +1 od mediany przy −8,5 */ /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5, z Space Ladies i Buzzy Lead +1 przy −7,5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties, built on a single idea: one riff. The sixteen notes of the melody written by the solar wind become the sixteen steps of a bar, and its rests become the rhythm. Two real vintage synthesizers play it together, a round bass two octaves down and a short brass voice up high through a resonant filter that shapes the whole track: open, then a breakdown where the drums drop out and the filter closes, a build with a snare roll, and the drop. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat on a recreated analogue drum machine, and denser solar wind makes the bass jump between octaves more.`,
     make(B) {
       const pumps = [];
@@ -520,7 +520,7 @@ const GENRES = {
       const bOut = new Tone.Volume(0);
       bOut.connect(pumped(B.lim, 0.55));
       const bDrive = new Tone.Distortion({ distortion: 0.2, wet: 0.15, oversample: "2x" }).connect(bOut);
-      const bass = vol(sampler({ "G#0": "el-bass-Gs0", C1: "el-bass-C1", E1: "el-bass-E1", "G#1": "el-bass-Gs1", C2: "el-bass-C2", E2: "el-bass-E2", "G#2": "el-bass-Gs2", C3: "el-bass-C3", E3: "el-bass-E3", "G#3": "el-bass-Gs3" }, 0.06), -6).connect(bDrive);
+      const bass = vol(sampler({ "G#0": "el-bass-Gs0", C1: "el-bass-C1", E1: "el-bass-E1", "G#1": "el-bass-Gs1", C2: "el-bass-C2", E2: "el-bass-E2", "G#2": "el-bass-Gs2", C3: "el-bass-C3", E3: "el-bass-E3", "G#3": "el-bass-Gs3" }, 0.06), -9) /* z pomiaru (riff): przy −6 +0,1 względem Kick, cel −3 */.connect(bDrive);
       const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -18).connect(bOut);
       // JEDNA IDEA (autor 29.12.2026: „zrób jedną ideę zamiast pięciu warstw, po swojemu, hasło: muzyka Electro; nie lubię
       // syntetycznych dźwięków, tylko ładnie brzmiące”): cały utwór to jeden riff z wiatru. 16 kroków melodii z panelu danych
@@ -535,12 +535,12 @@ const GENRES = {
       const riffF = new Tone.Filter({ type: "lowpass", frequency: 800, rolloff: -24, Q: 5 }).connect(rCh);
       const riffHp = new Tone.Filter({ type: "highpass", frequency: 180 }).connect(riffF);
       const smp = (name, notes, rel) => sampler(Object.fromEntries(notes.split(" ").map((n) => [n.replace("s", "#"), `el-${name}-${n}`])), rel);
-      const riff = vol(smp("pad-brass", "Gs2 C3 D3 F3 Gs3 C4 D4 F4 Gs4 C5 D5 F5", 0.08), -14).connect(riffHp);
+      const riff = vol(smp("pad-brass", "Gs2 C3 D3 F3 Gs3 C4 D4 F4 Gs4 C5 D5 F5", 0.08), 3) /* z pomiaru: przy −14 −25 względem Kick; riff to główna myśl, cel ok. −4 */.connect(riffHp);
       // Tło: Oberheim Xpander „Big Stack” nisko, tylko podstawa i kwinta (bez akordów), wolno narasta co 4 takty; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 90 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
       const padF = new Tone.Filter({ type: "lowpass", frequency: 500, rolloff: -12 }).connect(padHp);
-      const pad = vol(smp("pad-stack", "A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5", 3), -30).connect(padF);
+      const pad = vol(smp("pad-stack", "A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5", 3), -24) /* z pomiaru: przy −30 −19,7, cel ok. −13 */.connect(padF);
       // Narastanie przed wejściem: szum przez pasmowy filtr, który jedzie w górę przez dwa takty.
       const zOut = new Tone.Volume(-8).connect(B.side(B.lim)); zOut.connect(new Tone.Gain(0.6).connect(B.rev));
       const zF = new Tone.Filter({ type: "bandpass", frequency: 400, Q: 1.5 }).connect(zOut);
