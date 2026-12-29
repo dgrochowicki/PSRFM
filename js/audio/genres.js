@@ -171,6 +171,38 @@ const GENRES = {
     },
   },
 
+  // Chorale z drugim głosem (29.12.2026, pod ?dev przez devGenre; autor o kresce pod krokiem w panelu danych: „pierwsza droga,
+  // zacznij od Chorale”): wszystko jak w choral2, a co 4 takty róg (VSCO 2 CE, F Horn, sus, cicha dynamika) bierze nutę z wiatru,
+  // którą właśnie śpiewa sopran, oktawę niżej, i trzyma ją przez 2 takty; w panelu danych kreska pod tym krokiem (E.mel2).
+  choral3: {
+    label: "Chorale", level: 3, pulseRole: "Stopa", scales: ["major", "aeolian"],
+    make(B) {
+      const base = GENRES.choral2.make(B);
+      const hOut = new Tone.Volume(0);
+      hOut.connect(new Tone.Gain(0.5).connect(B.lim)); hOut.connect(B.side(B.rev));
+      const horn = vol(sampler({ "A#2": "ch-rog-As2", D3: "ch-rog-D3", F3: "ch-rog-F3", A3: "ch-rog-A3", C4: "ch-rog-C4", D5: "ch-rog-D5" }, 2.2), -20).connect(hOut);
+      let k = 0, until = -1;
+      return {
+        ...base,
+        mix: { ...base.mix, "Drugi głos": horn },
+        nodes: [...base.nodes, hOut, horn],
+        step(t, s, bar) {
+          base.step(t, s, bar);
+          if (s % 8 !== 0) return;
+          // Ten sam krok melodii co sopran w choral2 (akord co pół taktu, k-ty akord bierze krok k % 16).
+          const mel = windMelody(), own = mel && mel[k % 16], half = Tone.Time("1m").toSeconds() / 2;
+          if (own != null && k % 8 < 4 && t >= until && horn.loaded) {
+            const dur = half * (4 - (k % 8)) - 0.05;
+            horn.triggerAttackRelease(nn(E.m(7 + own, -2)), dur, t + 0.03, 0.55 + E.busy() * 0.2);
+            E.mel2(k % 16, t, dur);
+            until = t + dur;
+          }
+          k++;
+        },
+      };
+    },
+  },
+
   // Chorale w nowej jakości (7.12.2026, najpierw pod ?dev): te same role i ten sam przebieg akordów, ale prawdziwe
   // organy piszczałkowe i kotły z VCSL (próbki ch-*), pedał organowy jako bas (nasycony), organy w wolnym chorusie
   // i pogłosie, nona w I i IV stopniu, chór z syntezy przez trzy formanty samogłoski „a” zamiast jednego filtra.
