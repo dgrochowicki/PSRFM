@@ -469,7 +469,7 @@ const GENRES = {
   // filtr otwiera się przez 16 taktów). B2306+55 błyska 126,3 razy na minutę; każdy błysk to akcentowany Closed Hat.
   // Melodia z wiatru na Blips; Bass gra te same nuty nisko, gęstość wiatru wyznacza skoki o oktawę; Lead w drugiej połowie 16 taktów.
   electro: {
-    label: "Electro", level: -5, /* pomiar 29.12.2026: +2,1 od mediany przy −2, +1,1 przy −4 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -7.5, /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties, played on a recreated analogue drum machine and real vintage synthesizers recorded note by note. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming kick breaks away from the straight four. Metallic ring-modulated blips play the melody written by the solar wind and bounce left and right, and a short Juno bass follows the same notes, jumping between octaves; denser solar wind makes it jump more. A dark pad slowly opens over sixteen bars, a lonely lead sings the melody in the second half, and toms roll into each new section.`,
     make(B) {
       const pumps = [];
@@ -527,18 +527,18 @@ const GENRES = {
       const pEchoIn = new Tone.Volume(-9).connect(pEcho);
       const pPan = new Tone.Panner(0);
       pPan.connect(B.side(B.lim)); pPan.connect(new Tone.Gain(0.25).connect(B.side(B.rev))); pPan.connect(pEchoIn);
-      const blip = vol(sampler({ A3: "el-blip-A3", C4: "el-blip-C4", "D#4": "el-blip-Ds4", "F#4": "el-blip-Fs4", A4: "el-blip-A4", C5: "el-blip-C5", "D#5": "el-blip-Ds5", "F#5": "el-blip-Fs5", A5: "el-blip-A5", C6: "el-blip-C6" }, 0.05), -12).connect(pPan);
+      const blip = vol(sampler({ A3: "el-blip-A3", C4: "el-blip-C4", "D#4": "el-blip-Ds4", "F#4": "el-blip-Fs4", A4: "el-blip-A4", C5: "el-blip-C5", "D#5": "el-blip-Ds5", "F#5": "el-blip-Fs5", A5: "el-blip-A5", C6: "el-blip-C6" }, 0.05), -10).connect(pPan);
       // Lead: Sequential MAX „Sad Lead”; „lonely over the machine” (opis z przykładu): samotny, długi głos wysoko i daleko,
       // późne wibrato, dużo echa i pogłosu.
       const lOut = new Tone.Volume(0);
       lOut.connect(new Tone.Gain(0.7).connect(B.lim)); lOut.connect(new Tone.Gain(0.8).connect(B.rev)); lOut.connect(new Tone.Gain(0.55).connect(B.delay));
       const lVib = new Tone.Vibrato(5.5, 0).connect(lOut);
-      const lead = vol(sampler({ A3: "el-lead-A3", C4: "el-lead-C4", "D#4": "el-lead-Ds4", "F#4": "el-lead-Fs4", A4: "el-lead-A4", C5: "el-lead-C5", "D#5": "el-lead-Ds5", "F#5": "el-lead-Fs5", A5: "el-lead-A5", C6: "el-lead-C6" }, 1.2), -14).connect(lVib);
+      const lead = vol(sampler({ A3: "el-lead-A3", C4: "el-lead-C4", "D#4": "el-lead-Ds4", "F#4": "el-lead-Fs4", A4: "el-lead-A4", C5: "el-lead-C5", "D#5": "el-lead-Ds5", "F#5": "el-lead-Fs5", A5: "el-lead-A5", C6: "el-lead-C6" }, 1.2), -21).connect(lVib);
       // Pad: Roland JX-8P „Dark Pad Detune”, zimny i ciemny; bez dołu, filtr otwiera się przez 16 taktów; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 200 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
       const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padHp);
-      const pad = vol(sampler({ A1: "el-pad-A1", C2: "el-pad-C2", "D#2": "el-pad-Ds2", "F#2": "el-pad-Fs2", A2: "el-pad-A2", C3: "el-pad-C3", "D#3": "el-pad-Ds3", "F#3": "el-pad-Fs3", A3: "el-pad-A3", C4: "el-pad-C4", "D#4": "el-pad-Ds4", "F#4": "el-pad-Fs4" }, 2), -22).connect(padF);
+      const pad = vol(sampler({ A1: "el-pad-A1", C2: "el-pad-C2", "D#2": "el-pad-Ds2", "F#2": "el-pad-Fs2", A2: "el-pad-A2", C3: "el-pad-C3", "D#3": "el-pad-Ds3", "F#3": "el-pad-Fs3", A3: "el-pad-A3", C4: "el-pad-C4", "D#4": "el-pad-Ds4", "F#4": "el-pad-Fs4" }, 2), -30).connect(padF);
       // Nasza perkusja: dwa wzory stopy na zmianę co 2 takty, przy gęstym wietrze dodatkowe uderzenie; co 8 taktów przejście
       // na tomach, co 16 na końcu takt bez stopy i z rolką werbla.
       const KICKS = [[0, 6, 10], [0, 3, 8, 11]];
