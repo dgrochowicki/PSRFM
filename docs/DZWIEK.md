@@ -172,16 +172,17 @@ Skale: dorycka (jasno), eolska (Bz na południe; zamiast frygijskiej, żeby zost
 
 ## Electro (`electro`, pod ?dev na B2306+55, 29.12.2026)
 
-Wzór: nagranie autora z rozbiorem gatunku (126 BPM, siatka 16 kroków). B2306+55 błyska 126,3 razy na minutę; błysk to akcentowany hi-hat na ćwierćnucie, bo stopa electro celowo nie gra równej czwórki.
+Wzór: nagranie autora z rozbiorem gatunku (126 BPM, siatka 16 kroków, instrumenty wchodzą po kolei). B2306+55 błyska 126,3 razy na minutę; błysk to akcentowany hi-hat na ćwierćnucie, bo stopa electro celowo nie gra równej czwórki. Pierwsza wersja (dźwięki na oko, głos robota z formantów) autorowi „nie brzmi jak przykład”, „bas za słaby”, głos „dziwny”; druga z pomiaru nagrania: każdy etap minus poprzedni daje jeden instrument (skrypty w notatkach sesji, analiza lokalnie w Swift/Pythonie, bez wysyłania nagrania).
 
-| Warstwa | Instrument |
-|---|---|
-| Stopa | membrana jak TR-808, długie opadające „buum”, lekko nasycona; kroki 1, 7, 11, 14 |
-| Werbel, Klaps | szum przez górnoprzepustowy z krótkim tonem korpusu i klaps z próbki, na 2 i 4 |
-| Hi-hat, Otwarty hi-hat | wysoki szum: zamknięty szesnastkami (ćwierćnuty gra błysk), otwarty na krokach 3 i 15 |
-| Bas | riff pulsara (kroki 1, 3, 4, 7, 8, 9–10, 11, 12, 15; podstawa, kwinta, septyma) od podstawy akordu, krótka piła przez otwierający się filtr, nasycona; gęstość wiatru wyznacza, ile nut skacze o oktawę (1 p/cm³ żadna, 2 jedna, 3 dwie, 5 trzy, 10+ cztery) |
-| Melodia | metaliczne piknięcia z FM, melodia z wiatru (8 miejsc w takcie w poprzek bitu, fraza na dwa takty), echo ping-pong, stereo z By |
-| Głos | robot jak wokoder: piła bez wibrata przez trzy formanty samogłoski (samogłoska ze stopnia nuty), śpiewa tę samą melodię wolno: co pół taktu pierwsza nuta z tej połowy |
-| Tło | zimny pad z pił z septymą i noną, ciemny filtr, wolny phaser i chorus („jak woda”), bez dołu; akord co 4 takty z wiatru |
+| Warstwa | Z pomiaru | Instrument |
+|---|---|---|
+| Stopa | sinus ok. 50 Hz (53 → 47), −8 dB po 0,2 s, bez kliku; kroki 1, 7, 11, 14 | membrana A1 z małym zjazdem, decay 0,33 s |
+| Werbel | dwa tony ok. 175 i 345 Hz (prawie cała energia), −11 dB po 40 ms; szum od 2 kHz cichy i krótki | dwie membrany + krótki szum |
+| Klaps | szum 800–1600 Hz, kilka uderzeń w 30 ms, ogon ok. 0,2 s | trzy krótkie szumy co 11 ms + ogon w paśmie 1,1 kHz |
+| Hi-hat, Otwarty hi-hat | zamknięty ok. 40 ms; otwarty trzyma ok. 0,15 s i się urywa | wysoki szum |
+| Bas | D2/D3, prawie sama podstawa (2. harmoniczna −2…−9 dB, dalsze −18…−30) | piła przez filtr ok. 260 Hz, nasycona; riff pulsara, skoki o oktawę z gęstości |
+| Melodia | piknięcia ok. 70 ms w rejestrze E♭4–B♭4, mocny alikwot dwie oktawy wyżej (1, 2, 4, 6) | ton z alikwotów 1, 2, 4, 6, echo ping-pong, stereo z By; melodia z wiatru |
+| Lead | miękki ton (2. i 3. harmoniczna −8…−16 dB), długie nuty | ton z alikwotów, wibrato 5 Hz, echo; melodia z wiatru wolno (co pół taktu) |
+| Tło | akord Dm w D3–F5, energia 125–1000 Hz | piły z septymą i noną, filtr, phaser i chorus |
 
-Skale: frygijska (jak w nagraniu: Dm i E♭), lokrycka przy Bz na południe. Bas i tło pompują pod stopą. Poziomy przed pomiarem warstw.
+Skale: frygijska (jak w nagraniu: Dm i E♭ co dwa takty), lokrycka przy Bz na południe. Bas i tło pompują pod stopą.
