@@ -169,3 +169,19 @@ Do porównania ze starym Deep (bez `?dev`). Wzór: przykład autora (Zven – La
 | Hi-hat, Otwarty hi-hat, Klaps | szum; hi-hat szesnastkami z lekkim swingiem, otwarty między stopami, klaps cicho na 2 i 4 |
 
 Skale: dorycka (jasno), eolska (Bz na południe; zamiast frygijskiej, żeby zostało ciepło). Akordy, tło i bas pompują pod stopą.
+
+## Electro (`electro`, pod ?dev na B2306+55, 29.12.2026)
+
+Wzór: nagranie autora z rozbiorem gatunku (126 BPM, siatka 16 kroków). B2306+55 błyska 126,3 razy na minutę; błysk to akcentowany hi-hat na ćwierćnucie, bo stopa electro celowo nie gra równej czwórki.
+
+| Warstwa | Instrument |
+|---|---|
+| Stopa | membrana jak TR-808, długie opadające „buum”, lekko nasycona; kroki 1, 7, 11, 14 |
+| Werbel, Klaps | szum przez górnoprzepustowy z krótkim tonem korpusu i klaps z próbki, na 2 i 4 |
+| Hi-hat, Otwarty hi-hat | wysoki szum: zamknięty szesnastkami (ćwierćnuty gra błysk), otwarty na krokach 3 i 15 |
+| Bas | riff pulsara (kroki 1, 3, 4, 7, 8, 9–10, 11, 12, 15; podstawa, kwinta, septyma) od podstawy akordu, krótka piła przez otwierający się filtr, nasycona; gęstość wiatru wyznacza, ile nut skacze o oktawę (1 p/cm³ żadna, 2 jedna, 3 dwie, 5 trzy, 10+ cztery) |
+| Melodia | metaliczne piknięcia z FM, melodia z wiatru (8 miejsc w takcie w poprzek bitu, fraza na dwa takty), echo ping-pong, stereo z By |
+| Głos | robot jak wokoder: piła bez wibrata przez trzy formanty samogłoski (samogłoska ze stopnia nuty), śpiewa tę samą melodię wolno: co pół taktu pierwsza nuta z tej połowy |
+| Tło | zimny pad z pił z septymą i noną, ciemny filtr, wolny phaser i chorus („jak woda”), bez dołu; akord co 4 takty z wiatru |
+
+Skale: frygijska (jak w nagraniu: Dm i E♭), lokrycka przy Bz na południe. Bas i tło pompują pod stopą. Poziomy przed pomiarem warstw.

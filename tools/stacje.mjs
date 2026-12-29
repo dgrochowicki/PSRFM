@@ -37,6 +37,7 @@ const NOTE = {
   J0437: ["tak (7.12)", "ton pulsara jako oś, forma z orbity"],
   Ter5: ["tak (8.12)", "akord co 4096 obrotów"],
   B2334: ["tak (8.12)", "spokojny house: dubowy bas, szklista melodia w echu, głos „aaa”"],
+  B2306: ["tak (od początku)", "electro: stopa TR-808 poza czwórką, riff pulsara z oktawami z gęstości, piknięcia z wiatru, głos robota"],
   B0820: ["tak (9.12)", "kosmiczny dub, bas z melodią, impuls pulsara z prawdziwej dyspersji"],
   B1133: ["tak (9.12)", "ambient na samych akordach z wiatru (sus4 przy rosnącym wietrze), wzór „endless withdrawal”"],
   B0809: ["tak (8.12)", "„pustka”: wiolonczele, sub, Rhodes w tle, miękki bit"],

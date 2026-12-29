@@ -57,6 +57,8 @@ const PULSARS = [
   // na razie odrzucił („nie leży mi ten utwór”), zostaje pod ?dev na B0809. Dane z ATNF 2.6.1: P0 0,495370 s, DIST 0,7 kpc, wiek 4,06e4 lat, w SNR G114.3+0.3.
   { id: "B2334", genre: "amtech", /* od 8.12.2026 dla wszystkich (autor: „zostawiamy jako nowa stacja”) */ name: "PSR B2334+61", short: "B2334+61", P: 0.495370, ra: 23.6183, dec: 61.8504, dist: 0.7, // ATNF 2.6.1, 8.12.2026
     desc: "A young pulsar in Cassiopeia, only about 40,000 years old. It still sits inside the remnant of the supernova that made it, a faint shell of gas around it. It turns 121 times a minute." },
+  { id: "B2306", genre: "electro", dev: true, /* od 29.12.2026 pod ?dev (autor: Electro na B2306+55, bas jako riff pulsara z gęstością) */ name: "PSR B2306+55", short: "B2306+55", P: 0.4750677, ra: 23.13717, dec: 55.79334, dist: 2.075, dm: 46.54, // ATNF 2.6.1, 29.12.2026 (wiek 3,77e7 lat)
+    desc: "An old pulsar in Cassiopeia, about 38 million years old and 6,800 light-years away. It turns 126 times a minute, the tempo of classic electro." },
   // B1133+16 z ambientem na akordach z wiatru (GENRES.windchords) zdjęty 9.12.2026 (autor: „nie pasuje, odeszliśmy za mocno od przykładu”,
   // zaczynamy od nowa od samych akordów jak w nagraniu). Wpis z danymi z ATNF w historii gita.
   // Kosmiczny dub (autor, 9.12.2026), najpierw pod ?dev. Dane z ATNF 2.6.1 (zapytanie z 9.12.2026): P0 0,8648728 s, DM 23,73,

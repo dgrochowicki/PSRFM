@@ -460,6 +460,140 @@ const GENRES = {
     },
   },
 
+  // Electro (autor, 29.12.2026; wzór: rozbiór gatunku z nagrania autora, 126 BPM, siatka 16 kroków: zimny pad, stopa TR-808 poza
+  // równą czwórką, werbel i klaps na 2 i 4, hi-hat szesnastkami, krótki bas skaczący o oktawę, metaliczne piknięcia lewo–prawo,
+  // otwarty hi-hat w przerwach, samotny lead). B2306+55 błyska 126,3 razy na minutę, czyli w tempie z nagrania; każdy błysk to
+  // akcentowany hi-hat na ćwierćnucie (stopa electro celowo nie gra na każdą ćwierćnutę). Podział melodii (autor): piknięcia grają
+  // melodię z wiatru, robotyczny głos („podstawa electro”) śpiewa ją wolno, długimi nutami; bas to riff pulsara, a gęstość wiatru
+  // wyznacza, ile jego nut skacze o oktawę.
+  electro: {
+    label: "Electro", level: -4, pulseRole: "Hi-hat", thin: true, scales: ["phrygian", "locrian"],
+    how: (psr) => `Electro, the machine music of the early eighties. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming drum-machine kick breaks away from the straight four. The pulsar plays its own short bass riff, and denser solar wind makes more of its notes jump an octave. Metallic blips bounce left and right with the melody written by the solar wind, and a robotic voice sings the same melody slowly over the machine.`,
+    make(B) {
+      const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
+      const pumps = [];
+      const pumped = (dest, depth) => { const g = new Tone.Gain(1).connect(dest); pumps.push([g, depth]); return g; };
+      // Stopa jak z automatu perkusyjnego TR-808: długie, opadające „buum”, lekko nasycone; najkrótszy odstęp to 3 szesnastki
+      // (0,36 s), więc decay + release krótsze.
+      const kF = new Tone.Filter({ type: "lowpass", frequency: 1400 }).connect(B.lim);
+      const kSat = new Tone.Chebyshev({ order: 2, wet: 0.2 }).connect(kF);
+      const kick = vol(new Tone.MembraneSynth({ pitchDecay: 0.09, octaves: 6, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.03 } }), -4).connect(kSat);
+      // Werbel jak z automatu: szum przez górnoprzepustowy i krótki ton korpusu; klaps z próbki na tym samym miejscu.
+      const sHp = new Tone.Filter({ type: "highpass", frequency: 1800 });
+      sHp.connect(B.lim); sHp.connect(new Tone.Gain(0.3).connect(B.rev));
+      const snare = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.16, sustain: 0 } }), -20).connect(sHp);
+      const body = vol(new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.02 } }), -22).connect(B.lim);
+      const clap = vol(sampler({ C3: "hh-klask" }, 0.3), -18);
+      clap.connect(B.lim); clap.connect(new Tone.Gain(0.4).connect(B.rev));
+      // Hi-hat zamknięty i otwarty: wysoki szum, krótki i dłuższy.
+      const hF = new Tone.Filter({ type: "highpass", frequency: 7000 }).connect(B.lim);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.035, sustain: 0 } }), -30).connect(hF);
+      const oF = new Tone.Filter({ type: "highpass", frequency: 5500 }).connect(B.lim);
+      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.22, sustain: 0 } }), -31).connect(oF);
+      // Bas: krótki, gruby, piłokształtny przez filtr, który otwiera się na początku nuty; nasycony, przysiada pod stopą.
+      const bSat = new Tone.Chebyshev({ order: 3, wet: 0.3 }).connect(pumped(B.lim, 0.5));
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", Q: 3, rolloff: -24 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0.4, release: 0.05 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0.15, release: 0.05, baseFrequency: 90, octaves: 3.2 } }), -15).connect(bSat);
+      // Piknięcia: metaliczne FM, krótkie, w echu ping-pong i pogłosie, w głosie z By (odbijają się lewo–prawo).
+      const pEcho = new Tone.PingPongDelay({ delayTime: "8n", feedback: 0.35, wet: 1 }).connect(B.rev);
+      const pEchoIn = new Tone.Volume(-7).connect(pEcho);
+      const pF = new Tone.Filter({ type: "lowpass", frequency: 5000 });
+      pF.connect(B.side(B.lim)); pF.connect(B.side(B.rev)); pF.connect(pEchoIn);
+      const blip = vol(new Tone.FMSynth({ harmonicity: 3.5, modulationIndex: 12, oscillator: { type: "sine" }, modulation: { type: "square" }, envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.03 }, modulationEnvelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }), -14).connect(pF);
+      // Głos robota: piła bez wibrata, z wysokością dokładnie na nutach (jak wokoder), przez trzy formanty samogłoski; każda nuta
+      // ma swoją samogłoskę (ze stopnia nuty), więc brzmi jak sylaby. Lekki chorus, echo i pogłos.
+      const VOW = { a: [730, 1090, 2440], o: [570, 840, 2410], e: [530, 1840, 2480], i: [300, 2200, 3000], u: [320, 870, 2240] };
+      const VSEQ = ["a", "o", "e", "a", "i", "o", "u"];
+      const vOut = new Tone.Gain(1);
+      const vCh = new Tone.Chorus(0.8, 2.5, 0.3).start();
+      vOut.connect(vCh); vCh.connect(B.lim); vCh.connect(new Tone.Gain(0.35).connect(B.rev)); vCh.connect(new Tone.Gain(0.25).connect(B.delay));
+      const forms = [[1, 6], [0.7, 8], [0.35, 10]].map(([g, q]) => {
+        const f = new Tone.Filter({ type: "bandpass", frequency: 800, Q: q });
+        f.connect(new Tone.Gain(g).connect(vOut));
+        return f;
+      });
+      const voice = vol(new Tone.MonoSynth({ portamento: 0.025, oscillator: { type: "fatsawtooth", count: 2, spread: 10 }, filter: { type: "lowpass", Q: 0.5, rolloff: -12 }, envelope: { attack: 0.02, decay: 0.1, sustain: 0.85, release: 0.12 }, filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 1, release: 0.1, baseFrequency: 4000, octaves: 0 } }), -2);
+      voice.fan(...forms);
+      // Tło: zimny pad „jak woda” (nagranie autora): rozstrojone piły przez ciemny filtr, wolny phaser i chorus, bez dołu; pompuje.
+      const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
+      padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
+      const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
+      const padPh = new Tone.Phaser({ frequency: 0.15, octaves: 3, baseFrequency: 350 }).connect(padCh);
+      const padF = new Tone.Filter({ type: "lowpass", frequency: 1200, rolloff: -24 }).connect(padPh);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 1.5, decay: 0.5, sustain: 0.8, release: 2.5 } }), -34).connect(padF);
+      const KICK = [0, 6, 10, 13]; // jak w nagraniu: 1, 7, 11, 14 (TR-808 poza równą czwórką)
+      // Riff pulsara: pozycja, stopień nad akordem, oktawa, długość w szesnastkach; OCT: kolejność nut, które przy gęstszym wietrze
+      // skaczą o oktawę (1 p/cm³ → żadna, 2 → jedna, 3 → dwie, 5 → trzy, 10 i więcej → cztery).
+      const RIFF = [[0, 0, 0, 1], [2, 0, 0, 1], [3, 0, 0, 1], [6, 0, 0, 1], [7, 4, 0, 1], [8, 0, 0, 2], [10, 0, 0, 1], [11, 6, -1, 1], [14, 0, 0, 1]];
+      const OCT = [3, 14, 8, 2];
+      const BLIP = [1, 3, 4, 6, 9, 11, 12, 15]; // 8 miejsc w takcie na 8 kroków melodii (dwa takty = 16 kroków), w poprzek bitu
+      const prog = [0, 1, 0, 6];
+      let chordDeg = 0, kickN = 0;
+      const motif = new Motif(16, [0, 7], 0.4);
+      return {
+        mix: { Melodia: blip, "Głos": voice, "Tło": pad, Bas: bass, Stopa: kick, Werbel: snare, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
+        nodes: [kF, kSat, kick, sHp, snare, body, clap, hF, hat, oF, ohat, bSat, bass, pEcho, pEchoIn, pF, blip, vOut, vCh, ...forms, voice, padHp, padCh, padPh, padF, pad, ...pumps.map(([g]) => g)],
+        tun: [kick, bass, blip, voice, pad],
+        step(t, s, bar) {
+          const six = Tone.Time("16n").toSeconds();
+          // Akord co 4 takty (ok. 7,6 s): z wiatru, a bez danych z kolejki (jak w nagraniu: Dm, potem E♭).
+          if (s === 0 && bar % 4 === 0) {
+            const part = (bar / 4) % 4;
+            chordDeg = windChord(part) ?? prog[part];
+            padF.frequency.rampTo(map(E.bright(), 0, 1, 800, 2000), 4);
+            const notes = [...chordDegs(chordDeg, 4), chordDeg + 8].map((d) => E.n(d, -1));
+            pad.releaseAll(t); pad.triggerAttack(notes, t + 0.02, 0.5);
+            E.chord(notes, t);
+          }
+          // Stopa poza równą czwórką; pod nią przysiadają bas i tło.
+          if (KICK.includes(s)) {
+            kick.triggerAttackRelease(E.n(0, -3), "8n", t, s === 0 ? 1 : 0.85 + Math.random() * 0.1);
+            if (kickN++ % 2 === 0) Tone.Draw.schedule(() => vis.beat(), t);
+            for (const [g, depth] of pumps) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(depth, t); g.gain.linearRampToValueAtTime(1, t + 0.25); }
+          }
+          // Werbel i klaps na 2 i 4; hi-hat szesnastkami (ćwierćnuty gra błysk), otwarty w przerwach.
+          if (s === 4 || s === 12) {
+            snare.triggerAttackRelease(0.15, t, 0.7 + Math.random() * 0.2);
+            body.triggerAttackRelease(E.n(4, -1), 0.08, t, 0.7);
+            fire(clap, "C3", t + 0.004, 0.55 + Math.random() * 0.2);
+          }
+          if (s % 4) hat.triggerAttackRelease(0.03, t + (s % 2 ? six * 0.04 : 0), (s % 2 ? 0.35 : 0.55) + Math.random() * 0.15);
+          if (s === 2 || s === 14) ohat.triggerAttackRelease(0.2, t, 0.5 + Math.random() * 0.15);
+          // Bas: riff pulsara od podstawy akordu; gęstość wiatru wyznacza, ile nut skacze o oktawę.
+          const r = RIFF.find(([p]) => p === s);
+          if (r) {
+            const jumps = clamp(Math.round(Math.log2(Math.max(cur.dens, 0.5)) * 1.3), 0, OCT.length);
+            const up = OCT.slice(0, jumps).includes(s) ? 1 : 0;
+            bass.triggerAttackRelease(E.n(chordDeg + r[1], -2 + r[2] + up), r[3] * six * 0.8, t, 0.75 + Math.random() * 0.15);
+          }
+          // Piknięcia: melodia z wiatru, 8 kroków na takt w poprzek bitu, fraza na dwa takty; powtarza się do nowego pomiaru.
+          const k = BLIP.indexOf(s), mel = windMelody();
+          if (k >= 0) {
+            const i = (bar % 2) * 8 + k, md = motif.at(i);
+            if (mel ? mel[i] != null : md != null) {
+              pF.frequency.setValueAtTime(3000 + E.bright() * 3000, t);
+              const n = E.n(mel ? mel[i] : md, 1);
+              blip.triggerAttackRelease(n, 0.05, t, mel ? 0.55 + Math.min(windChange(i) / 12, 1) * 0.35 : 0.6);
+              E.note(n, t); if (mel) E.mel(i, t, n);
+            }
+          }
+          // Głos robota: co pół taktu pierwsza nuta melodii z tej połowy, trzymana; bez nuty milknie.
+          if (s === 0 || s === 8) {
+            const from = (bar % 2) * 8 + (s ? 4 : 0);
+            const half = [0, 1, 2, 3].map((j) => (mel ? mel[from + j] : motif.at(from + j))).find((d) => d != null);
+            if (half != null) {
+              const vw = VOW[VSEQ[((half % 7) + 7) % 7]];
+              forms.forEach((f, j) => f.frequency.setValueAtTime(vw[j], t));
+              voice.triggerAttackRelease(E.n(half, 0), six * 7.2, t + 0.002, 0.8);
+            }
+          }
+          if (s === 0 && bar % 4 === 3) motif.mutate(0.4);
+        },
+        // Błysk: akcentowany hi-hat na ćwierćnucie.
+        pulse(t) { hat.triggerAttackRelease(0.04, t, 0.9 + Math.random() * 0.1); },
+      };
+    },
+  },
+
   // Kosmiczny dub (autor, 9.12.2026: „dub, ale pojechany, inny niż wszystko, nowoczesny, kosmiczny”; cechy stylu dub techno
   // i dubu, bez kopiowania utworów). B0820+02 błyska 69,4 razy na minutę, czyli w tempie dubu; każdy błysk to stopa (steppers).
   // Znak stacji (próba wspólnego „podpisu pulsara”, autor 9.12.2026): rozmyty impuls jak z radioteleskopu. Prawdziwy sygnał

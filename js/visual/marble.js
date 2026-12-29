@@ -3,7 +3,7 @@
 // przy zmianie stacji); wiatr to prędkość płynięcia, gęstość drobność wzoru, Bz na południe ściemnia i różowi, błysk
 // i bit pulsara rozjaśniają żyłki, rozbłysk rozświetla całość. Liczone w mniejszej rozdzielczości i rozciągane: wzór jest miękki.
 const MARBLE_PAL = {
-  ambient: ["#04121a", "#0c4656", "#3fa0a8", "#f2a46a"], ambient2: ["#04121a", "#0c4656", "#3fa0a8", "#f2a46a"], amtech: ["#02100c", "#0b4a3a", "#3fb08a", "#e8f0b0"], void: ["#030306", "#14142a", "#4a4470", "#c8b8e8"], tape: ["#0a0708", "#3e2a2e", "#b27a6a", "#f0d8b0"], hiphop: ["#120402", "#8a2606", "#f0661c", "#ffe2bc"],
+  ambient: ["#04121a", "#0c4656", "#3fa0a8", "#f2a46a"], ambient2: ["#04121a", "#0c4656", "#3fa0a8", "#f2a46a"], amtech: ["#02100c", "#0b4a3a", "#3fb08a", "#e8f0b0"], electro: ["#03040e", "#141a5a", "#3a5cf0", "#8ff4ff"], void: ["#030306", "#14142a", "#4a4470", "#c8b8e8"], tape: ["#0a0708", "#3e2a2e", "#b27a6a", "#f0d8b0"], hiphop: ["#120402", "#8a2606", "#f0661c", "#ffe2bc"],
   techno: ["#020101", "#24030a", "#d8140f", "#ff5a3a"], triphop: ["#0c0212", "#4a0c58", "#c8287e", "#ffa0d4"],
   downtempo: ["#020e0a", "#0d4a38", "#5cb08a", "#f6d27a"], drone: ["#030508", "#101c28", "#3c5a70", "#b8d0e0"],
   choral: ["#0e0904", "#4a3410", "#c49a3c", "#fff0c8"], deep: ["#03020a", "#141050", "#3a3ad0", "#a8a0ff"], deepwarm: ["#03020a", "#141050", "#3a3ad0", "#a8a0ff"], minimal: ["#020101", "#24030a", "#d8140f", "#ff5a3a"],
