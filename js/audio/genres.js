@@ -517,11 +517,11 @@ const GENRES = {
       // poślizg, przester i ciemny filtr po nim; sinus pod spodem; przysiada pod stopą.
       const bOut = new Tone.Volume(0);
       bOut.connect(pumped(B.lim, 0.55));
-      const bG = new Tone.Gain(Tone.dbToGain(15.6)).connect(bOut); // z pomiaru, za przesterem
+      const bG = new Tone.Gain(Tone.dbToGain(21)).connect(bOut); // z pomiaru, za przesterem
       const bLp = new Tone.Filter({ type: "lowpass", frequency: 3500 }).connect(bG);
       const bDrive = new Tone.Distortion({ distortion: 0.35, wet: 0.5, oversample: "2x" }).connect(bLp);
       const bass = vol(new Tone.MonoSynth({ portamento: 0.02, oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.002, decay: 0.12, sustain: 0.4, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0.2, release: 0.04, baseFrequency: 70, octaves: 2.5 } }), -26).connect(bDrive);
-      const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -18.7).connect(bOut);
+      const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -13.7).connect(bOut);
       // Blips: „zap” – dwie rozstrojone piły przez rezonansowy filtr, który zjeżdża z ok. 10× do 1,2× nuty w 80 ms; lekko
       // przesterowane, co nuta inna strona, echo ósemka z kropką i pogłos.
       const pEcho = new Tone.PingPongDelay({ delayTime: "8n.", feedback: 0.35, wet: 1 }).connect(B.rev);
@@ -540,7 +540,7 @@ const GENRES = {
       lOut.connect(new Tone.Gain(0.7).connect(B.lim)); lOut.connect(new Tone.Gain(0.8).connect(B.rev)); lOut.connect(new Tone.Gain(0.55).connect(B.delay));
       const lCh = new Tone.Chorus(0.8, 3, 0.45).start().connect(lOut);
       const lVib = new Tone.Vibrato(5.5, 0).connect(lCh);
-      const lead = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "pwm", modulationFrequency: 0.4 }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.25, decay: 0.6, sustain: 0.85, release: 1.2 }, filterEnvelope: { attack: 0.4, decay: 1.2, sustain: 0.5, release: 1, baseFrequency: 600, octaves: 2 } }), -31.7).connect(lVib);
+      const lead = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "pwm", modulationFrequency: 0.4 }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.25, decay: 0.6, sustain: 0.85, release: 1.2 }, filterEnvelope: { attack: 0.4, decay: 1.2, sustain: 0.5, release: 1, baseFrequency: 600, octaves: 2 } }), -33.2).connect(lVib);
       // Pad jak string machine: piły w dwóch oktawach przez ensemble (wolny chorus i drugi, szybki, płytki), bez dołu;
       // filtr otwiera się przez 16 taktów; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 250 });
