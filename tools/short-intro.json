@@ -1,21 +1,89 @@
 {
  "stacje": [
-  {"psr": "Ter5", "styl": "flight", "jasno": 3, "tour": true, "od": 5, "sekundy": 2, "liczba": "42,981", "podpis": "PSR J1748−2446ad · Terzan 5"},
-  {"psr": "J0437", "styl": "flight", "jasno": 3, "tour": true, "od": 4, "sekundy": 2, "liczba": "10,421", "podpis": "PSR J0437−4715"},
-  {"psr": "Crab", "styl": "flight", "jasno": 3, "tour": true, "od": 3, "sekundy": 2, "liczba": "1,772", "podpis": "Crab Pulsar"},
-  {"psr": "Vela", "styl": "flight", "jasno": 3, "tour": true, "od": 3, "sekundy": 2.5, "liczba": "671", "podpis": "Vela Pulsar"},
-  {"psr": "B2255", "styl": "flight", "jasno": 3, "tour": true, "od": 2, "sekundy": 3, "liczba": "163", "podpis": "PSR B2255+58"},
-  {"psr": "B0329", "styl": "flight", "jasno": 3, "tour": true, "od": 2, "sekundy": 3.5, "liczba": "84", "podpis": "PSR B0329+54"},
-  {"psr": "J2144", "styl": "flight", "jasno": 3, "tour": true, "od": 4, "przed": 1.5, "sekundy": 4, "liczba": "7.05", "podpis": "PSR J2144−3933"}
+  {
+   "psr": "Ter5",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 5,
+   "sekundy": 2,
+   "liczba": "42,981",
+   "podpis": "PSR J1748−2446ad · Terzan 5"
+  },
+  {
+   "psr": "J0437",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 4,
+   "sekundy": 2,
+   "liczba": "10,421",
+   "podpis": "PSR J0437−4715"
+  },
+  {
+   "psr": "Crab",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 3,
+   "sekundy": 2,
+   "liczba": "1,772",
+   "podpis": "Crab Pulsar"
+  },
+  {
+   "psr": "Vela",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 3,
+   "sekundy": 2.5,
+   "liczba": "671",
+   "podpis": "Vela Pulsar"
+  },
+  {
+   "psr": "B2255",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 2,
+   "sekundy": 3,
+   "liczba": "163",
+   "podpis": "PSR B2255+58"
+  },
+  {
+   "psr": "B0329",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 2,
+   "sekundy": 3.5,
+   "liczba": "84",
+   "podpis": "PSR B0329+54"
+  },
+  {
+   "psr": "J2144",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 4,
+   "przed": 1.5,
+   "sekundy": 4,
+   "liczba": "7.05",
+   "podpis": "PSR J2144−3933"
+  }
  ],
  "bez_intro": true,
  "intro_z": 5,
  "tick": "Stopa",
  "przejscie": 1.5,
- "koniec": ["These were real pulsars", "Each flash is a beat", "Live 24/7 on @psrfm"],
+ "koniec": [
+  "These were real pulsars",
+  "Each flash is a beat",
+  "Live 24/7 on @psrfm"
+ ],
  "klik": 1.8,
  "poswiata": 2.2,
  "skret": true,
  "skret_czas": 0.5,
- "uwaga": "Short „od najszybszego do najwolniejszego” (autor, 29.12.2026: Lot, BPM wszędzie). bez_intro: od razu pierwsza stacja, intro.py liczy tylko zakończenie (z dźwięku stacji intro_z). Przy stacji: od = odcinek od pierwszego błysku po tej chwili (szybkie stacje później, bo ich dźwięk narasta), przed = odcinek zaczyna się tyle przed tym błyskiem, sekundy = długość odcinka, liczba/podpis = duża liczba BPM na środku. skret_czas: długość skrętu kamery na brzegu odcinka. Poprzednie zamówienie (Short_02, ambient) w historii gita. klik, poswiata, skret jak w Short_02."
+ "uwaga": "Short „od najszybszego do najwolniejszego” (autor, 29.12.2026: Lot, BPM wszędzie). bez_intro: od razu pierwsza stacja, intro.py liczy tylko zakończenie (z dźwięku stacji intro_z). Przy stacji: od = odcinek od pierwszego błysku po tej chwili (szybkie stacje później, bo ich dźwięk narasta), przed = odcinek zaczyna się tyle przed tym błyskiem, sekundy = długość odcinka, liczba/podpis = duża liczba BPM na środku. skret_czas: długość skrętu kamery na brzegu odcinka. Poprzednie zamówienie (Short_02, ambient) w historii gita. klik, poswiata, skret jak w Short_02. Napis: „<liczba> BPM” jednym rozmiarem po lewej, nazwa pod spodem (autor, 29.12.2026)."
 }
