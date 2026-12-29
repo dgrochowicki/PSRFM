@@ -550,13 +550,13 @@ const GENRES = {
         ["pad", "A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5"], // 5: Korg Z1 „Space Ladies”
       ];
       const pick = (list, key) => list[Math.min(list.length, Math.max(1, +q.get(key) || 1)) - 1];
-      const lead = vol(smp(...pick(LEADS, "lead"), 1.2), -22.0).connect(lVib);
+      const lead = vol(smp(...pick(LEADS, "lead"), 1.2), -18) /* z pomiaru: Jupiter-4 przy −22 −14,3 względem Kick, cel ok. −10 */.connect(lVib);
       // Pad: do wyboru (PADS; autor 29.12.2026: Space Ladies „nieznośny”, chce niskiego dętego „bwaaa”; wcześniej: głos robota to
       // podstawa electro); filtr otwiera się przy każdym akordzie; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 120 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
       const padF = new Tone.Filter({ type: "lowpass", frequency: 400, rolloff: -12, Q: 2 }).connect(padHp);
-      const pad = vol(smp(...pick(PADS, "pad"), 2), -31).connect(padF);
+      const pad = vol(smp(...pick(PADS, "pad"), 2), -28.5) /* z pomiaru: Big Stack przy −31 −15,1, cel ok. −12,5 */.connect(padF);
       // Nasza perkusja: dwa wzory stopy na zmianę co 2 takty, przy gęstym wietrze dodatkowe uderzenie; co 8 taktów przejście
       // na tomach, co 16 na końcu takt bez stopy i z rolką werbla.
       const KICKS = [[0, 6, 10], [0, 3, 8, 11]];
