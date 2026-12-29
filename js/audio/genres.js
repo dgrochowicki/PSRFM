@@ -517,10 +517,10 @@ const GENRES = {
       // poślizg, przester i ciemny filtr po nim; sinus pod spodem; przysiada pod stopą.
       const bOut = new Tone.Volume(0);
       bOut.connect(pumped(B.lim, 0.55));
-      const bG = new Tone.Gain(Tone.dbToGain(21)).connect(bOut); // z pomiaru, za przesterem
+      const bG = new Tone.Gain(Tone.dbToGain(15)).connect(bOut); // z pomiaru, za przesterem
       const bLp = new Tone.Filter({ type: "lowpass", frequency: 3500 }).connect(bG);
       const bDrive = new Tone.Distortion({ distortion: 0.35, wet: 0.5, oversample: "2x" }).connect(bLp);
-      const bass = vol(new Tone.MonoSynth({ portamento: 0.02, oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.002, decay: 0.12, sustain: 0.4, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0.2, release: 0.04, baseFrequency: 70, octaves: 2.5 } }), -26).connect(bDrive);
+      const bass = vol(new Tone.MonoSynth({ portamento: 0.02, oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, filter: { type: "lowpass", Q: 1.5, rolloff: -24 }, envelope: { attack: 0.002, decay: 0.12, sustain: 0.4, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0.2, release: 0.04, baseFrequency: 100, octaves: 2.5 } }), -26).connect(bDrive);
       const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -13.7).connect(bOut);
       // Blips: „zap” – dwie rozstrojone piły przez rezonansowy filtr, który zjeżdża z ok. 10× do 1,2× nuty w 80 ms; lekko
       // przesterowane, co nuta inna strona, echo ósemka z kropką i pogłos.
@@ -624,8 +624,9 @@ const GENRES = {
           if (r) {
             const jumps = 2 + clamp(Math.round(Math.log2(Math.max(cur.dens, 0.5))), 0, 2);
             const up = OCT.slice(0, jumps).includes(s) ? 1 : 0;
-            bass.filterEnvelope.octaves = 2 + E.bright();
-            const n = E.n(lastDeg, -3 + up), dur = r[1] * six * 0.5, v = 0.75 + Math.random() * 0.15;
+            bass.filterEnvelope.octaves = 2.2 + E.bright();
+            // Piła na wysokości słyszalnej w małych głośnikach, sinus oktawę niżej daje głębię (autor: „basu nie słychać” przy obu na −3).
+            const n = E.n(lastDeg, -2 + up), dur = r[1] * six * 0.5, v = 0.75 + Math.random() * 0.15;
             bass.triggerAttackRelease(n, dur, t, v); sub.triggerAttackRelease(E.n(lastDeg, -3), dur, t, v);
           }
           // Blips: melodia z wiatru, każdy pomiar to ósemka (fraza na dwa takty); filtr zjeżdża od ok. 10× nuty; co nuta inna strona.
