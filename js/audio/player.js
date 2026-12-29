@@ -232,6 +232,7 @@ function onStep(time) {
   // Cięcie obrazu na ćwierćnutę; gdy ta jest krótsza niż 0,36 s, co drugą (poniżej 3 cięć na sekundę).
   // Szybkie pulsary nie mają bitu: tną przy zmianie akordu (vis.chord) albo, w Veli, przy uderzeniu basu (autor, 3.12.2026).
   if (!vis.fast && stepCount % (60 / bpmFor(psr) < 0.36 ? 8 : 4) === 0) Tone.Draw.schedule(() => vis.cut(), time);
+  if (typeof TRK !== "undefined" && TRK.on) TRK.clock = { t: time, n: stepCount, len: Tone.Time("16n").toSeconds(), bs }; // siatka Ścieżek
   safeNote(() => G.inst.step(time, s, bar));
   holdMutes();
   stepCount++;

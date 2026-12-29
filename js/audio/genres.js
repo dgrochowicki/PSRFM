@@ -551,7 +551,8 @@ const GENRES = {
       const melAt = (i) => { const mel = windMelody(); return mel ? mel[i] : motif.at(i); };
       const closed = (t, v) => { if (t > ohAt + 0.01 && t < ohAt + 0.4) ohEnv.triggerRelease(t); hEnv.triggerAttackRelease(0.03, t, v); };
       return {
-        mix: { Blips: blip, Lead: { output: lOut }, Pad: pad, Bass: { output: bOut }, Kick: { output: kOut }, Snare: { output: sOut }, Clap: { output: cOut }, "Closed Hat": { output: hOut }, "Open Hat": { output: ohOut }, Toms: { output: tOut } },
+        // `src`: instrumenty do podsłuchu w Ścieżkach (sekwencer pod ?dev).
+        mix: { Pad: pad, Kick: { output: kOut, src: [kick] }, Snare: { output: sOut, src: [snappy, snShort] }, Clap: { output: cOut, src: [clapTail] }, "Closed Hat": { output: hOut, src: [hEnv] }, Bass: { output: bOut, src: [bass] }, Blips: blip, "Open Hat": { output: ohOut, src: [ohEnv] }, Toms: { output: tOut, src: toms }, Lead: { output: lOut, src: [lead] } },
         nodes: [sG, hG, ohG, kOut, kDrive, kick, kClF, kClick, sOut, sDrive, sT1, sT2, sHp, sLp, snappy, snShort, cOut, cBp, clapHit, clapTail, metal, ...hOscs, mBp, mHp, hOut, ohOut, hEnv, ohEnv, tOut, ...toms, bOut, bDrive, bass, sub, pEcho, pEchoIn, pPan, blip, lOut, lVib, lead, padHp, padF, pad, ...pumps.map(([g]) => g)],
         tun: [kick, sub, ...toms], // próbki syntezatorów bez strojenia w centach (jak organy w Chorale)
         step(t, s, bar) {
