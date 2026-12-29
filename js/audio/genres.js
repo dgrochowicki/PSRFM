@@ -467,7 +467,7 @@ const GENRES = {
   // melodię z wiatru, robotyczny głos („podstawa electro”) śpiewa ją wolno, długimi nutami; bas to riff pulsara, a gęstość wiatru
   // wyznacza, ile jego nut skacze o oktawę.
   electro: {
-    label: "Electro", level: -4, /* pomiar warstw 29.12.2026: z −4 +0,8 od mediany, z −5 −1,3 (−3,5), potem głośniej bas, melodia i perkusja */ pulseRole: "Hi-hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -3, /* pomiar warstw 29.12.2026: z −4 +0,8 od mediany, z −5 −1,3, z −4 −1,4 (−2,5), potem bas +2 dB */ pulseRole: "Hi-hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming drum-machine kick breaks away from the straight four. The pulsar plays its own short bass riff, and denser solar wind makes more of its notes jump an octave. Metallic blips bounce left and right with the melody written by the solar wind, and a robotic voice sings the same melody slowly over the machine.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
@@ -491,7 +491,8 @@ const GENRES = {
       const oF = new Tone.Filter({ type: "highpass", frequency: 5500 }).connect(B.lim);
       const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.22, sustain: 0 } }), -15.5).connect(oF);
       // Bas: krótki, gruby, piłokształtny przez filtr, który otwiera się na początku nuty; nasycony, przysiada pod stopą.
-      const bSat = new Tone.Chebyshev({ order: 3, wet: 0.3 }).connect(pumped(B.lim, 0.5));
+      const bOut = new Tone.Volume(2).connect(pumped(B.lim, 0.5)); // za nasyceniem: głośniej przed nim tylko mocniej przesterowywało (pomiar 29.12.2026)
+      const bSat = new Tone.Chebyshev({ order: 3, wet: 0.3 }).connect(bOut);
       const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", Q: 3, rolloff: -24 }, envelope: { attack: 0.003, decay: 0.12, sustain: 0.4, release: 0.05 }, filterEnvelope: { attack: 0.002, decay: 0.1, sustain: 0.15, release: 0.05, baseFrequency: 90, octaves: 3.2 } }), -2).connect(bSat);
       // Piknięcia: metaliczne FM, krótkie, w echu ping-pong i pogłosie, w głosie z By (odbijają się lewo–prawo).
       const pEcho = new Tone.PingPongDelay({ delayTime: "8n", feedback: 0.35, wet: 1 }).connect(B.rev);
@@ -531,7 +532,7 @@ const GENRES = {
       const motif = new Motif(16, [0, 7], 0.4);
       return {
         mix: { Melodia: blip, "Głos": voice, "Tło": pad, Bas: bass, Stopa: kick, Werbel: snare, Klaps: clap, "Hi-hat": hat, "Otwarty hi-hat": ohat },
-        nodes: [kF, kSat, kick, sHp, snare, body, clap, hF, hat, oF, ohat, bSat, bass, pEcho, pEchoIn, pF, blip, vOut, vCh, ...forms, voice, padHp, padCh, padPh, padF, pad, ...pumps.map(([g]) => g)],
+        nodes: [kF, kSat, kick, sHp, snare, body, clap, hF, hat, oF, ohat, bOut, bSat, bass, pEcho, pEchoIn, pF, blip, vOut, vCh, ...forms, voice, padHp, padCh, padPh, padF, pad, ...pumps.map(([g]) => g)],
         tun: [kick, bass, blip, voice, pad],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds();
