@@ -467,7 +467,7 @@ const GENRES = {
   // melodię z wiatru, lead śpiewa ją wolno, długimi nutami (głos robota z formantów autor odrzucił: „brzmi dziwnie”); bas to riff
   // pulsara, a gęstość wiatru wyznacza, ile jego nut skacze o oktawę. Brzmienia z pomiaru nagrania (opis przy instrumentach).
   electro: {
-    label: "Electro", level: -3, /* pomiar warstw 29.12.2026: z −4 +0,8 od mediany, z −5 −1,3, z −4 −1,4 (−2,5), potem bas +2 dB */ pulseRole: "Hi-hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -1.5, /* brzmienia z pomiaru nagrania (29.12.2026), proporcje z pomiaru warstw: przy −3 +5,0 od mediany, zanim lead i bas zeszły o ok. 10 dB */ pulseRole: "Hi-hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming drum-machine kick breaks away from the straight four. The pulsar plays its own short bass riff, and denser solar wind makes more of its notes jump an octave. Metallic blips bounce left and right with the melody written by the solar wind, and a soft lead sings the same melody slowly, in long notes, over the machine.`,
     make(B) {
       const fire = (node, note, t, v) => { if (node.loaded) node.triggerAttack(note, t, v); };
@@ -482,46 +482,46 @@ const GENRES = {
       // od 2 kHz pod spodem (−12 dB po 40 ms).
       const sOut = new Tone.Volume(0); // Volume, bo włączniki warstw ściszają output.volume
       sOut.connect(B.lim); sOut.connect(new Tone.Gain(0.25).connect(B.rev));
-      const sT1 = vol(new Tone.MembraneSynth({ pitchDecay: 0.015, octaves: 0.4, envelope: { attack: 0.001, decay: 0.1, sustain: 0, release: 0.02 } }), -10).connect(sOut);
-      const sT2 = vol(new Tone.MembraneSynth({ pitchDecay: 0.015, octaves: 0.3, envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.02 } }), -16).connect(sOut);
+      const sT1 = vol(new Tone.MembraneSynth({ pitchDecay: 0.015, octaves: 0.4, envelope: { attack: 0.001, decay: 0.1, sustain: 0, release: 0.02 } }), -12.2).connect(sOut);
+      const sT2 = vol(new Tone.MembraneSynth({ pitchDecay: 0.015, octaves: 0.3, envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.02 } }), -18.2).connect(sOut);
       const sHp = new Tone.Filter({ type: "highpass", frequency: 2000 }).connect(sOut);
-      const snare = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.07, sustain: 0 } }), -22).connect(sHp);
+      const snare = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.07, sustain: 0 } }), -24.2).connect(sHp);
       // Klaps elektroniczny: szum w paśmie ok. 1 kHz (800–1600 Hz), trzy szybkie uderzenia i ogon ok. 0,2 s w pogłosie.
       const cOut = new Tone.Volume(0);
       cOut.connect(B.lim); cOut.connect(new Tone.Gain(0.4).connect(B.rev));
       const cBp = new Tone.Filter({ type: "bandpass", frequency: 1100, Q: 1.2 }).connect(cOut);
-      const clapHit = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.009, sustain: 0 } }), -12).connect(cBp);
-      const clapTail = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.17, sustain: 0 } }), -15).connect(cBp);
+      const clapHit = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.009, sustain: 0 } }), -2.6).connect(cBp);
+      const clapTail = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.17, sustain: 0 } }), -5.6).connect(cBp);
       // Hi-hat zamknięty ok. 40 ms; otwarty trzyma ok. 0,15 s i urywa się.
       const hF = new Tone.Filter({ type: "highpass", frequency: 7000 }).connect(B.lim);
-      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.04, sustain: 0 } }), -16.5).connect(hF);
+      const hat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.04, sustain: 0 } }), -20).connect(hF);
       const oF = new Tone.Filter({ type: "highpass", frequency: 6000 }).connect(B.lim);
-      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.3, sustain: 0.5, release: 0.04 } }), -17).connect(oF);
+      const ohat = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.3, sustain: 0.5, release: 0.04 } }), -25).connect(oF);
       // Bas: okrągły, prawie sama podstawa (druga harmoniczna −2…−9 dB, dalsze −18…−30), czyli piła przez nisko ustawiony filtr;
       // krótkie nuty, skoki o oktawę (D2/D3 w nagraniu). Nasycony, żeby był słyszalny na małych głośnikach; przysiada pod stopą.
       const bOut = new Tone.Volume(2).connect(pumped(B.lim, 0.6));
       const bSat = new Tone.Chebyshev({ order: 2, wet: 0.25 }).connect(bOut);
-      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", Q: 1, rolloff: -24 }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.55, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.08, sustain: 0.3, release: 0.05, baseFrequency: 260, octaves: 1.3 } }), 0).connect(bSat);
+      const bass = vol(new Tone.MonoSynth({ oscillator: { type: "sawtooth" }, filter: { type: "lowpass", Q: 1, rolloff: -24 }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.55, release: 0.04 }, filterEnvelope: { attack: 0.002, decay: 0.08, sustain: 0.3, release: 0.05, baseFrequency: 260, octaves: 1.3 } }), -10).connect(bSat);
       // Piknięcia: krótki dźwięk ok. 70 ms z mocnym alikwotem dwie oktawy wyżej (alikwoty 1, 2, 4, 6 z pomiaru), w rejestrze
       // ok. E♭4–B♭4; echo ping-pong, w głosie z By (odbijają się lewo–prawo).
       const pEcho = new Tone.PingPongDelay({ delayTime: "8n", feedback: 0.3, wet: 1 }).connect(B.rev);
       const pEchoIn = new Tone.Volume(-8).connect(pEcho);
       const pF = new Tone.Filter({ type: "lowpass", frequency: 6000 });
       pF.connect(B.side(B.lim)); pF.connect(new Tone.Gain(0.3).connect(B.side(B.rev))); pF.connect(pEchoIn);
-      const blip = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [1, 0.35, 0, 0.9, 0, 0.3] }, envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.02 } }), -3).connect(pF);
+      const blip = vol(new Tone.Synth({ oscillator: { type: "custom", partials: [1, 0.35, 0, 0.9, 0, 0.3] }, envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.02 } }), -12).connect(pF);
       // Lead: miękki, okrągły ton (druga i trzecia harmoniczna −8…−16 dB, dalsze −20…−30), długie nuty z lekkim wibratem,
       // echo i pogłos. Zastąpił głos robota z formantów (autor, 29.12.2026: „brzmi dziwnie”).
       const lOut = new Tone.Gain(1);
       lOut.connect(B.lim); lOut.connect(new Tone.Gain(0.35).connect(B.rev)); lOut.connect(new Tone.Gain(0.3).connect(B.delay));
       const lVib = new Tone.Vibrato(5.2, 0.06).connect(lOut);
-      const lead = vol(new Tone.Synth({ portamento: 0.04, oscillator: { type: "custom", partials: [1, 0.3, 0.25, 0.08, 0.06, 0.03] }, envelope: { attack: 0.04, decay: 0.2, sustain: 0.85, release: 0.25 } }), -12).connect(lVib);
+      const lead = vol(new Tone.Synth({ portamento: 0.04, oscillator: { type: "custom", partials: [1, 0.3, 0.25, 0.08, 0.06, 0.03] }, envelope: { attack: 0.04, decay: 0.2, sustain: 0.85, release: 0.25 } }), -30.5).connect(lVib);
       // Tło: zimny pad „jak woda” (nagranie autora): rozstrojone piły przez ciemny filtr, wolny phaser i chorus, bez dołu; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 160 });
       padHp.connect(pumped(B.rev, 0.4)); padHp.connect(pumped(B.lim, 0.45));
       const padCh = new Tone.Chorus(0.5, 3.5, 0.5).start().connect(padHp);
       const padPh = new Tone.Phaser({ frequency: 0.15, octaves: 3, baseFrequency: 350 }).connect(padCh);
       const padF = new Tone.Filter({ type: "lowpass", frequency: 1200, rolloff: -24 }).connect(padPh);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 1.5, decay: 0.5, sustain: 0.8, release: 2.5 } }), -28).connect(padF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "fatsawtooth", count: 3, spread: 22 }, envelope: { attack: 1.5, decay: 0.5, sustain: 0.8, release: 2.5 } }), -32).connect(padF);
       const KICK = [0, 6, 10, 13]; // jak w nagraniu: 1, 7, 11, 14 (TR-808 poza równą czwórką)
       // Riff pulsara: pozycja, stopień nad akordem, oktawa, długość w szesnastkach; OCT: kolejność nut, które przy gęstszym wietrze
       // skaczą o oktawę (1 p/cm³ → żadna, 2 → jedna, 3 → dwie, 5 → trzy, 10 i więcej → cztery).
