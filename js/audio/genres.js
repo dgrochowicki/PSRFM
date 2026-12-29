@@ -469,7 +469,7 @@ const GENRES = {
   // filtr otwiera się przez 16 taktów). B2306+55 błyska 126,3 razy na minutę; każdy błysk to akcentowany Closed Hat.
   // Melodia z wiatru na Blips; Bass gra te same nuty nisko, gęstość wiatru wyznacza skoki o oktawę; Lead w drugiej połowie 16 taktów.
   electro: {
-    label: "Electro", level: -2, pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -4, /* pomiar 29.12.2026: +2,1 od mediany przy −2 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties, played on a recreated analogue drum machine. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat, while a booming kick breaks away from the straight four. Zapping blips play the melody written by the solar wind and bounce left and right, and a gritty bass follows the same notes down low; denser solar wind makes it jump between octaves. A string machine opens slowly over sixteen bars, a pulse-width lead sings the melody in the second half, and toms roll into each new section.`,
     make(B) {
       const pumps = [];
@@ -485,7 +485,8 @@ const GENRES = {
       // Snare 808: dwa tony (ok. 185 i 330 Hz) z krótkim spadkiem wysokości i głośny szum „snappy” przez górnoprzepustowy,
       // lekko przesterowany, z pogłosem. Krótszy szum do rolek i ghostów.
       const sOut = out(B.lim, 0.3);
-      const sDrive = new Tone.Distortion({ distortion: 0.2, wet: 0.35, oversample: "2x" }).connect(sOut);
+      const sG = new Tone.Gain(Tone.dbToGain(3.5)).connect(sOut); // proporcje z pomiaru (29.12.2026), głośność za przesterem
+      const sDrive = new Tone.Distortion({ distortion: 0.2, wet: 0.35, oversample: "2x" }).connect(sG);
       const sT1 = vol(new Tone.MembraneSynth({ pitchDecay: 0.012, octaves: 1.6, envelope: { attack: 0.001, decay: 0.11, sustain: 0, release: 0.02 } }), -12).connect(sDrive);
       const sT2 = vol(new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 1.5, envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.02 } }), -17).connect(sDrive);
       const sHp = new Tone.Filter({ type: "highpass", frequency: 1500 }).connect(sDrive);
@@ -495,8 +496,8 @@ const GENRES = {
       // Clap: trzy szybkie uderzenia szumu i ogon w paśmie ok. 1 kHz, w pogłosie.
       const cOut = out(B.lim, 0.4);
       const cBp = new Tone.Filter({ type: "bandpass", frequency: 1100, Q: 1.2 }).connect(cOut);
-      const clapHit = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.009, sustain: 0 } }), -0.7).connect(cBp);
-      const clapTail = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.17, sustain: 0 } }), -3.7).connect(cBp);
+      const clapHit = vol(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.009, sustain: 0 } }), 4.9).connect(cBp);
+      const clapTail = vol(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.17, sustain: 0 } }), 1.9).connect(cBp);
       // Hi-hat 808: sześć kwadratów o niewspółmiernych częstotliwościach (jak w układzie 808) przez pasmowy ok. 10 kHz
       // i górnoprzepustowy; osobne obwiednie dla Closed Hat (krótka) i Open Hat (długa, dławiona zamkniętym).
       const metal = new Tone.Gain(0.12);
@@ -505,17 +506,19 @@ const GENRES = {
       const mHp = new Tone.Filter({ type: "highpass", frequency: 7000 });
       metal.connect(mBp); mBp.connect(mHp);
       const hOut = out(B.lim), ohOut = out(B.lim, 0.15);
-      const hEnv = new Tone.AmplitudeEnvelope({ attack: 0.0005, decay: 0.045, sustain: 0, release: 0.01 }).connect(hOut);
-      const ohEnv = new Tone.AmplitudeEnvelope({ attack: 0.0005, decay: 0.38, sustain: 0, release: 0.02 }).connect(ohOut);
+      const hG = new Tone.Gain(Tone.dbToGain(7.8)).connect(hOut), ohG = new Tone.Gain(Tone.dbToGain(5.7)).connect(ohOut); // z pomiaru
+      const hEnv = new Tone.AmplitudeEnvelope({ attack: 0.0005, decay: 0.045, sustain: 0, release: 0.01 }).connect(hG);
+      const ohEnv = new Tone.AmplitudeEnvelope({ attack: 0.0005, decay: 0.38, sustain: 0, release: 0.02 }).connect(ohG);
       mHp.connect(hEnv); mHp.connect(ohEnv);
       // Toms 808 w przejściach: trzy bębny strojone do tonacji, wysoki, średni, niski.
       const tOut = out(B.lim, 0.3);
-      const toms = [0, 1, 2].map(() => vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 1.8, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.05 } }), -6).connect(tOut));
+      const toms = [0, 1, 2].map(() => vol(new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 1.8, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.05 } }), -10).connect(tOut));
       // Bass: trzy rozstrojone piły przez rezonansowy filtr 24 dB z własną obwiednią (jaśniej przy szybkim wietrze), lekki
       // poślizg, przester i ciemny filtr po nim; sinus pod spodem; przysiada pod stopą.
       const bOut = new Tone.Volume(0);
       bOut.connect(pumped(B.lim, 0.55));
-      const bLp = new Tone.Filter({ type: "lowpass", frequency: 3500 }).connect(bOut);
+      const bG = new Tone.Gain(Tone.dbToGain(6.6)).connect(bOut); // z pomiaru, za przesterem
+      const bLp = new Tone.Filter({ type: "lowpass", frequency: 3500 }).connect(bG);
       const bDrive = new Tone.Distortion({ distortion: 0.35, wet: 0.5, oversample: "2x" }).connect(bLp);
       const bass = vol(new Tone.MonoSynth({ portamento: 0.02, oscillator: { type: "fatsawtooth", count: 3, spread: 18 }, filter: { type: "lowpass", Q: 4, rolloff: -24 }, envelope: { attack: 0.002, decay: 0.2, sustain: 0.5, release: 0.05 }, filterEnvelope: { attack: 0.002, decay: 0.18, sustain: 0.15, release: 0.05, baseFrequency: 90, octaves: 4.5 } }), -26).connect(bDrive);
       const sub = vol(new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.003, decay: 0.15, sustain: 0.6, release: 0.04 } }), -18.7).connect(bOut);
@@ -525,14 +528,15 @@ const GENRES = {
       const pEchoIn = new Tone.Volume(-9).connect(pEcho);
       const pPan = new Tone.Panner(0);
       pPan.connect(B.side(B.lim)); pPan.connect(new Tone.Gain(0.25).connect(B.side(B.rev))); pPan.connect(pEchoIn);
-      const pDrive = new Tone.Distortion({ distortion: 0.2, wet: 0.3 }).connect(pPan);
+      const pG = new Tone.Gain(Tone.dbToGain(8.9)).connect(pPan); // z pomiaru, za przesterem
+      const pDrive = new Tone.Distortion({ distortion: 0.2, wet: 0.3 }).connect(pG);
       const blip = vol(new Tone.MonoSynth({ oscillator: { type: "fatsawtooth", count: 2, spread: 12 }, filter: { type: "lowpass", Q: 9, rolloff: -12 }, envelope: { attack: 0.001, decay: 0.09, sustain: 0, release: 0.03 }, filterEnvelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.03, baseFrequency: 300, octaves: 3 } }), -9).connect(pDrive);
       // Lead: PWM z poślizgiem, filtr z obwiednią, wolny chorus i opóźnione wibrato, echo i pogłos.
       const lOut = new Tone.Volume(0);
       lOut.connect(B.lim); lOut.connect(new Tone.Gain(0.35).connect(B.rev)); lOut.connect(new Tone.Gain(0.3).connect(B.delay));
       const lCh = new Tone.Chorus(0.8, 3, 0.45).start().connect(lOut);
       const lVib = new Tone.Vibrato(5.5, 0).connect(lCh);
-      const lead = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "pwm", modulationFrequency: 0.4 }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.03, decay: 0.3, sustain: 0.8, release: 0.3 }, filterEnvelope: { attack: 0.06, decay: 0.5, sustain: 0.4, release: 0.3, baseFrequency: 500, octaves: 2.5 } }), -30).connect(lVib);
+      const lead = vol(new Tone.MonoSynth({ portamento: 0.06, oscillator: { type: "pwm", modulationFrequency: 0.4 }, filter: { type: "lowpass", Q: 2, rolloff: -24 }, envelope: { attack: 0.03, decay: 0.3, sustain: 0.8, release: 0.3 }, filterEnvelope: { attack: 0.06, decay: 0.5, sustain: 0.4, release: 0.3, baseFrequency: 500, octaves: 2.5 } }), -32.7).connect(lVib);
       // Pad jak string machine: piły w dwóch oktawach przez ensemble (wolny chorus i drugi, szybki, płytki), bez dołu;
       // filtr otwiera się przez 16 taktów; pompuje.
       const padHp = new Tone.Filter({ type: "highpass", frequency: 250 });
@@ -540,7 +544,7 @@ const GENRES = {
       const padEn2 = new Tone.Chorus(6, 1, 0.15).start().connect(padHp);
       const padEn1 = new Tone.Chorus(0.6, 3.5, 0.6).start().connect(padEn2);
       const padF = new Tone.Filter({ type: "lowpass", frequency: 900, rolloff: -12 }).connect(padEn1);
-      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sawtooth" }, envelope: { attack: 0.6, decay: 0.3, sustain: 0.9, release: 1.8 } }), -33).connect(padF);
+      const pad = vol(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sawtooth" }, envelope: { attack: 0.6, decay: 0.3, sustain: 0.9, release: 1.8 } }), -31.1).connect(padF);
       // Nasza perkusja: dwa wzory stopy na zmianę co 2 takty, przy gęstym wietrze dodatkowe uderzenie; co 8 taktów przejście
       // na tomach, co 16 na końcu takt bez stopy i z rolką werbla.
       const KICKS = [[0, 6, 10], [0, 3, 8, 11]];
@@ -554,7 +558,7 @@ const GENRES = {
       const closed = (t, v) => { if (t > ohAt + 0.01 && t < ohAt + 0.4) ohEnv.triggerRelease(t); hEnv.triggerAttackRelease(0.03, t, v); };
       return {
         mix: { Blips: blip, Lead: { output: lOut }, Pad: pad, Bass: { output: bOut }, Kick: { output: kOut }, Snare: { output: sOut }, Clap: { output: cOut }, "Closed Hat": { output: hOut }, "Open Hat": { output: ohOut }, Toms: { output: tOut } },
-        nodes: [kOut, kDrive, kick, kClF, kClick, sOut, sDrive, sT1, sT2, sHp, sLp, snappy, snShort, cOut, cBp, clapHit, clapTail, metal, ...hOscs, mBp, mHp, hOut, ohOut, hEnv, ohEnv, tOut, ...toms, bOut, bLp, bDrive, bass, sub, pEcho, pEchoIn, pPan, pDrive, blip, lOut, lCh, lVib, lead, padHp, padEn2, padEn1, padF, pad, ...pumps.map(([g]) => g)],
+        nodes: [sG, hG, ohG, bG, pG, kOut, kDrive, kick, kClF, kClick, sOut, sDrive, sT1, sT2, sHp, sLp, snappy, snShort, cOut, cBp, clapHit, clapTail, metal, ...hOscs, mBp, mHp, hOut, ohOut, hEnv, ohEnv, tOut, ...toms, bOut, bLp, bDrive, bass, sub, pEcho, pEchoIn, pPan, pDrive, blip, lOut, lCh, lVib, lead, padHp, padEn2, padEn1, padF, pad, ...pumps.map(([g]) => g)],
         tun: [kick, bass, sub, blip, lead, pad, ...toms],
         step(t, s, bar) {
           const six = Tone.Time("16n").toSeconds(), b16 = bar % 16, fill8 = bar % 8 === 7, last16 = b16 === 15, busy = E.busy();
