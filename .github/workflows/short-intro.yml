@@ -46,7 +46,9 @@ jobs:
           # pierwsza stacja (z intro) dłużej: intro wyrównuje głośność na 20 s od pierwszego błysku
           $R $(opt 0) --min 0.5 --name s0 2>&1 | tail -3
           D=renders/s0/dane.json
-          for i in $(seq 1 $((N - 1))); do $R $(opt $i) --min 0.3 --data $D --name s$i > s$i.log 2>&1 & done
+          # długość renderu z odcinka (od + przed + sekundy + zapas 5 s), co najmniej 18 s; przy 18 s J2144 z 12 s urwał się przed końcem (30.12.2026)
+          mins() { jq -r "[0.3, ((.stacje[$1].od // 1) + (.stacje[$1].przed // 0) + (.stacje[$1].sekundy // .sekundy // 7) + 5) / 60] | max" tools/short-intro.json; }
+          for i in $(seq 1 $((N - 1))); do $R $(opt $i) --min $(mins $i) --data $D --name s$i > s$i.log 2>&1 & done
           Z=$(jq -r '.intro_z // 0' tools/short-intro.json) # stacja, z której intro.py liczy dźwięk (bez intro: tylko do zakończenia)
           A="node tools/render.mjs --psr $(st $Z psr) --data $D --min 0.5 --lufs off --audio-only"
           $A --name tick --solo "$(jq -r '.tick // "Stopa"' tools/short-intro.json)" > tick.log 2>&1 & # B0329: stopa z kontrabasem (sama stopa na małych głośnikach brzmi „jak blacha”)

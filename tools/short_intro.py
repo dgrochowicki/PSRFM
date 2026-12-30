@@ -54,6 +54,10 @@ for i, d in enumerate(DIRS):
     if os.path.exists(cf):
         c = json.load(open(cf))
         a, b = (a if i == 0 and not BEZ else c["a"]), c["b"]
+    vd = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video_of(d)],
+                              capture_output=True, text=True, check=True).stdout)
+    # odcinek dłuższy niż render: obraz urywa się przed dźwiękiem i stoi ostatnia klatka (Short „odległość”, 30.12.2026)
+    assert b <= vd - 0.05, f"{ST[i]['psr']}: odcinek do {b:.2f} s, a render ma {vd:.2f} s"
     segs.append((video_of(d), a, b))
     print(f"{ST[i]['psr']}: {a:.3f}–{b:.3f} s ({b - a:.2f} s)")
 
