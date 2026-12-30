@@ -207,7 +207,9 @@ for i, (v, a, b) in enumerate(segs):
         fc.append(f"[s{k}][itail]overlay=0:0:eof_action=pass[s{k}x]")
         fc.append(f"[s{k}x][i{k}]overlay=0:0:shortest=1:enable='gte(t,{XF:.3f})',{V}[v{k}]")
     elif last:  # informacja gaśnie przed przenikaniem w zakończenie, żeby nie nakładała się na jego tekst
-        fc.append(f"[i{k}]fade=t=out:st={dur - XO - 0.4:.4f}:d=0.4:alpha=1[i{k}f]")
+        # układ „odległość”: napisy ostatniego pulsara zostają do przenikania w zakończenie (autor, 30.12.2026: „za krótko”)
+        fo = (dur - XO, XO * 0.6) if LAYOUT else (dur - XO - 0.4, 0.4)
+        fc.append(f"[i{k}]fade=t=out:st={fo[0]:.4f}:d={fo[1]:.3f}:alpha=1[i{k}f]")
         fc.append(f"[s{k}][i{k}f]overlay=0:0:shortest=1,{V}[v{k}]")
     elif i in EXTRA:
         cur = f"[s{k}][i{k}]overlay=0:0:shortest=1"
