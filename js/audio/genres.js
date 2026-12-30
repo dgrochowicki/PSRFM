@@ -469,7 +469,7 @@ const GENRES = {
   // filtr otwiera się przez 16 taktów). B2306+55 błyska 126,3 razy na minutę; każdy błysk to akcentowany Closed Hat.
   // Melodia z wiatru na Blips; Bass gra te same nuty nisko, gęstość wiatru wyznacza skoki o oktawę; Lead w drugiej połowie 16 taktów.
   electro: {
-    label: "Electro", level: -10, /* jedna idea: runda 1 +1 od mediany przy −8,5, runda 2 −0,5 przy −9,5, potem riff +4 dB */ /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5, z Space Ladies i Buzzy Lead +1 przy −7,5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
+    label: "Electro", level: -9, /* jedna idea: runda 1 +1 od mediany przy −8,5, runda 2 −0,5 przy −9,5, potem riff +4 dB; pełny pomiar 30.12.2026 −1,2 przy −10 */ /* pomiar 29.12.2026, wersja z próbkami syntezatorów: +2,3 od mediany przy −5, z Space Ladies i Buzzy Lead +1 przy −7,5 */ pulseRole: "Closed Hat", thin: true, scales: ["phrygian", "locrian"],
     how: (psr) => `Electro, the machine music of the early eighties, built on a single idea: one riff. The sixteen notes of the melody written by the solar wind become the sixteen steps of a bar, and its rests become the rhythm. Two real vintage synthesizers play it together, a round bass two octaves down and a short brass voice up high through a resonant filter that shapes the whole track: open, then a breakdown where the drums drop out and the filter closes, a build with a snare roll, and the drop. Every flash of the pulsar, ${fmt(60 / psr.P, 1)} a minute, is an accented hi-hat on a recreated analogue drum machine, and denser solar wind makes the bass jump between octaves more.`,
     make(B) {
       const pumps = [];
