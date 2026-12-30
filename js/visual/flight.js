@@ -276,38 +276,45 @@ function fltCoverText(pal) {
 
 // Pulsar na środku (tylko render Shortów, tools/render.mjs --pulsar; autor 30.12.2026: „pokazać je na naszym Locie, błyski na
 // środku”; w aplikacji pulsar na środku odrzucony 8.12.2026). Jasny punkt z poświatą w kolorze stacji, błyska w swoim prawdziwym
-// rytmie (razem z uderzeniem). Bliższy większy i jaśniejszy (światło słabnie z odległością), dalszy mniejszy; u dalszego błysk
-// gaśnie wolniej i miękko, bo sygnał rozmywa gaz między gwiazdami (miara dyspersji DM z ATNF). Poprzedni i następny pulsar
-// nie są rysowane (przy skręcie i tak wjeżdża tylko grający).
+// rytmie (razem z uderzeniem), jeden rozmiar dla wszystkich; u dalszego błysk
+// gaśnie wolniej i miękko, bo sygnał rozmywa gaz między gwiazdami (miara dyspersji DM z ATNF).
 function fltPulsars(B, cx, cy, f, dt, kick) {
   if (kick > (FLT.psrK || 0) + 0.3) FLT.psrF = 1;
   FLT.psrK = kick;
   const tau = Math.min(clamp(0.05 + (psr.dm || 20) * 0.003, 0.08, 0.4), psr.P * 0.4);
   FLT.psrF = (FLT.psrF || 0) * Math.exp(-dt / tau);
-  const list = [[psr, FLT.psrF]]; // sam grający (sąsiad na niebie obok, np. B2106 przy B1946, wyglądał jak druga kula)
+  const w = window.__fltWhip || {}, list = [[psr, FLT.psrF, true]];
+  for (const id of [w.zid, w.doid]) { const p = id && PULSARS.find((x) => x.id === id); if (p) list.push([p, 0, false]); }
   const m = Math.min(W, H);
-  for (const [p, fl] of list) {
+  for (const [p, fl, main] of list) {
     const d = fltDir(p.ra, p.dec), z = fltDot(d, B.f);
     if (z < 0.2) continue;
     const sx = cx + (fltDot(d, B.r) / z) * f, sy = cy - (fltDot(d, B.u) / z) * f;
-    if (sx < -m * 0.5 || sx > W + m * 0.5 || sy < -m * 0.5 || sy > H + m * 0.5) continue;
-    // Wg projektu autora z Figmy (30.12.2026): biała kula 48 px z poświatą ok. 250 px przy 1080; na błysk poświata szeroko
-    // (jak w intro) w kolorze stacji. Bliższy trochę jaśniejszy.
-    const k = clamp(1 - Math.log10(p.dist / 0.15) / 1.8, 0.15, 1);
+    if (sx < -m * 0.3 || sx > W + m * 0.3 || sy < -m * 0.3 || sy > H + m * 0.3) continue;
+    // Wg projektu autora z Figmy (druga wersja, 30.12.2026; przy 1080 px): biały punkt 6 px i miękka poświata ok. 120 px
+    // (autor: „za duże, w intro wyglądało to lepiej”); na błysk poświata szeroko w kolorze stacji. Sąsiedni (poprzedni i następny
+    // przy skręcie kamery) to mały słaby punkt bez poświaty, który wyłania się dopiero blisko środka kadru (autor: „one nie
+    // świecą jak słońce”).
+    if (!main) {
+      const near = clamp(1 - Math.hypot(sx - cx, sy - cy) / (m * 0.45), 0, 1);
+      if (near < 0.02) continue;
+      ctx.globalAlpha = near * near * 0.7;
+      ctx.fillStyle = "#f4f4ff"; ctx.beginPath(); ctx.arc(sx, sy, m * 0.0028, 0, 6.2832); ctx.fill();
+      continue;
+    }
     const pal = (MARBLE_PAL[p.genre] || MARBLE_PAL.ambient).map(hexRGB).map((c) => c.map((v) => Math.round(v * 255) & ~7));
     if (fl > 0.02) {
-      const big = m * (0.2 + 0.45 * fl);
-      ctx.globalAlpha = clamp(fl * (0.5 + 0.3 * k), 0, 1);
+      const big = m * (0.16 + 0.4 * fl);
+      ctx.globalAlpha = clamp(fl * 0.55, 0, 1);
       ctx.drawImage(fltSprite(pal[3]), sx - big, sy - big, big * 2, big * 2);
     }
-    const halo = m * 0.115 * (1 + fl * 0.6);
-    ctx.globalAlpha = clamp(0.55 + 0.25 * k + fl * 0.3, 0, 1);
-    ctx.drawImage(fltSprite([248, 248, 255]), sx - halo, sy - halo, halo * 2, halo * 2);
-    const core = m * 0.0222;
-    ctx.globalAlpha = 1;
-    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, core * 1.15);
-    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.85, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, core * 1.15, 0, 6.2832); ctx.fill();
+    const halo = m * 0.11 * (1 + fl * 0.5);
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, halo);
+    const ha = 0.16 + fl * 0.3;
+    g.addColorStop(0, `rgba(255,255,255,${ha})`); g.addColorStop(0.35, `rgba(255,255,255,${ha * 0.45})`); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(sx - halo, sy - halo, halo * 2, halo * 2);
+    const core = m * 0.0056 * (1 + fl * 0.3);
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(sx, sy, core, 0, 6.2832); ctx.fill();
   }
   ctx.globalAlpha = 1;
 }

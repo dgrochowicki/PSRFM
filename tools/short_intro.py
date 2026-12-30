@@ -87,67 +87,85 @@ for i, st in enumerate(ST):
     Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im).save(p)
     pngs.append(p)
 
-# Układ „odległość” (projekt autora z Figmy, 30.12.2026, ramka 540×960, tu razy 2): blok po lewej od x 72, od y 1060; trzy pary
-# mały opis (Regular 34, biel 80%) nad dużą wartością (Medium 54, odległość 78, biel 90%), pod nazwą i odległością kreska „_”,
-# odstęp w parze 6, między parami 24, światło liter −2%. Pierwszy pulsar: pary wchodzą po kolei na błysk (autor: „zdąży się
-# przeczytać”); kolejne: bez „This is a pulsar”, sama nazwa w tym samym miejscu, cały blok od razu.
+# Układ „odległość” (projekt autora z Figmy, ramka „First”, 30.12.2026, druga wersja; ramka 540×960, tu razy 2): blok po lewej od
+# x 72, od y 1000; trzy pary: mały opis (34 px, biel 70–80%, „Distance” półgrubo) nad wartością: nazwa (Medium 34, 90%),
+# odległość (Medium 94, 90%, jednostka w opisie), epoka (Medium 54, 90%); odstęp w parze 6, między parami 24, światło liter −2%.
+# Pierwszy pulsar: pary piszą się po kolei na błysk (autor: „szybko pisać”); kolejne: opisy stoją, nazwa i epoka piszą się od
+# nowa, a odległość odlicza się jak licznik od poprzedniej (autor, 30.12.2026). Każda stacja to sekwencja klatek PNG nad filmem.
 LAYOUT = cfg.get("uklad") == "odleglosc"
-REVEAL = []  # dla każdej stacji: [(png, od której sekundy odcinka)]
+SEQ = {}  # stacja → wzór plików klatek napisów
 if LAYOUT:
     FM, FR = FONT.replace("Regular", "Medium"), FONT
     fts = {}
     def ft(path, size):
         return fts.setdefault((path, size), ImageFont.truetype(path, size))
+    L34, M34, M94, M54 = ft(FR, 34), ft(FM, 34), ft(FM, 94), ft(FM, 54)
     def lh(f):
-        a, d = f.getmetrics()
-        return a + d
+        a_, d_ = f.getmetrics()
+        return a_ + d_
     def run(d, ds, x, y, parts, alpha):  # parts: [(font, tekst)], litera po literze ze światłem −2%
         for f, t in parts:
             for ch in t:
-                ds.text((x, y + 3), ch, font=f, fill=(0, 0, 0, 150), anchor="la")
+                ds.text((x, y + 3), ch, font=f, fill=(0, 0, 0, 160), anchor="la")
                 d.text((x, y), ch, font=f, fill=(255, 255, 255, alpha), anchor="la")
                 x += f.getlength(ch) - 0.02 * f.size
-    def block(st, i, groups):
+    def typed(parts, n):  # pierwsze n liter (z kursorem „_”, dopóki pisze)
+        out, left = [], n
+        total = sum(len(t) for _, t in parts)
+        for f, t in parts:
+            out.append((f, t[:max(0, left)])); left -= len(t)
+        if 0 < n < total: out[-1] = (out[-1][0], out[-1][1] + "_")
+        return out
+    def draw(rows):  # rows: [(etykieta, wartość) jako listy (font, tekst)] dla trzech par
         im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
-        L34, M34, M54, M78 = ft(FR, 34), ft(FM, 34), ft(FM, 54), ft(FM, 78)
-        pairs = [
-            ([(L34, "This is a pulsar" if i == 0 else "")], [(M54, st["podpis"])], True),
-            ([(M34, "Distance"), (L34, " from Earth")], [(M78, f"{st['liczba']} light years")], True),
-            ([(L34, "Its signal left")], [(M54, st["epoka"])], False),
-        ]
-        y = 1060
-        for g, (lab, val, dash) in enumerate(pairs):
-            show = g in groups
-            if show: run(d, ds, 72, y, lab, 204)
-            y += lh(L34) + 6
-            if show: run(d, ds, 72, y, val, 230)
-            y += lh(val[0][0])
-            if dash:
-                if show: run(d, ds, 72, y, [(M54, "_")], 230)
-                y += lh(M54)
-            y += 24
-        return Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im)
-    pngs = []
+        y = 1000
+        for g, (lab, val, la, vf) in enumerate(rows):
+            run(d, ds, 72, y, lab, la); y += lh(L34) + 6
+            run(d, ds, 72, y, val, 230); y += lh(vf) + 24
+        box = (0, 900, W, 1800)
+        sh.paste(sh.crop(box).filter(ImageFilter.GaussianBlur(7)), box[:2])
+        return Image.alpha_composite(sh, im)
+    def cnt(x):
+        return f"{int(round(x)):,}"
+    CPS = 1 / 0.028  # liter na sekundę przy pisaniu
+    dirp = os.path.dirname(os.path.abspath(OUT))
+    prev = None
     for i, st in enumerate(ST):
-        dirp = os.path.dirname(os.path.abspath(OUT))
+        v, a_, b_ = segs[i]; dur = b_ - a_
+        fdir = os.path.join(dirp, f"napisy-{i}"); os.makedirs(fdir, exist_ok=True)
+        dist = float(st["liczba"].replace(",", ""))
+        labs = [[(L34, "This is a pulsar" if i == 0 else "")], [(M34, "Distance"), (L34, " from Earth (light years)")], [(L34, "Its signal left")]]
+        vals = [[(M34, st["podpis"])], [(M94, st["liczba"])], [(M54, st["epoka"])]]
+        las, vfs = [179, 204, 204], [M34, M94, M54]
         if i == 0:
-            fl = [x - segs[0][1] for x in flashes(DIRS[0])]
-            steps = [0.0]
-            for want in (1.8, 3.6):
-                steps.append(next((x for x in fl if x >= want - 0.05), want))
-            parts = []
-            for k in range(3):
-                q = os.path.join(dirp, f"info-0-{k}.png")
-                block(st, 0, [k]).save(q)
-                parts.append((q, steps[k]))
-            REVEAL.append(parts)
-            pngs.append(parts[0][0])
-        else:
-            q = os.path.join(dirp, f"info-{i}.png")
-            block(st, i, [0, 1, 2]).save(q)
-            REVEAL.append([(q, 0.0)])
-            pngs.append(q)
+            fl = [x - a_ for x in flashes(DIRS[0])]
+            starts = [0.0] + [next((x for x in fl if x >= w - 0.05), w) for w in (1.8, 3.6)]
+        last_png, last_key = None, None
+        for f in range(int(dur * FPS) + 3):
+            t = f / FPS
+            rows = []
+            for g in range(3):
+                if i == 0:
+                    tt = t - starts[g]
+                    nl = sum(len(x) for _, x in labs[g])
+                    if tt < 0: rows.append(([], [], las[g], vfs[g])); continue
+                    k = int(tt * CPS)
+                    rows.append((typed(labs[g], k), typed(vals[g], k - nl), las[g], vfs[g]))
+                else:
+                    if g == 1:  # licznik: od poprzedniej odległości do tej w 0,8 s, zwalnia pod koniec
+                        u = min(1, t / 0.8); e = 1 - (1 - u) ** 3
+                        rows.append((labs[g], [(M94, cnt(prev + (dist - prev) * e))], las[g], vfs[g]))
+                    else:
+                        rows.append((labs[g], typed(vals[g], int(t * CPS)), las[g], vfs[g]))
+            key = repr([(r[0], r[1]) for r in rows])
+            q = os.path.join(fdir, f"{f:05d}.png")
+            if key == last_key: os.link(last_png, q)
+            else:
+                draw(rows).save(q, compress_level=1); last_png, last_key = q, key
+        SEQ[i] = os.path.join(fdir, "%05d.png")
+        prev = dist
+        print(f"napisy {st['psr']}: {int(dur * FPS) + 3} klatek")
 
 # Rozmyty błysk (autor 30.12.2026: „jak odległość przekłada się na muzykę”): im dalej pulsar, tym więcej gazu między gwiazdami
 # i tym bardziej błysk rozciąga się w opadający ton: f(t) = 2000/√(1/1,96 + t/K) Hz, K = 4,15 ms × DM (pasmo 1,4 → 0,4 GHz
@@ -169,14 +187,9 @@ for v, a, b in segs:
     args += ["-i", v]
 args += ["-i", OUTRO]
 io = n + 1
-for p in pngs:
-    args += ["-loop", "1", "-i", p]
-EXTRA = {}  # pierwszy pulsar w układzie „odległość”: kolejne pary jako osobne warstwy z czasem wejścia
-if LAYOUT:
-    nxt = io + 1 + len(pngs)
-    for q, t0 in REVEAL[0][1:]:
-        args += ["-loop", "1", "-i", q]
-        EXTRA.setdefault(0, []).append((nxt, t0)); nxt += 1
+for i_, p in enumerate(pngs):
+    args += (["-framerate", str(FPS), "-i", SEQ[i_]] if i_ in SEQ else ["-loop", "1", "-i", p])
+EXTRA = {}
 V = "fps=30,format=yuv420p,setsar=1,settb=AVTB"
 A = "aresample=48000,aformat=channel_layouts=stereo"
 fc = [f"[0:v]{V},split[ia][ib]", f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0]",

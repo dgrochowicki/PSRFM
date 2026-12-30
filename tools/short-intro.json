@@ -50,11 +50,22 @@
    "jasno": 3,
    "tour": true,
    "od": 4,
-   "sekundy": 4.5,
+   "sekundy": 10.5,
    "liczba": "522",
    "podpis": "PSR J2144−3933",
    "epoka": "in the Renaissance",
-   "przed": 1.5
+   "przed": 1
+  },
+  {
+   "psr": "J0437",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 4,
+   "sekundy": 2.5,
+   "liczba": "512",
+   "podpis": "PSR J0437−4715",
+   "epoka": "in Copernicus's time"
   }
  ],
  "pulsar": true,
@@ -71,6 +82,7 @@
  "poswiata": 2.2,
  "skret": true,
  "skret_czas": 0.5,
- "uwaga": "Short „odległość”, druga wersja (autor, 30.12.2026: układ z Figmy, Ideas, ramka 860:6954; 5 pulsarów; bez „piuuu” i bez pytania na środku; skręty kamery zostają). uklad: odleglosc = blok po lewej, pierwszy pulsar pary po kolei na błysk; epoka pod „Its signal left”; pulsar: --pulsar w Locie (kula 48 px z poświatą, 100 px nad środkiem, szeroki błysk). Odległości z ATNF 2.6.1, epoki w przybliżeniu. Poprzednie zamówienie (Short_03, tempo) w historii gita; opis pól tam.",
- "uklad": "odleglosc"
+ "uwaga": "Short „odległość”, trzecia wersja (autor, 30.12.2026: układ „First” z Figmy, blok od y 1000; pulsar mały jak w intro, sąsiednie małe i wyłaniają się z bliska; pierwszy pulsar pisze się parami, kolejne: nazwa i epoka piszą się, odległość odlicza się jak licznik; zakończenie dłużej (koniec_dluzej s); J2144 dwa uderzenia, na koniec szybki J0437, najbliższy). Odległości z ATNF 2.6.1, epoki w przybliżeniu. Poprzednie zamówienie (Short_03, tempo) w historii gita; opis pól tam.",
+ "uklad": "odleglosc",
+ "koniec_dluzej": 2.5
 }
