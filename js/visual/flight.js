@@ -250,6 +250,7 @@ function drawFlight(dt, time) {
       ctx.globalAlpha = 1;
     }
   }
+  if (window.__fltPsr) fltPulsars(B, cx, cy, f, dt, kick);
   ctx.globalCompositeOperation = "source-over";
   if (cov && window.__coverText) fltCoverText(pal); // napis tylko na życzenie (--cover-text); autor dodaje własny
 }
@@ -271,4 +272,33 @@ function fltCoverText(pal) {
   const lw = ctx.measureText(label + " ").width;
   ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.font = `400 ${Math.round(40 * s)}px ${mono}`;
   ctx.fillText("· played by the Sun and the pulsar", x + lw, y);
+}
+
+// Pulsar na środku (tylko render Shortów, tools/render.mjs --pulsar; autor 30.12.2026: „pokazać je na naszym Locie, błyski na
+// środku”; w aplikacji pulsar na środku odrzucony 8.12.2026). Jasny punkt z poświatą w kolorze stacji, błyska w swoim prawdziwym
+// rytmie (razem z uderzeniem). Bliższy większy i jaśniejszy (światło słabnie z odległością), dalszy mniejszy; u dalszego błysk
+// gaśnie wolniej i miękko, bo sygnał rozmywa gaz między gwiazdami (miara dyspersji DM z ATNF). Poprzedni i następny pulsar
+// (skręt kamery) widać bez błysku, kiedy wjeżdżają w kadr.
+function fltPulsars(B, cx, cy, f, dt, kick) {
+  if (kick > (FLT.psrK || 0) + 0.3) FLT.psrF = 1;
+  FLT.psrK = kick;
+  const tau = Math.min(clamp(0.03 + (psr.dm || 20) * 0.003, 0.05, 0.4), psr.P * 0.35);
+  FLT.psrF = (FLT.psrF || 0) * Math.exp(-dt / tau);
+  const w = window.__fltWhip || {}, list = [[psr, FLT.psrF]];
+  for (const id of [w.zid, w.doid]) { const p = id && PULSARS.find((x) => x.id === id); if (p) list.push([p, 0]); }
+  const m = Math.min(W, H);
+  for (const [p, fl] of list) {
+    const d = fltDir(p.ra, p.dec), z = fltDot(d, B.f);
+    if (z < 0.2) continue;
+    const sx = cx + (fltDot(d, B.r) / z) * f, sy = cy - (fltDot(d, B.u) / z) * f;
+    if (sx < -m * 0.3 || sx > W + m * 0.3 || sy < -m * 0.3 || sy > H + m * 0.3) continue;
+    const k = clamp(1 - Math.log10(p.dist / 0.15) / 1.8, 0.15, 1);
+    const pal = (MARBLE_PAL[p.genre] || MARBLE_PAL.ambient).map(hexRGB).map((c) => c.map((v) => Math.round(v * 255) & ~7));
+    const halo = m * (0.05 + 0.1 * k) * (1 + fl * 0.8), core = m * (0.012 + 0.016 * k) * (1 + fl * 0.6);
+    ctx.globalAlpha = clamp(0.25 + 0.35 * k + fl * 0.6, 0, 1);
+    ctx.drawImage(fltSprite(pal[3]), sx - halo, sy - halo, halo * 2, halo * 2);
+    ctx.globalAlpha = clamp(0.55 + 0.35 * k + fl * 0.4, 0, 1);
+    ctx.drawImage(fltSprite([248, 248, 255]), sx - core, sy - core, core * 2, core * 2);
+    ctx.globalAlpha = 1;
+  }
 }

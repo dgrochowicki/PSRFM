@@ -5,13 +5,13 @@
 const PULSARS = [
   { id: "B0329", genre: "ambient2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „nie słyszę różnicy, zostajemy przy nowej”); stary w GENRES.ambient
      name: "PSR B0329+54", short: "B0329+54", P: 0.714520, ra: 3.550, dec: 54.58,
-    dist: 1.68, desc: "The brightest pulsar in the northern sky, in the constellation Camelopardalis. Found in 1968, it is loud enough that radio amateurs with a big dish can hear its ticks themselves." },
+    dist: 1.68, dm: 26.76, desc: "The brightest pulsar in the northern sky, in the constellation Camelopardalis. Found in 1968, it is loud enough that radio amateurs with a big dish can hear its ticks themselves." },
   { id: "B1919", genre: "choral2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „chorale są ok, puszczamy”); stary w GENRES.choral
     name: "PSR B1919+21", short: "B1919+21", P: 1.337302, ra: 19.362, dec: 21.88,
-    dist: 0.3, desc: "The first pulsar ever found. Jocelyn Bell Burnell spotted its pulses in 1967 at Cambridge; they were so regular that it was nicknamed LGM-1, for “little green men”. A plot of its pulses became the cover of Joy Division’s Unknown Pleasures." },
+    dist: 0.3, dm: 12.40, desc: "The first pulsar ever found. Jocelyn Bell Burnell spotted its pulses in 1967 at Cambridge; they were so regular that it was nicknamed LGM-1, for “little green men”. A plot of its pulses became the cover of Joy Division’s Unknown Pleasures." },
   { id: "J2144", genre: "drone2", // od 7.12.2026 nowa jakość dla wszystkich (autor: „imo jest super, lecimy”); stary w GENRES.drone
     name: "PSR J2144−3933", short: "J2144", P: 8.509827, ra: 21.737, dec: -39.57,
-    dist: 0.16, desc: "One of the slowest radio pulsars known: it turns once every 8.5 seconds. By theory a neutron star this slow should have stopped shining in radio waves long ago, yet it still does." },
+    dist: 0.16, dm: 3.35, desc: "One of the slowest radio pulsars known: it turns once every 8.5 seconds. By theory a neutron star this slow should have stopped shining in radio waves long ago, yet it still does." },
   // Techno i Deep od 3.12.2026 (autor: 1:1, błysk to puls i tempo): pulsary, które same błyskają w tempie gatunku.
   // Wcześniej grały je Geminga (253/min) i B0950+08 (237/min) z dzieleniem przez 2; czekają na coś innego (CLAUDE.md).
   // Dane z ATNF 2.9.0: P z F0, położenie i odległość z paralaksy (dgb+19).
@@ -19,14 +19,14 @@ const PULSARS = [
   // zostaje w GENRES nieużywany, opisy na kartę w historii gita.
   { id: "B0626", genre: "minimal", // od 7.12.2026 nowa jakość dla wszystkich (autor: „jest ok”, „pchaj na proda”); stary w GENRES.techno
     name: "PSR B0626+24", short: "B0626+24", P: 0.476623, ra: 6.4849, dec: 24.26,
-    dist: 2.9, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a house track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
+    dist: 2.9, dm: 84.18, desc: "A pulsar in Gemini, a few degrees from Geminga. It turns 126 times a minute, the tempo of a house track, and is about 3.8 million years old, judging by how slowly its spin winds down." },
   { id: "B0727", genre: "deepwarm3", // od 8.12.2026 z klawiszami ze starego Deep (autor: „lepiej, wrzucamy”); bez nich GENRES.deepwarm
     name: "PSR B0727−18", short: "B0727−18", P: 0.510176, ra: 7.4923, dec: -18.61,
     dist: 2.0, desc: "A pulsar about ten degrees east of Sirius, low in the winter sky over Europe. It turns 118 times a minute and is young for a pulsar, about 430,000 years old. Its distance was measured directly, from the tiny shift of its position as the Earth goes round the Sun." },
   // Hipnotyczne techno (autor, 6.12.2026, wzór: nagranie z Instagrama „Altinbas, Cirkle – Time in Motion”): 144,6 błysku na minutę,
   // każdy błysk to stopa. dev: tylko pod ?dev, dopóki autor nie przyjmie brzmienia. Dane z ATNF 2.6.1 (P0, DIST, AGE, odkryty 1973).
   { id: "B2106", genre: "hypno2", /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.hypno */ name: "PSR B2106+44", short: "B2106+44", P: 0.414871, ra: 21.1390, dec: 44.70,
-    dist: 4.35, desc: "A pulsar in Cygnus, about five degrees from Deneb, so far north that it never sets over northern Europe. Found in 1973, it turns 145 times a minute and is about 76 million years old: its spin has barely slowed in all that time." },
+    dist: 4.35, dm: 139.83, desc: "A pulsar in Cygnus, about five degrees from Deneb, so far north that it never sets over northern Europe. Found in 1973, it turns 145 times a minute and is about 76 million years old: its spin has barely slowed in all that time." },
   // Industrial techno (autor, 6.12.2026: „przydałby się jeszcze jeden kanał z techno około 140 BPM”): 139,3 błysku na minutę,
   // każdy błysk to stopa. dev: tylko pod ?dev. Dane z ATNF 2.6.1 (P0, odległość z paralaksy, wiek, VTRANS, odkryty 1978).
   { id: "B0919", genre: "indus3", /* od 8.12.2026 czytelna niska melodia (autor: „nowy, wrzucamy”) */ /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.indus */ name: "PSR B0919+06", short: "B0919+06", P: 0.430632, ra: 9.3706, dec: 6.64,
@@ -43,10 +43,10 @@ const PULSARS = [
   // Sam błyska 162,9 razy na minutę, bez mnożenia (autor: 81 BPM to hip-hop, nie liquid).
   { id: "B2255", genre: "glass3", // od 7.12.2026 Rhodes, smyczki i ciepły bas dla wszystkich (autor: „nowy jest lepszy, podoba mi się, jak bas się zawija na koniec nuty”); wcześniejsze wersje w GENRES.glass2 i GENRES.glass
     name: "PSR B2255+58", short: "B2255+58", P: 0.368246, ra: 22.966, dec: 59.15,
-    dist: 3.0, desc: "A pulsar in Cepheus, so far north that it never sets over Europe. Found in 1972, it is about a million years old." },
+    dist: 3.0, dm: 151.08, desc: "A pulsar in Cepheus, so far north that it never sets over Europe. Found in 1972, it is about a million years old." },
   // Hip-hop (autor, 19.11.2026): 91,9 błysku na minutę, każdy błysk to ćwierćnuta, bez mnożenia. Dane z ATNF 2.6.0.
   { id: "B1706", genre: "hiphop2", /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.hiphop */ name: "PSR B1706−16", short: "B1706−16", P: 0.653061, ra: 17.157, dec: -16.68,
-    dist: 0.562, desc: "A pulsar in Ophiuchus, about a degree from the star Sabik. It turns 92 times a minute, the tempo of a classic hip-hop beat, and is about 1.6 million years old, judging by how fast its spin winds down." },
+    dist: 0.562, dm: 24.89, desc: "A pulsar in Ophiuchus, about a degree from the star Sabik. It turns 92 times a minute, the tempo of a classic hip-hop beat, and is about 1.6 million years old, judging by how fast its spin winds down." },
   // Trip-hop (autor, 19.11.2026): 81,1 błysku na minutę, każdy błysk to ćwierćnuta. Dane z ATNF 2.6.0 (P0, DIST, AGE, VTRANS).
   { id: "B1508", genre: "triphop2", /* od 8.12.2026 nowa jakość dla wszystkich (autor: „jest ok”); stara w GENRES.triphop */ name: "PSR B1508+55", short: "B1508+55", P: 0.739682, ra: 15.157, dec: 55.53,
     dist: 2.1, desc: "So far north that it never sets over Europe. It races through the Galaxy at nearly 1,000 km/s, one of the fastest-moving stars known. It turns 81 times a minute and is about 2.3 million years old." },

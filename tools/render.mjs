@@ -427,12 +427,14 @@ if (WHIP_Z || WHIP_DO) {
     const a = Math.max(0, (first && fl.length ? fl[0] : (fl.find((x) => x >= od) ?? od)) - przed);
     let b = fl.find((x) => x >= a + po) ?? a + po;
     if (b - (a + po) > 1.0) b = a + po;
-    window.__fltWhip = { z: dir(z), do: dir(nx), a, b, d: dd };
+    window.__fltWhip = { z: dir(z), do: dir(nx), zid: z, doid: nx, a, b, d: dd };
     return { a, b };
   }, [WHIP_Z, WHIP_DO, WHIP_PO, process.argv.includes("--skret-pierwsza"), WHIP_OD, WHIP_PRZED, WHIP_D]);
   fs.writeFileSync(path.join(DIR, "ciecie.json"), JSON.stringify(cut));
   log(`skręt kamery: odcinek ${cut.a.toFixed(3)}–${cut.b.toFixed(3)} s, z ${WHIP_Z || "-"} do ${WHIP_DO || "-"}`);
 }
+// --pulsar: w Locie pulsar na środku, błyska w swoim rytmie (Short „odległość”, autor 30.12.2026); js/visual/flight.js, fltPulsars.
+if (process.argv.includes("--pulsar")) await page.evaluate(() => { window.__fltPsr = true; });
 const GLOW_MAG = parseFloat(arg("poswiata", "0")) || 0; // Lot: poświata tylko na gwiazdach jaśniejszych niż ta wielkość
 if (GLOW_MAG) await page.evaluate((m) => { window.__fltGlowMag = m; }, GLOW_MAG);
 

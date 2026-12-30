@@ -34,7 +34,7 @@ jobs:
           export FFMPEG=$(which ffmpeg)
           N=$(jq '.stacje | length' tools/short-intro.json)
           st() { jq -r ".stacje[$1].$2 // empty" tools/short-intro.json; }
-          opt() { local o="--psr $(st $1 psr) --style $(st $1 styl)"; J=$(st $1 jasno); [ -n "$J" ] && o="$o --jasno $J"; [ "$(st $1 tour)" = "true" ] && o="$o --tour"; G=$(jq -r '.poswiata // empty' tools/short-intro.json); [ -n "$G" ] && o="$o --poswiata $G"
+          opt() { local o="--psr $(st $1 psr) --style $(st $1 styl)"; J=$(st $1 jasno); [ -n "$J" ] && o="$o --jasno $J"; [ "$(st $1 tour)" = "true" ] && o="$o --tour"; [ "$(jq -r '.pulsar // false' tools/short-intro.json)" = "true" ] && o="$o --pulsar"; G=$(jq -r '.poswiata // empty' tools/short-intro.json); [ -n "$G" ] && o="$o --poswiata $G"
             if [ "$(jq -r '.skret // false' tools/short-intro.json)" = "true" ]; then # skręt kamery zamiast cięcia (tylko Lot)
               local w=$(jq -r ".stacje[$1].sekundy // .sekundy // 7" tools/short-intro.json); BEZ=$(jq -r '.bez_intro // false' tools/short-intro.json)
               [ $1 = 0 ] && [ "$BEZ" != "true" ] && w=$(jq -r "$w + (.przejscie // 1.5)" tools/short-intro.json) && o="$o --skret-pierwsza"

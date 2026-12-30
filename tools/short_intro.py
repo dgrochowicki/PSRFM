@@ -61,21 +61,46 @@ for i, d in enumerate(DIRS):
 font = ImageFont.truetype(FONT, round(22 * U))
 X, Y, LH = 40 * U, (729 - 3 * 29) * U, 29 * U
 pngs = []
-big = ImageFont.truetype(FONT.replace("Regular", "Medium"), round(52 * U))
+big = ImageFont.truetype(FONT.replace("Regular", "Medium"), round(float(cfg.get("rozmiar", 52)) * U))
+UNIT = cfg.get("jednostka", "BPM")
+# Pytanie na górze od pierwszej klatki (autor 29.12.2026 po danych Short_03: „pytanie na ekranie od pierwszej klatki”), tylko w
+# pierwszym odcinku; dwie linijki, wyśrodkowane.
+HOOK = cfg.get("pytanie", [])
+hookF = ImageFont.truetype(FONT.replace("Regular", "Medium"), round(34 * U))
 for i, st in enumerate(ST):
     im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
     if "liczba" in st:  # tempo dużo, liczba razem z „BPM” jednym rozmiarem, po lewej jak informacja w innych Shortach, pod nim nazwa
         # (autor, 29.12.2026: „duża liczba nic nie mówi, a dopiero potem mamy malutkie BPM”, „wolę do lewej”)
-        for t, f_, al, dy in [(f"{st['liczba']} BPM", big, 255, 0), (st.get("podpis", ""), font, 215, 62 * U)]:
+        for t, f_, al, dy in [(f"{st['liczba']} {UNIT}", big, 255, 0), (st.get("podpis", ""), font, 215, 62 * U), (st.get("epoka", ""), font, 215, 62 * U + LH)]:
             d.text((X, Y + dy), t, font=f_, fill=(255, 255, 255, al), anchor="lm")
             ds.text((X, Y + dy + 3 * U), t, font=f_, fill=(0, 0, 0, 170), anchor="lm")
     for k, t in enumerate(st.get("info", [])):
         d.text((X, Y + k * LH), t, font=font, fill=(255, 255, 255, 255 if k == 0 else 215), anchor="lm")
         ds.text((X, Y + k * LH + 2 * U), t, font=font, fill=(0, 0, 0, 150), anchor="lm")
+    if i == 0:
+        for k, t in enumerate(HOOK):
+            y = 330 * U + k * 50 * U
+            ds.text((W / 2, y + 3 * U), t, font=hookF, fill=(0, 0, 0, 170), anchor="mm")
+            d.text((W / 2, y), t, font=hookF, fill=(255, 255, 255, 255), anchor="mm")
     p = os.path.join(os.path.dirname(os.path.abspath(OUT)), f"info-{i}.png")
     Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im).save(p)
     pngs.append(p)
+
+# Rozmyty błysk (autor 30.12.2026: „jak odległość przekłada się na muzykę”): im dalej pulsar, tym więcej gazu między gwiazdami
+# i tym bardziej błysk rozciąga się w opadający ton: f(t) = 2000/√(1/1,96 + t/K) Hz, K = 4,15 ms × DM (pasmo 1,4 → 0,4 GHz
+# przeniesione na 2800 → 800 Hz), faza to całka z f. Raz na początku odcinka (cięcie jest na błysku), z krótkim echem.
+SWEEP_GAIN = float(cfg.get("blysk", 0.22))
+
+
+def sweep(dm, dur):
+    K = 4.15e-3 * float(dm)
+    span = K * (1 / 0.16 - 1 / 1.96)
+    e = (f"{SWEEP_GAIN}*sin(2*PI*4000*{K:.6f}*(sqrt(0.5102+t/{K:.6f})-0.71429))*exp(-2.5*t/{span:.4f})"
+         f"*min(1\\,t/0.002)*lt(t\\,{span:.4f})")
+    return (f"aevalsrc=exprs={e}|{e}:s=48000:d={dur:.4f},aformat=channel_layouts=stereo,"
+            f"aecho=0.8:0.6:140|230:0.3|0.2")
+
 
 args = ["ffmpeg", "-v", "error", "-y", "-i", meta["intro"]]
 for v, a, b in segs:
@@ -106,6 +131,8 @@ for i, (v, a, b) in enumerate(segs):
     else:
         fc.append(f"[s{k}][i{k}]overlay=0:0:shortest=1,{V}[v{k}]")
     at = f"[{k}:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{A}"
+    if "dm" in ST[i]:  # błysk po podróży: ton opada 2800 → 800 Hz w czasie z prawdziwej dyspersji (jak impuls w Dubie, bez przycięcia)
+        at = f"{at}[r{k}];{sweep(ST[i]['dm'], dur)}[w{k}];[r{k}][w{k}]amix=inputs=2:normalize=0:duration=first"
     if first:  # reszta muzyki wchodzi płynnie pod tykaniem i melodią z intro
         fc.append(f"{at},afade=t=in:d={XF:.3f},afade=t=out:st={dur - 0.004:.4f}:d=0.004[x{k}]")
         fc.append(f"[x{k}][atail]amix=inputs=2:normalize=0:duration=first[a{k}]")

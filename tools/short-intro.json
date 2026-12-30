@@ -1,64 +1,76 @@
 {
  "stacje": [
   {
-   "psr": "Ter5",
+   "psr": "B1946",
    "styl": "flight",
    "jasno": 3,
    "tour": true,
-   "od": 5,
-   "sekundy": 2,
-   "liczba": "42,981",
-   "podpis": "PSR J1748−2446ad · Terzan 5"
+   "od": 1,
+   "sekundy": 4,
+   "liczba": "24,954",
+   "podpis": "PSR B1946+35",
+   "epoka": "Left in the Ice Age",
+   "dm": 129.37
   },
   {
-   "psr": "J0437",
+   "psr": "B2106",
    "styl": "flight",
    "jasno": 3,
    "tour": true,
-   "od": 4,
-   "sekundy": 2,
-   "liczba": "10,421",
-   "podpis": "PSR J0437−4715"
-  },
-  {
-   "psr": "Crab",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 3,
-   "sekundy": 2,
-   "liczba": "1,772",
-   "podpis": "Crab Pulsar"
-  },
-  {
-   "psr": "Vela",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 3,
-   "sekundy": 2.5,
-   "liczba": "671",
-   "podpis": "Vela Pulsar"
-  },
-  {
-   "psr": "B2255",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 2,
+   "od": 1,
    "sekundy": 3,
-   "liczba": "163",
-   "podpis": "PSR B2255+58"
+   "liczba": "14,188",
+   "podpis": "PSR B2106+44",
+   "epoka": "Left before farming began",
+   "dm": 139.83
+  },
+  {
+   "psr": "B0626",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 1,
+   "sekundy": 3,
+   "liczba": "9,459",
+   "podpis": "PSR B0626+24",
+   "epoka": "Left in the Stone Age",
+   "dm": 84.18
   },
   {
    "psr": "B0329",
    "styl": "flight",
    "jasno": 3,
    "tour": true,
-   "od": 2,
+   "od": 1,
    "sekundy": 3.5,
-   "liczba": "84",
-   "podpis": "PSR B0329+54"
+   "liczba": "5,479",
+   "podpis": "PSR B0329+54",
+   "epoka": "Left before the pyramids",
+   "dm": 26.76
+  },
+  {
+   "psr": "B1706",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 1,
+   "sekundy": 3.5,
+   "liczba": "1,833",
+   "podpis": "PSR B1706−16",
+   "epoka": "Left in the Roman Empire",
+   "dm": 24.89
+  },
+  {
+   "psr": "B1919",
+   "styl": "flight",
+   "jasno": 3,
+   "tour": true,
+   "od": 1,
+   "sekundy": 3.5,
+   "liczba": "978",
+   "podpis": "PSR B1919+21",
+   "epoka": "Left in the Middle Ages",
+   "dm": 12.4
   },
   {
    "psr": "J2144",
@@ -66,24 +78,34 @@
    "jasno": 3,
    "tour": true,
    "od": 4,
-   "przed": 1.5,
-   "sekundy": 4,
-   "liczba": "7.05",
-   "podpis": "PSR J2144−3933"
+   "sekundy": 4.5,
+   "liczba": "522",
+   "podpis": "PSR J2144−3933",
+   "epoka": "Left as da Vinci painted the Mona Lisa",
+   "dm": 3.35,
+   "przed": 1.5
   }
  ],
+ "pytanie": [
+  "This dead star is",
+  "25,000 light years away"
+ ],
+ "jednostka": "light years",
+ "rozmiar": 44,
+ "pulsar": true,
+ "blysk": 0.22,
  "bez_intro": true,
- "intro_z": 5,
+ "intro_z": 3,
  "tick": "Stopa",
  "przejscie": 1.5,
  "koniec": [
-  "These were real pulsars",
-  "Each flash is a beat",
+  "Real pulsars, real distances",
+  "Far flashes smear in space gas",
   "Live 24/7 on @psrfm"
  ],
  "klik": 1.8,
  "poswiata": 2.2,
  "skret": true,
  "skret_czas": 0.5,
- "uwaga": "Short „od najszybszego do najwolniejszego” (autor, 29.12.2026: Lot, BPM wszędzie). bez_intro: od razu pierwsza stacja, intro.py liczy tylko zakończenie (z dźwięku stacji intro_z). Przy stacji: od = odcinek od pierwszego błysku po tej chwili (szybkie stacje później, bo ich dźwięk narasta), przed = odcinek zaczyna się tyle przed tym błyskiem, sekundy = długość odcinka, liczba/podpis = duża liczba BPM na środku. skret_czas: długość skrętu kamery na brzegu odcinka. Poprzednie zamówienie (Short_02, ambient) w historii gita. klik, poswiata, skret jak w Short_02. Napis: „<liczba> BPM” jednym rozmiarem po lewej, nazwa pod spodem (autor, 29.12.2026)."
+ "uwaga": "Short „odległość” (autor, 30.12.2026: pierwsze zdanie i miniatura o pulsarze, nie o muzyce; pulsar na środku Lotu błyska w swoim rytmie; Experimental pomijamy). Od najdalszego do najbliższego; odległości i DM z ATNF 2.6.1, epoki w przybliżeniu (odległości mają błąd 20–30%). pytanie: dwie linijki na górze w pierwszym odcinku; jednostka i rozmiar: duża liczba; epoka: linijka pod nazwą; pulsar: --pulsar w Locie; dm: rozmyty błysk na początku odcinka (blysk = głośność). Poprzednie zamówienie (Short_03, tempo) w historii gita; opis pól tam."
 }
