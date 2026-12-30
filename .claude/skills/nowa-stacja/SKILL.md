@@ -9,7 +9,8 @@ Autor ocenia stację uchem, od pierwszego odsłuchu. Stacje, które od razu mu s
 
 ## 1. Najpierw rozmowa, nie budowanie
 
-- Przykład od autora (nagranie w `docs/research/examples/`) to inspiracja, nie wzór do kopiowania. Autor: „to ma być nasza stacja, nasz utwór”. Z przykładu bierzemy charakter i role warstw, a nie riffy, wzory ani dokładne brzmienia.
+- **Przykład od autora (nagranie w `docs/research/examples/`) to tylko daleka referencja, żeby zobaczyć, o co chodzi w stylu** (autor, 30.12.2026: „jak robisz sam, to wychodzi to lepiej o 1000 razy, niż jak staramy się odwzorować przykład”). Electro v1–v4 odwzorowywało przykład (warstwy, nazwy, kroki, brzmienia z pomiaru) i grzęzło; v5 zrobione po swojemu („jedna idea zamiast pięciu warstw”) autor uznał za „zajebiste”. Nie mierzyć przykładu krok po kroku, nie kopiować jego warstw, wzorów ani brzmień. Autor: „to ma być nasza stacja, nasz utwór”.
+- **Jedna wyraźna idea**, wokół której kręci się utwór (Electro: jeden riff z wiatru; Dub: bas gra melodię; B0809: wiolonczele), zamiast wielu warstw grających każda swoje. Do tego forma: zejście, narastanie, wejście (autor o przejściu w Electro: „mega”).
 - Zanim powstanie kod, krótko: co jest charakterystyczne dla gatunku, skąd weźmiemy każde brzmienie (punkt 2), co gra wiatr, a co pulsar.
 - Pulsar z ATNF (tempo 1:1 z błysków, bez mnożenia), sprawdzić, że tempo nie dubluje innej stacji.
 
