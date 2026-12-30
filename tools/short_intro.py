@@ -222,7 +222,7 @@ fc.append(f"[{io}:a]{A}[oa]")
 fc.append(f"[a{lastk}][oa]acrossfade=d={XO}:c1=nofade:c2=nofade[aend]")
 ks = range(1, n) if BEZ else range(n)
 fc.append("".join(f"[v{k}][a{k}]" for k in ks) + f"[vend][aend]concat=n={len(ks) + 1}:v=1:a=1[v][ac]")
-fc.append("[ac]alimiter=limit=0.84:attack=5:release=50:level=false[a]")  # 0,89 dawało przy twardych cięciach +0,2 dBFS po AAC (29.12.2026)
+fc.append("[ac]alimiter=limit=0.72:attack=5:release=50:level=false[a]")  # 0,84 dało +0,3 dBFS (Short „odległość”, 30.12.2026)  # 0,89 dawało przy twardych cięciach +0,2 dBFS po AAC (29.12.2026)
 args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow",
          "-crf", os.environ.get("CRF", "18"), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", OUT]
 subprocess.run(args, check=True)

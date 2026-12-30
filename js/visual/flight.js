@@ -278,14 +278,13 @@ function fltCoverText(pal) {
 // środku”; w aplikacji pulsar na środku odrzucony 8.12.2026). Jasny punkt z poświatą w kolorze stacji, błyska w swoim prawdziwym
 // rytmie (razem z uderzeniem). Bliższy większy i jaśniejszy (światło słabnie z odległością), dalszy mniejszy; u dalszego błysk
 // gaśnie wolniej i miękko, bo sygnał rozmywa gaz między gwiazdami (miara dyspersji DM z ATNF). Poprzedni i następny pulsar
-// (skręt kamery) widać bez błysku, kiedy wjeżdżają w kadr.
+// nie są rysowane (przy skręcie i tak wjeżdża tylko grający).
 function fltPulsars(B, cx, cy, f, dt, kick) {
   if (kick > (FLT.psrK || 0) + 0.3) FLT.psrF = 1;
   FLT.psrK = kick;
   const tau = Math.min(clamp(0.05 + (psr.dm || 20) * 0.003, 0.08, 0.4), psr.P * 0.4);
   FLT.psrF = (FLT.psrF || 0) * Math.exp(-dt / tau);
-  const w = window.__fltWhip || {}, list = [[psr, FLT.psrF]];
-  for (const id of [w.zid, w.doid]) { const p = id && PULSARS.find((x) => x.id === id); if (p) list.push([p, 0]); }
+  const list = [[psr, FLT.psrF]]; // sam grający (sąsiad na niebie obok, np. B2106 przy B1946, wyglądał jak druga kula)
   const m = Math.min(W, H);
   for (const [p, fl] of list) {
     const d = fltDir(p.ra, p.dec), z = fltDot(d, B.f);
