@@ -6,11 +6,10 @@
    "jasno": 3,
    "tour": true,
    "od": 1,
-   "sekundy": 4,
+   "sekundy": 6,
    "liczba": "24,954",
    "podpis": "PSR B1946+35",
-   "epoka": "Left in the Ice Age",
-   "dm": 129.37
+   "epoka": "during the Ice Age"
   },
   {
    "psr": "B2106",
@@ -18,23 +17,10 @@
    "jasno": 3,
    "tour": true,
    "od": 1,
-   "sekundy": 3,
+   "sekundy": 3.5,
    "liczba": "14,188",
    "podpis": "PSR B2106+44",
-   "epoka": "Left before farming began",
-   "dm": 139.83
-  },
-  {
-   "psr": "B0626",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 1,
-   "sekundy": 3,
-   "liczba": "9,459",
-   "podpis": "PSR B0626+24",
-   "epoka": "Left in the Stone Age",
-   "dm": 84.18
+   "epoka": "in the Stone Age"
   },
   {
    "psr": "B0329",
@@ -45,20 +31,7 @@
    "sekundy": 3.5,
    "liczba": "5,479",
    "podpis": "PSR B0329+54",
-   "epoka": "Left before the pyramids",
-   "dm": 26.76
-  },
-  {
-   "psr": "B1706",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 1,
-   "sekundy": 3.5,
-   "liczba": "1,833",
-   "podpis": "PSR B1706−16",
-   "epoka": "Left in the Roman Empire",
-   "dm": 24.89
+   "epoka": "before the pyramids"
   },
   {
    "psr": "B1919",
@@ -69,8 +42,7 @@
    "sekundy": 3.5,
    "liczba": "978",
    "podpis": "PSR B1919+21",
-   "epoka": "Left in the Middle Ages",
-   "dm": 12.4
+   "epoka": "in the Middle Ages"
   },
   {
    "psr": "J2144",
@@ -81,31 +53,24 @@
    "sekundy": 4.5,
    "liczba": "522",
    "podpis": "PSR J2144−3933",
-   "epoka": "Left as da Vinci painted the Mona Lisa",
-   "dm": 3.35,
+   "epoka": "in the Renaissance",
    "przed": 1.5
   }
  ],
- "pytanie": [
-  "This dead star is",
-  "25,000 light years away"
- ],
- "jednostka": "light years",
- "rozmiar": 44,
  "pulsar": true,
- "blysk": 0.22,
  "bez_intro": true,
- "intro_z": 3,
+ "intro_z": 2,
  "tick": "Stopa",
  "przejscie": 1.5,
  "koniec": [
-  "Real pulsars, real distances",
-  "Far flashes smear in space gas",
+  "Every flash is a spinning dead star",
+  "Every beat you heard is its real rhythm",
   "Live 24/7 on @psrfm"
  ],
  "klik": 1.8,
  "poswiata": 2.2,
  "skret": true,
  "skret_czas": 0.5,
- "uwaga": "Short „odległość” (autor, 30.12.2026: pierwsze zdanie i miniatura o pulsarze, nie o muzyce; pulsar na środku Lotu błyska w swoim rytmie; Experimental pomijamy). Od najdalszego do najbliższego; odległości i DM z ATNF 2.6.1, epoki w przybliżeniu (odległości mają błąd 20–30%). pytanie: dwie linijki na górze w pierwszym odcinku; jednostka i rozmiar: duża liczba; epoka: linijka pod nazwą; pulsar: --pulsar w Locie; dm: rozmyty błysk na początku odcinka (blysk = głośność). Poprzednie zamówienie (Short_03, tempo) w historii gita; opis pól tam."
+ "uwaga": "Short „odległość”, druga wersja (autor, 30.12.2026: układ z Figmy, Ideas, ramka 860:6954; 5 pulsarów; bez „piuuu” i bez pytania na środku; skręty kamery zostają). uklad: odleglosc = blok po lewej, pierwszy pulsar pary po kolei na błysk; epoka pod „Its signal left”; pulsar: --pulsar w Locie (kula 48 px z poświatą, 100 px nad środkiem, szeroki błysk). Odległości z ATNF 2.6.1, epoki w przybliżeniu. Poprzednie zamówienie (Short_03, tempo) w historii gita; opis pól tam.",
+ "uklad": "odleglosc"
 }

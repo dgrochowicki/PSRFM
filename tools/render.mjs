@@ -434,7 +434,7 @@ if (WHIP_Z || WHIP_DO) {
   log(`skręt kamery: odcinek ${cut.a.toFixed(3)}–${cut.b.toFixed(3)} s, z ${WHIP_Z || "-"} do ${WHIP_DO || "-"}`);
 }
 // --pulsar: w Locie pulsar na środku, błyska w swoim rytmie (Short „odległość”, autor 30.12.2026); js/visual/flight.js, fltPulsars.
-if (process.argv.includes("--pulsar")) await page.evaluate(() => { window.__fltPsr = true; });
+if (process.argv.includes("--pulsar")) await page.evaluate(() => { window.__fltPsr = true; window.__fltCyOff = innerHeight > innerWidth ? 100 / 1920 : 0; });
 const GLOW_MAG = parseFloat(arg("poswiata", "0")) || 0; // Lot: poświata tylko na gwiazdach jaśniejszych niż ta wielkość
 if (GLOW_MAG) await page.evaluate((m) => { window.__fltGlowMag = m; }, GLOW_MAG);
 

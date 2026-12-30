@@ -115,7 +115,7 @@ function fltDash(sx, sy, px0, py0, dt, cap, w, col, a) {
 }
 
 function drawFlight(dt, time) {
-  const S = stage(), cx = S.cx, cy = S.cy, f = Math.min(S.w, S.h) * 0.6;
+  const S = stage(), cx = S.cx, cy = S.cy - (window.__fltCyOff || 0) * S.h, f = Math.min(S.w, S.h) * 0.6; // __fltCyOff: pulsar w Shorcie 100 px nad środkiem (projekt autora)
   FLT.t += dt;
   const T = FLT.t;
   // Kierunek: grający pulsar, wokół którego kamera wolno błądzi (kilka stopni), i powolny obrót całości.
@@ -282,7 +282,7 @@ function fltCoverText(pal) {
 function fltPulsars(B, cx, cy, f, dt, kick) {
   if (kick > (FLT.psrK || 0) + 0.3) FLT.psrF = 1;
   FLT.psrK = kick;
-  const tau = Math.min(clamp(0.03 + (psr.dm || 20) * 0.003, 0.05, 0.4), psr.P * 0.35);
+  const tau = Math.min(clamp(0.05 + (psr.dm || 20) * 0.003, 0.08, 0.4), psr.P * 0.4);
   FLT.psrF = (FLT.psrF || 0) * Math.exp(-dt / tau);
   const w = window.__fltWhip || {}, list = [[psr, FLT.psrF]];
   for (const id of [w.zid, w.doid]) { const p = id && PULSARS.find((x) => x.id === id); if (p) list.push([p, 0]); }
@@ -291,14 +291,24 @@ function fltPulsars(B, cx, cy, f, dt, kick) {
     const d = fltDir(p.ra, p.dec), z = fltDot(d, B.f);
     if (z < 0.2) continue;
     const sx = cx + (fltDot(d, B.r) / z) * f, sy = cy - (fltDot(d, B.u) / z) * f;
-    if (sx < -m * 0.3 || sx > W + m * 0.3 || sy < -m * 0.3 || sy > H + m * 0.3) continue;
+    if (sx < -m * 0.5 || sx > W + m * 0.5 || sy < -m * 0.5 || sy > H + m * 0.5) continue;
+    // Wg projektu autora z Figmy (30.12.2026): biała kula 48 px z poświatą ok. 250 px przy 1080; na błysk poświata szeroko
+    // (jak w intro) w kolorze stacji. Bliższy trochę jaśniejszy.
     const k = clamp(1 - Math.log10(p.dist / 0.15) / 1.8, 0.15, 1);
     const pal = (MARBLE_PAL[p.genre] || MARBLE_PAL.ambient).map(hexRGB).map((c) => c.map((v) => Math.round(v * 255) & ~7));
-    const halo = m * (0.05 + 0.1 * k) * (1 + fl * 0.8), core = m * (0.012 + 0.016 * k) * (1 + fl * 0.6);
-    ctx.globalAlpha = clamp(0.25 + 0.35 * k + fl * 0.6, 0, 1);
-    ctx.drawImage(fltSprite(pal[3]), sx - halo, sy - halo, halo * 2, halo * 2);
-    ctx.globalAlpha = clamp(0.55 + 0.35 * k + fl * 0.4, 0, 1);
-    ctx.drawImage(fltSprite([248, 248, 255]), sx - core, sy - core, core * 2, core * 2);
+    if (fl > 0.02) {
+      const big = m * (0.2 + 0.45 * fl);
+      ctx.globalAlpha = clamp(fl * (0.5 + 0.3 * k), 0, 1);
+      ctx.drawImage(fltSprite(pal[3]), sx - big, sy - big, big * 2, big * 2);
+    }
+    const halo = m * 0.115 * (1 + fl * 0.6);
+    ctx.globalAlpha = clamp(0.55 + 0.25 * k + fl * 0.3, 0, 1);
+    ctx.drawImage(fltSprite([248, 248, 255]), sx - halo, sy - halo, halo * 2, halo * 2);
+    const core = m * 0.0222;
     ctx.globalAlpha = 1;
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, core * 1.15);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.85, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, core * 1.15, 0, 6.2832); ctx.fill();
   }
+  ctx.globalAlpha = 1;
 }

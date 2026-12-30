@@ -87,6 +87,68 @@ for i, st in enumerate(ST):
     Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im).save(p)
     pngs.append(p)
 
+# Układ „odległość” (projekt autora z Figmy, 30.12.2026, ramka 540×960, tu razy 2): blok po lewej od x 72, od y 1060; trzy pary
+# mały opis (Regular 34, biel 80%) nad dużą wartością (Medium 54, odległość 78, biel 90%), pod nazwą i odległością kreska „_”,
+# odstęp w parze 6, między parami 24, światło liter −2%. Pierwszy pulsar: pary wchodzą po kolei na błysk (autor: „zdąży się
+# przeczytać”); kolejne: bez „This is a pulsar”, sama nazwa w tym samym miejscu, cały blok od razu.
+LAYOUT = cfg.get("uklad") == "odleglosc"
+REVEAL = []  # dla każdej stacji: [(png, od której sekundy odcinka)]
+if LAYOUT:
+    FM, FR = FONT.replace("Regular", "Medium"), FONT
+    fts = {}
+    def ft(path, size):
+        return fts.setdefault((path, size), ImageFont.truetype(path, size))
+    def lh(f):
+        a, d = f.getmetrics()
+        return a + d
+    def run(d, ds, x, y, parts, alpha):  # parts: [(font, tekst)], litera po literze ze światłem −2%
+        for f, t in parts:
+            for ch in t:
+                ds.text((x, y + 3), ch, font=f, fill=(0, 0, 0, 150), anchor="la")
+                d.text((x, y), ch, font=f, fill=(255, 255, 255, alpha), anchor="la")
+                x += f.getlength(ch) - 0.02 * f.size
+    def block(st, i, groups):
+        im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
+        L34, M34, M54, M78 = ft(FR, 34), ft(FM, 34), ft(FM, 54), ft(FM, 78)
+        pairs = [
+            ([(L34, "This is a pulsar" if i == 0 else "")], [(M54, st["podpis"])], True),
+            ([(M34, "Distance"), (L34, " from Earth")], [(M78, f"{st['liczba']} light years")], True),
+            ([(L34, "Its signal left")], [(M54, st["epoka"])], False),
+        ]
+        y = 1060
+        for g, (lab, val, dash) in enumerate(pairs):
+            show = g in groups
+            if show: run(d, ds, 72, y, lab, 204)
+            y += lh(L34) + 6
+            if show: run(d, ds, 72, y, val, 230)
+            y += lh(val[0][0])
+            if dash:
+                if show: run(d, ds, 72, y, [(M54, "_")], 230)
+                y += lh(M54)
+            y += 24
+        return Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im)
+    pngs = []
+    for i, st in enumerate(ST):
+        dirp = os.path.dirname(os.path.abspath(OUT))
+        if i == 0:
+            fl = [x - segs[0][1] for x in flashes(DIRS[0])]
+            steps = [0.0]
+            for want in (1.8, 3.6):
+                steps.append(next((x for x in fl if x >= want - 0.05), want))
+            parts = []
+            for k in range(3):
+                q = os.path.join(dirp, f"info-0-{k}.png")
+                block(st, 0, [k]).save(q)
+                parts.append((q, steps[k]))
+            REVEAL.append(parts)
+            pngs.append(parts[0][0])
+        else:
+            q = os.path.join(dirp, f"info-{i}.png")
+            block(st, i, [0, 1, 2]).save(q)
+            REVEAL.append([(q, 0.0)])
+            pngs.append(q)
+
 # Rozmyty błysk (autor 30.12.2026: „jak odległość przekłada się na muzykę”): im dalej pulsar, tym więcej gazu między gwiazdami
 # i tym bardziej błysk rozciąga się w opadający ton: f(t) = 2000/√(1/1,96 + t/K) Hz, K = 4,15 ms × DM (pasmo 1,4 → 0,4 GHz
 # przeniesione na 2800 → 800 Hz), faza to całka z f. Raz na początku odcinka (cięcie jest na błysku), z krótkim echem.
@@ -109,6 +171,12 @@ args += ["-i", OUTRO]
 io = n + 1
 for p in pngs:
     args += ["-loop", "1", "-i", p]
+EXTRA = {}  # pierwszy pulsar w układzie „odległość”: kolejne pary jako osobne warstwy z czasem wejścia
+if LAYOUT:
+    nxt = io + 1 + len(pngs)
+    for q, t0 in REVEAL[0][1:]:
+        args += ["-loop", "1", "-i", q]
+        EXTRA.setdefault(0, []).append((nxt, t0)); nxt += 1
 V = "fps=30,format=yuv420p,setsar=1,settb=AVTB"
 A = "aresample=48000,aformat=channel_layouts=stereo"
 fc = [f"[0:v]{V},split[ia][ib]", f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0]",
@@ -128,6 +196,13 @@ for i, (v, a, b) in enumerate(segs):
     elif last:  # informacja gaśnie przed przenikaniem w zakończenie, żeby nie nakładała się na jego tekst
         fc.append(f"[i{k}]fade=t=out:st={dur - XO - 0.4:.4f}:d=0.4:alpha=1[i{k}f]")
         fc.append(f"[s{k}][i{k}f]overlay=0:0:shortest=1,{V}[v{k}]")
+    elif i in EXTRA:
+        cur = f"[s{k}][i{k}]overlay=0:0:shortest=1"
+        for j, (inp, t0) in enumerate(EXTRA[i]):
+            fc.append(f"{cur}[s{k}e{j}]")
+            fc.append(f"[{inp}:v]trim=duration={dur:.4f},format=rgba[i{k}e{j}]")
+            cur = f"[s{k}e{j}][i{k}e{j}]overlay=0:0:shortest=1:enable='gte(t,{t0:.3f})'"
+        fc.append(f"{cur},{V}[v{k}]")
     else:
         fc.append(f"[s{k}][i{k}]overlay=0:0:shortest=1,{V}[v{k}]")
     at = f"[{k}:a]atrim=start={a:.4f}:end={b:.4f},asetpts=PTS-STARTPTS,{A}"
