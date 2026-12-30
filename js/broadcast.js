@@ -212,6 +212,19 @@ function drawBcOverlay(t) {
   c.restore();
 }
 
+// Krótszy ogon melodii w B0809 (30.12.2026, przerwa 5,5 s o 17:43 UTC): przy zmianie akordu (stary gaśnie 7 s, nowy narasta)
+// i najgęstszej melodii z wiatru (8–9 nut/s) naraz brzmi ok. 25 nut Rhodesa z FM i wątek dźwięku przekracza rdzeń (dozór: 97,5%),
+// więc Chrome podaje ciszę. Nuta melodii wybrzmiewa po puszczeniu 0,8 s zamiast 2,5 s (w pogłosie prawie niesłyszalne), więc naraz
+// brzmi ich ok. 40% mniej. Tylko w transmisji, aplikacja bez zmian.
+{
+  const make0 = GENRES.void2.make;
+  GENRES.void2.make = function (B) {
+    const r = make0.call(this, B);
+    try { if (r.mix.Melodia && r.mix.Melodia.set) r.mix.Melodia.set({ envelope: { release: 0.8 } }); } catch (e) { console.warn("void2: ogon melodii", e); }
+    return r;
+  };
+}
+
 // ---------- Start dźwięku (jak przycisk Play w js/ui.js) ----------
 // Lżejsze filtry (21.12.2026): filtr z podłączonym LFO liczy współczynniki dla każdej próbki, choć fala trwa kilkanaście
 // sekund. Raz na 128 próbek (3 ms) brzmi tak samo, a wątek dźwięku ma zapas i nie robi dziur. Tylko w transmisji.
