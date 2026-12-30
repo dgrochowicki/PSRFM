@@ -107,10 +107,11 @@ if LAYOUT:
     def lh(f):
         a_, d_ = f.getmetrics()
         return a_ + d_
-    def run(d, ds, x, y, parts, alpha):  # parts: [(font, tekst)], litera po literze ze światłem −2%
+    def run(d, ds, x, y, parts, alpha, mul=1.0):  # parts: [(font, tekst)], litera po literze ze światłem −2%; mul: znikanie
+        alpha = round(alpha * mul)
         for f, t in parts:
             for ch in t:
-                ds.text((x, y + 3), ch, font=f, fill=(0, 0, 0, 160), anchor="la")
+                ds.text((x, y + 3), ch, font=f, fill=(0, 0, 0, round(160 * mul)), anchor="la")
                 d.text((x, y), ch, font=f, fill=(255, 255, 255, alpha), anchor="la")
                 x += f.getlength(ch) - 0.02 * f.size
     def typed(parts, n):  # pierwsze n liter (z kursorem „_”, dopóki pisze)
@@ -120,13 +121,13 @@ if LAYOUT:
             out.append((f, t[:max(0, left)])); left -= len(t)
         if 0 < n < total: out[-1] = (out[-1][0], out[-1][1] + "_")
         return out
-    def draw(rows):  # rows: [(etykieta, wartość) jako listy (font, tekst)] dla trzech par
+    def draw(rows, mul=1.0):  # rows: [(etykieta, wartość) jako listy (font, tekst)] dla trzech par
         im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
         y = 1000
         for g, (lab, val, la, vf) in enumerate(rows):
-            run(d, ds, 72, y, lab, la); y += lh(L34) + 6
-            run(d, ds, 72, y, val, 230); y += lh(vf) + 24
+            run(d, ds, 72, y, lab, la, mul); y += lh(L34) + 6
+            run(d, ds, 72, y, val, 230, mul); y += lh(vf) + 24
         box = (0, 900, W, 1800)
         sh.paste(sh.crop(box).filter(ImageFilter.GaussianBlur(7)), box[:2])
         return Image.alpha_composite(sh, im)
@@ -171,6 +172,34 @@ if LAYOUT:
         prev = dist
         print(f"napisy {st['psr']}: {int(dur * FPS) + 3} klatek")
 
+    # Zakończenie w tym samym bloku (autor, 31.12.2026: „napisy końcowe jak blok z Figmy”): „koniec” to pary opis i wartość
+    # (opis 34 px, wartość Medium 54), piszą się w tym samym czasie co pisanie w dźwięku zakończenia z intro.py (OUTRO_BEZ_TEKSTU),
+    # potem znikają jak tam (FADE), a na końcu gaśnie całe niebo.
+    OSEQ = None
+    if meta.get("outro_plan"):
+        a0, b0, e0 = meta["outro_plan"]
+        LO, OL, OCPS, OF = meta["outro_len"], meta["outro_lines"], meta["cps"], meta["fade"]
+        assert len(OL) % 2 == 0, "koniec w układzie „odległość”: pary opis i wartość"
+        st0 = [sum(len(x) + 1 for x in OL[:j]) for j in range(len(OL))]  # indeks pierwszej litery linijki (\n liczy się jak w dźwięku)
+        fdir = os.path.join(dirp, "napisy-koniec"); os.makedirs(fdir, exist_ok=True)
+        last_png, last_key = None, None
+        for f in range(int(LO * FPS) + 3):
+            t = f / FPS
+            k = int((t - a0) * OCPS) if t >= a0 else -1
+            mul = 0.0 if t < a0 else 1.0 if t <= e0 else max(0.0, 1 - (t - e0) / OF)
+            lines = []
+            for j, x in enumerate(OL):
+                nshow = max(0, min(len(x), k - st0[j]))
+                lines.append(x[:nshow] + ("_" if 0 <= k - st0[j] < len(x) else ""))
+            rows = [([(L34, lines[j])], [(M54, lines[j + 1])], 204, M54) for j in range(0, len(OL), 2)]
+            key = repr((lines, round(mul, 3)))
+            q = os.path.join(fdir, f"{f:05d}.png")
+            if key == last_key: os.link(last_png, q)
+            else:
+                draw(rows, mul).save(q, compress_level=1); last_png, last_key = q, key
+        OSEQ = os.path.join(fdir, "%05d.png")
+        print(f"napisy zakończenia: {int(LO * FPS) + 3} klatek")
+
 # Rozmyty błysk (autor 30.12.2026: „jak odległość przekłada się na muzykę”): im dalej pulsar, tym więcej gazu między gwiazdami
 # i tym bardziej błysk rozciąga się w opadający ton: f(t) = 2000/√(1/1,96 + t/K) Hz, K = 4,15 ms × DM (pasmo 1,4 → 0,4 GHz
 # przeniesione na 2800 → 800 Hz), faza to całka z f. Raz na początku odcinka (cięcie jest na błysku), z krótkim echem.
@@ -194,6 +223,10 @@ io = n + 1
 for i_, p in enumerate(pngs):
     args += (["-framerate", str(FPS), "-i", SEQ[i_]] if i_ in SEQ else ["-loop", "1", "-i", p])
 EXTRA = {}
+OIN = None
+if LAYOUT and OSEQ:
+    OIN = io + 1 + len(pngs)
+    args += ["-framerate", str(FPS), "-i", OSEQ]
 V = "fps=30,format=yuv420p,setsar=1,settb=AVTB"
 A = "aresample=48000,aformat=channel_layouts=stereo"
 fc = [f"[0:v]{V},split[ia][ib]", f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0]",
@@ -235,7 +268,12 @@ for i, (v, a, b) in enumerate(segs):
     else:
         fc.append(f"{at},afade=t=in:d=0.004,afade=t=out:st={dur - 0.004:.4f}:d=0.004[a{k}]")
 lastk, ldur = n, segs[-1][2] - segs[-1][1]
-fc.append(f"[{io}:v]{V}[ov]")
+if OIN is not None:  # napisy zakończenia w bloku nad niebem z intro.py
+    fc.append(f"[{io}:v]{V}[ob]")
+    fc.append(f"[{OIN}:v]format=rgba[ot]")
+    fc.append(f"[ob][ot]overlay=0:0:shortest=1,{V}[ov]")
+else:
+    fc.append(f"[{io}:v]{V}[ov]")
 fc.append(f"[v{lastk}][ov]xfade=transition=fade:duration={XO}:offset={ldur - XO:.4f}[vend]")
 fc.append(f"[{io}:a]{A}[oa]")
 fc.append(f"[a{lastk}][oa]acrossfade=d={XO}:c1=nofade:c2=nofade[aend]")

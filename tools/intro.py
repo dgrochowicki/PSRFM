@@ -388,7 +388,8 @@ if os.environ.get("OUTRO"):
     for f in range(int(round(LO * FPS))):
         t = f / FPS
         sky = sky_frame(t, LE, odust, 0).resize((W, H), Image.BILINEAR)
-        fr = text_at(sky.convert("RGBA"), olines, Y, opl, t)
+        # OUTRO_BEZ_TEKSTU=1: samo niebo i pisanie w dźwięku; tekst w układzie bloku z Figmy dokłada tools/short_intro.py (autor, 31.12.2026)
+        fr = sky.convert("RGBA") if os.environ.get("OUTRO_BEZ_TEKSTU") else text_at(sky.convert("RGBA"), olines, Y, opl, t)
         fade = min(1, (LO - t) / 0.5)
         arr = np.asarray(fr.convert("RGB"), np.float32) * fade + rng.uniform(-0.6, 0.6, (H, W))[..., None]
         enc.stdin.write(np.clip(arr + 0.5, 0, 255).astype(np.uint8).tobytes())
@@ -396,7 +397,9 @@ if os.environ.get("OUTRO"):
     assert enc.wait() == 0
     print(f"zakończenie {LO:.2f} s")
 if os.environ.get("INTRO_ONLY"):
-    json.dump({"intro": iv, "f0": f0, "L": L, "ext": EXT, "outro": outro}, open(os.environ["INTRO_ONLY"], "w"))
+    json.dump({"intro": iv, "f0": f0, "L": L, "ext": EXT, "outro": outro, "outro_plan": list(opl) if outro else None,
+               "outro_len": LO if outro else None, "outro_lines": olines if outro else None, "cps": CPS, "fade": FADE},
+              open(os.environ["INTRO_ONLY"], "w"))
     print(f"samo intro: {iv}, film od {f0:.3f} s")
     sys.exit(0)
 cut = ["-t", os.environ["PODGLAD"]] if os.environ.get("PODGLAD") else []
