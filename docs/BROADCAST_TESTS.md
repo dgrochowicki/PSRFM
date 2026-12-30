@@ -242,3 +242,18 @@ Aplikacja dla słuchaczy dalej bierze Tone z jsDelivr (u nich działa).
 
 Sprawdzenie 28.12.2026, 03:00 UTC: odświeżanie z Tone.js z repo ruszyło („nowa strona po 7.7 s, Chrome 6371 → 1425 MB”),
 usługa bez restartu. Przed nim Chrome urósł do 6,4 GB (18 h bez odświeżenia).
+
+## 30.12.2026: przerwa 5,5 s o 17:43 UTC (wątek dźwięku 97,5%)
+
+OVH, B0809, Lot. Usługa od 23.12 21:00 UTC bez restartu, 0 spóźnionych kroków, obraz 29,4–30 kl./s, CPU ok. 55%, pamięć jak
+zwykle (odświeżanie co 6 h, Chrome ok. 3,8 → 1,4 GB). Przerwy ≥ 1 s w 7 dni: 21, prawie wszystkie przy odświeżaniu (ok. 1–1,2 s).
+Dziś poza odświeżaniem: 01:52 (1152 ms), 14:09 (1520), 16:44 (1405), **17:43 (5478 ms, słyszalne cięcie)**.
+Wątek dźwięku Chrome (dozór, „liczy”): przed 17:43 66,9%, w trakcie przerwy **97,5%** (zwykle ok. 50%); „czeka” i „steal” w normie,
+brak zadań cyklicznych w tej chwili, cały procesor 45% wolny. Przed każdą z czterech przerw, 3–8 s wcześniej, B0809 zmieniał akord
+w najgęstszym miejscu melodii (zapis zdarzeń: szczyt 8–9 nut/s i „akord”). Przy zmianie akordu stary gaśnie 7 s, a nowy narasta,
+a każda nuta Rhodesa (FM) brzmi jeszcze 2,5 s po puszczeniu: naraz ok. 25 nut melodii. (Wniosek z 26.12 „nie wywołuje zmiana
+akordu” był z jednej przerwy; przy czterech wzór jest wyraźny, ale nie każdy taki moment kończy się przerwą.)
+
+Zmiana (autor: „wprowadź ograniczenie nut w transmisji”): w `js/broadcast.js` nuta melodii B0809 wybrzmiewa 0,8 s zamiast 2,5 s
+(tylko transmisja). Wchodzi przy najbliższym odświeżeniu strony, bez restartu. Do sprawdzenia: przerwy poza odświeżaniem i „liczy”
+przy zmianach akordu przez kolejną dobę.
