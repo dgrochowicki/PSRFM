@@ -1,0 +1,58 @@
+# Short do filmu Liquid drum and bass (autor, 31.12.2026): tykanie pulsara, drop, plansze, pętla. Ustawienia: tools/short-dnb.json;
+# sklejenie: tools/short_dnb.py. Rusza po zmianie tych plików. Wynik: paczka „short-dnb” i podgląd bez logowania na gałęzi
+# „short-dnb” (short.mp4.part-*, klatki.jpg).
+name: Short DnB
+on:
+  workflow_dispatch:
+  push:
+    branches: [techno]
+    paths: ["tools/short-dnb.json", "tools/short_dnb.py", ".github/workflows/short-dnb.yml"]
+permissions:
+  contents: write
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright, Google Chrome, ffmpeg, Pillow i czcionki
+        run: |
+          npm i --no-save playwright
+          google-chrome --version || npx playwright install --with-deps chrome
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          pip install -q pillow numpy
+          curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
+          unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Medium.ttf fonts/ttf/JetBrainsMono-Regular.ttf -d font
+      - name: Render w pionie (najpierw sam impuls, potem całość z tymi samymi danymi)
+        shell: bash
+        run: |
+          set -o pipefail
+          export FFMPEG=$(which ffmpeg)
+          C=tools/short-dnb.json; PSR=$(jq -r .psr $C); MIN=$(jq -r .min $C)
+          node tools/render.mjs --psr $PSR --min $MIN --lufs off --audio-only --solo "$(jq -r .tick $C)" --name tick 2>&1 | tail -3
+          node tools/render.mjs --psr $PSR --style $(jq -r .styl $C) --size 1080x1920 --clean --fps 30 --min $MIN --data renders/tick/dane.json --name full 2>&1 | tail -3
+          ls renders/*
+      - name: Sklejenie
+        shell: bash
+        run: |
+          mkdir -p out
+          python3 tools/short_dnb.py tools/short-dnb.json renders/full renders/tick font/JetBrainsMono-Regular.ttf font/JetBrainsMono-Medium.ttf out/short.mp4 | tee wynik.txt
+          ffprobe -v error -show_entries format=duration,size:stream=codec_type,duration -of default=nw=1 out/short.mp4 | tr '\n' ' ' >> wynik.txt
+          ffmpeg -hide_banner -nostats -i out/short.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):' | tr -s ' \n' ' ' >> wynik.txt
+          echo "::notice title=Short DnB gotowy::$(tr '\n' ' ' < wynik.txt)"
+          mkdir -p podglad && split -b 90m out/short.mp4 podglad/short.mp4.part-
+          ffmpeg -v error -i out/short.mp4 -vf "fps=1,scale=216:-1,tile=6x4" -frames:v 1 -q:v 3 podglad/klatki.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-dnb
+          path: out/short.mp4
+          retention-days: 14
+      - name: Podgląd na gałąź „short-dnb”
+        run: |
+          cd podglad && git init -q && git checkout -q -b short-dnb
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -q -m "Short DnB ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" short-dnb

@@ -1,0 +1,17 @@
+{
+ "psr": "B2255",
+ "styl": "strings",
+ "min": 1.6,
+ "tick": "Impuls pulsara",
+ "tick_lufs": -17,
+ "hook_blyski": 10,
+ "takty": 12,
+ "ogon_blyski": 4,
+ "plansze": [
+  { "od": 0, "do": "drop", "od_razu": true, "linie": [["L", "This dead star spins"], ["XL", "163"], ["L", "times a minute"]] },
+  { "od": "drop+0.15", "do": "drop+6.5", "linie": [["L", "That's the tempo of"], ["XL", "drum and bass"]] },
+  { "od": "drop+6.8", "do": "drop+12.4", "linie": [["L", "Every flash is a beat"], ["M", "Solar wind"], ["M", "writes the melody"]] },
+  { "od": "drop+12.7", "do": "end", "linie": [["L", "PSR B2255+58 · Liquid drum and bass"], ["M", "Full 15-min set"], ["M", "on the channel"]] }
+ ],
+ "uwaga": "31.12.2026: pierwsza wersja Shorta do filmu B2255+58 Liquid drum and bass (pomysł autora: haczyk z tempem pulsara, surowy błysk, drop, przekierowanie do filmu); tykanie samego impulsu na szarym obrazie Strun, drop na powrocie perkusji, plansze po angielsku w bloku jak Short_04, ogon z tykaniem do pętli"
+}
