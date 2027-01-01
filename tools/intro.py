@@ -41,6 +41,13 @@ SHORT = os.environ.get("INTRO_SHORT") == "1"
 if SHORT:
     HOLD = 1.8
 START, FADEIN = (0.3, 0.3) if SHORT else (0.9, 0.8)
+# INTRO_ETAPY=<plik.json> (Short do filmu Liquid, autor 1.01.2027): zamiast hasła na ciszy pulsar od pierwszej klatki z samym
+# impulsem (tick), potem po kolei plansze z „teksty”; na planszy „bit_od” wchodzi bit (INTRO_BEAT: render samej perkusji), na
+# „melodia_od” melodia; na końcu pulsar rozbłyska na cały ekran (biel), z której wychodzi film. „czytanie”: czas na przeczytanie.
+ETAPY = json.load(open(os.environ["INTRO_ETAPY"])) if os.environ.get("INTRO_ETAPY") else None
+if ETAPY:
+    TEXTS = [(l, Y) for l in ETAPY["teksty"]]
+    HOLD = float(ETAPY.get("czytanie", HOLD))
 LH = 29 * U  # wysokość linii przy 22 px (jak napisy filmu)
 
 
@@ -77,21 +84,31 @@ def timing(lines, t):
     return (t, t + n / CPS, t + n / CPS + HOLD)  # start, koniec pisania, koniec planszy
 
 
-plan = [timing(TEXTS[0][0], START)]  # hasło na ciszy
-TP = plan[0][2] + FADE + 0.3  # od pierwszego błysku po tej chwili: pulsar i bit
-plan.append(timing(TEXTS[1][0], TP + 0.55))  # „od razu tekst o pulsarze”
-plan.append(timing(TEXTS[2][0], plan[1][2] + FADE + GAP))
-L = plan[2][2] + FADE + 0.25  # tu, na błysku, wchodzi film
+if ETAPY:
+    TP = START
+    plan = [timing(TEXTS[0][0], START + 0.15)]
+    for i_ in range(1, len(TEXTS)):
+        plan.append(timing(TEXTS[i_][0], plan[-1][2] + FADE + GAP))
+    L = plan[-1][2] + FADE + 0.25
+else:
+    plan = [timing(TEXTS[0][0], START)]  # hasło na ciszy
+    TP = plan[0][2] + FADE + 0.3  # od pierwszego błysku po tej chwili: pulsar i bit
+    plan.append(timing(TEXTS[1][0], TP + 0.55))  # „od razu tekst o pulsarze”
+    plan.append(timing(TEXTS[2][0], plan[1][2] + FADE + GAP))
+    L = plan[2][2] + FADE + 0.25  # tu, na błysku, wchodzi film
 # INTRO_EXT=<s>: niebo z pulsarem trwa jeszcze tyle po L (Short przenika je z pierwszą stacją, autor, 28.12.2026: „płynnie”).
 EXT = float(os.environ.get("INTRO_EXT", "0") or 0)
 LE = L + EXT
-T2 = plan[2][0]  # melodia
+T2 = plan[ETAPY.get("melodia_od", 2) if ETAPY else 2][0]  # melodia
+TB = plan[ETAPY.get("bit_od", 1)][0] if ETAPY else None  # bit (tylko w etapach)
 print(f"intro {L:.2f} s, hasło od {plan[0][0]:.2f}, pulsar od ok. {TP:.2f}, tekst o pulsarze od {plan[1][0]:.2f}, melodia od {T2:.2f}")
 
 # ---------- Dźwięk ----------
 tp, fp = pulses(os.path.join(TICK, "zdarzenia.json")), pulses(os.path.join(FULL, "zdarzenia.json"))
 P = float(np.median(np.diff(tp)))
 sK = next(x for x in tp if x >= L + 0.05)
+if ETAPY:  # film wchodzi na pierwszym błysku taktu (błysk = ćwierćnuta), żeby bit w intro i w filmie szedł bez skoku
+    sK = next(x for k_, x in enumerate(tp) if x >= L + 0.05 and k_ % 4 == 0)
 off = sK - L  # czas renderu = czas intro + off; następny błysk po intro to pierwszy błysk filmu
 f0 = fp[0]
 fullw = wav_of(FULL)
@@ -124,6 +141,11 @@ else:  # jak w intro filmów (B0626, autorowi pasowało): to samo miejsce nagran
 env_in = np.clip((tt - (T1 - 0.025)) / 0.02, 0, 1)  # ogon wcześniejszego uderzenia wyciszony, zanim pulsar się pojawi
 env_mel = np.clip((tt - T2) / 0.4, 0, 1)
 music = tick * env_in[:, None] + mel * env_mel[:, None]
+if ETAPY and os.environ.get("INTRO_BEAT"):
+    beat = seg(read_wav(wav_of(os.environ["INTRO_BEAT"]))) * gain
+    TBk = next(x for x in tick_t if x >= TB - 0.05)  # bit wchodzi na błysku
+    music += beat * np.clip((tt - (TBk - 0.01)) / 0.01, 0, 1)[:, None]
+    print(f"bit od {TBk:.2f} s")
 
 # Stukanie przy każdym znaku: krótki szum (6 ms) z ostrym narastaniem, każdy trochę inny; przy nowej linii niżej i dłużej.
 rng = np.random.default_rng(7)
@@ -148,7 +170,7 @@ def clicks_for(items, n):
     return out
 
 
-clicks = clicks_for([(TEXTS[i][0], plan[i]) for i in range(3)], n)
+clicks = clicks_for([(TEXTS[i][0], plan[i]) for i in range(len(TEXTS))], n)
 ref = np.sqrt(np.mean(tick[int(T1 * SR):] ** 2)) or 0.05
 act = clicks[np.abs(clicks) > 1e-6]
 cscale = 0.32 * float(os.environ.get("KLIK", "1") or 1) * ref / (np.sqrt(np.mean(act ** 2)) if len(act) else 1)  # ok. −10 dB pod tykaniem; KLIK: mnożnik (Short, autor 28.12.2026: „głośniejsze pisanie”)
@@ -355,6 +377,10 @@ for f in range(NF):
     fade = min(1, t / FADEIN)
     pe = math.exp(-(t - last) / 0.18) * vis  # błysk na cały ekran
     arr = np.asarray(fr.convert("RGB"), np.float32) * (1 + 0.10 * pe) + RADIAL * pe
+    if ETAPY:  # pulsar rozbłyska na cały ekran: poświata rośnie, obraz przechodzi w biel, z której wychodzi film
+        w = min(1.0, max(0.0, (t - (L - 0.35)) / 0.35))
+        if w > 0:
+            arr = (arr + RADIAL * (w * 14)) * (1 - w ** 2) + 255 * w ** 2
     arr = arr * fade + rng.uniform(-0.6, 0.6, arr.shape[:2])[..., None]  # lekki szum, żeby ciemne przejścia nie robiły pasów
     enc.stdin.write(np.clip(arr + 0.5, 0, 255).astype(np.uint8).tobytes())
 enc.stdin.close()

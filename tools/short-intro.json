@@ -1,91 +1,23 @@
 {
  "stacje": [
-  {
-   "psr": "B1946",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 1,
-   "sekundy": 6,
-   "liczba": "24,954",
-   "podpis": "PSR B1946+35",
-   "epoka": "during the Ice Age"
-  },
-  {
-   "psr": "B2106",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 1,
-   "sekundy": 3.5,
-   "liczba": "14,188",
-   "podpis": "PSR B2106+44",
-   "epoka": "in the Stone Age"
-  },
-  {
-   "psr": "B0329",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 1,
-   "sekundy": 3.5,
-   "liczba": "5,479",
-   "podpis": "PSR B0329+54",
-   "epoka": "before the pyramids"
-  },
-  {
-   "psr": "B1706",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 1,
-   "sekundy": 3.5,
-   "liczba": "1,833",
-   "podpis": "PSR B1706−16",
-   "epoka": "in the Roman Empire"
-  },
-  {
-   "psr": "B1919",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 1,
-   "sekundy": 3.5,
-   "liczba": "978",
-   "podpis": "PSR B1919+21",
-   "epoka": "in the Middle Ages"
-  },
-  {
-   "psr": "J2144",
-   "styl": "flight",
-   "jasno": 3,
-   "tour": true,
-   "od": 4,
-   "sekundy": 12,
-   "liczba": "522",
-   "podpis": "PSR J2144−3933",
-   "epoka": "in the Renaissance",
-   "przed": 1
-  }
+  { "psr": "B2255", "styl": "strings", "sekundy": 8 }
  ],
- "pulsar": true,
- "bez_intro": true,
- "intro_z": 2,
- "tick": "Stopa",
- "przejscie": 1.5,
- "koniec": [
-  "Every flash is",
-  "a spinning dead star",
-  "Every beat you heard is",
-  "its real rhythm",
-  "Live 24/7 on",
-  "@psrfm"
- ],
+ "etapy": {
+  "teksty": [
+   ["This is a pulsar", "PSR B2255+58"],
+   ["It spins 163 times a minute", "and flashes on every turn"],
+   ["We turn its flashes into a beat"],
+   ["The melody comes from the solar wind"]
+  ],
+  "bit": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker",
+  "bit_od": 2,
+  "melodia_od": 3,
+  "czytanie": 1.4
+ },
+ "intro_z": 0,
+ "tick": "Impuls pulsara",
+ "przejscie": 0.4,
+ "koniec": ["PSR B2255+58 · Liquid drum and bass", "Full 15-min set on the channel"],
  "klik": 1.8,
- "poswiata": 2.2,
- "skret": true,
- "skret_czas": 0.5,
- "uwaga": "Short „odległość”, trzecia wersja (autor, 30.12.2026: układ „First” z Figmy, blok od y 1000; pulsar mały jak w intro, sąsiednie małe i wyłaniają się z bliska; pierwszy pulsar pisze się parami, kolejne: nazwa i epoka piszą się, odległość odlicza się jak licznik; zakończenie dłużej (koniec_dluzej s); J2144 dwa uderzenia na końcu (J0437 bez bitu zdjęty, autor: B1706 Hip-hop przed B1919), napisy ostatniego do przenikania w zakończenie). Odległości z ATNF 2.6.1, epoki w przybliżeniu. Poprzednie zamówienie (Short_03, tempo) w historii gita; opis pól tam.",
- "uklad": "odleglosc",
- "koniec_dluzej": 2.5
+ "uwaga": "1.01.2027: Short do filmu B2255+58 Liquid drum and bass wg planu autora: niebo z pulsarem i nazwą, sam impuls pulsara (tykanie, nie buczenie: 2,7 obrotu na s), potem bit, potem melodia z wiatru, pulsar rozbłyska na cały ekran i wchodzą pełne Struny z muzyką, chwila bez napisów, napisy końcowe. Poprzednie zamówienie (Short_04 „odległość”) w historii gita."
 }
