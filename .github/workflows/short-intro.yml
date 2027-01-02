@@ -44,7 +44,7 @@ jobs:
             fi; echo "$o"; }
           R="node tools/render.mjs --size 1080x1920 --clean --fps 30"
           # pierwsza stacja (z intro) dłużej: intro wyrównuje głośność na 20 s od pierwszego błysku
-          $R $(opt 0) --min 0.5 --name s0 2>&1 | tail -3
+          $R $(opt 0) --min $(jq -r '.min0 // 0.5' tools/short-intro.json) --name s0 2>&1 | tail -3 # min0: dłużej, gdy zaczepka jest dalej w renderze
           D=renders/s0/dane.json
           # długość renderu z odcinka (od + przed + sekundy + zapas 5 s), co najmniej 18 s; przy 18 s J2144 z 12 s urwał się przed końcem (30.12.2026)
           mins() { jq -r "[0.3, ((.stacje[$1].od // 1) + (.stacje[$1].przed // 0) + (.stacje[$1].sekundy // .sekundy // 7) + 5) / 60] | max" tools/short-intro.json; }
@@ -54,9 +54,11 @@ jobs:
           $A --name tick --solo "$(jq -r '.tick // "Stopa"' tools/short-intro.json)" > tick.log 2>&1 & # B0329: stopa z kontrabasem (sama stopa na małych głośnikach brzmi „jak blacha”)
           $A --name mel --solo Melodia > mel.log 2>&1 &
           B=$(jq -r '.etapy.bit // empty' tools/short-intro.json); [ -n "$B" ] && { $A --name beat --solo "$B" > beat.log 2>&1 & } # etapy: sama perkusja
+          NW=$(jq '.etapy.warstwy // [] | length' tools/short-intro.json) # etapy z warstwami: każda warstwa osobno (te same dane)
+          for k in $(seq 0 $((NW - 1))); do $A --name w$k --solo "$(jq -r ".etapy.warstwy[$k].solo" tools/short-intro.json)" > w$k.log 2>&1 & done
           $A --name full > full.log 2>&1 &
           wait || true
-          for f in s*.log tick.log mel.log full.log $([ -f beat.log ] && echo beat.log); do tail -2 $f || true; done
+          for f in s*.log tick.log mel.log full.log $(ls beat.log w*.log 2>/dev/null); do tail -2 $f || true; done
           ls renders/*
       - name: Intro w pionie i sklejenie
         shell: bash
@@ -66,7 +68,7 @@ jobs:
           read RA DEC < <(python3 -c "import re;p=open('js/pulsars.js').read();m=re.search(r'id: \"$S0\".*?ra: ([\d.\-]+), dec: ([\d.\-]+)',p,re.S);print(*m.groups())")
           mkdir -p out
           export KLIK=$(jq -r '.klik // 1' tools/short-intro.json) INTRO_SHORT=1 INTRO_EXT=$(jq -r '.przejscie // 1.5' tools/short-intro.json) OUTRO="$(jq -c '.koniec' tools/short-intro.json)" OUTRO_HOLD=$(jq -r '.koniec_dluzej // 0' tools/short-intro.json) OUTRO_BEZ_TEKSTU=$([ "$(jq -r '.uklad // empty' tools/short-intro.json)" = odleglosc ] && echo 1)
-          if [ "$(jq -r '.etapy // empty' tools/short-intro.json)" != "" ]; then jq '.etapy' tools/short-intro.json > etapy.json; export INTRO_ETAPY=etapy.json INTRO_BEAT=renders/beat; fi
+          if [ "$(jq -r '.etapy // empty' tools/short-intro.json)" != "" ]; then jq '.etapy' tools/short-intro.json > etapy.json; export INTRO_ETAPY=etapy.json INTRO_WARSTWY=renders; [ -d renders/beat ] && export INTRO_BEAT=renders/beat; fi
           INTRO_ONLY=out/intro.json python3 tools/intro.py "$(ls renders/s$Z/*.mp4)" renders/tick renders/mel renders/full "$RA" "$DEC" \
             font/JetBrainsMono-Medium.ttf out/x.mp4 | tee wynik.txt
           N=$(jq '.stacje | length' tools/short-intro.json)

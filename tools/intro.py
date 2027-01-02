@@ -84,7 +84,24 @@ def timing(lines, t):
     return (t, t + n / CPS, t + n / CPS + HOLD)  # start, koniec pisania, koniec planszy
 
 
-if ETAPY:
+if ETAPY and ETAPY.get("takty"):  # plansze w taktach (Short „warstwa po warstwie”, autor 2.01.2027): każda plansza to osobny etap
+    # muzyki; etap zaczyna się na pierwszym błysku taktu (siatka liczona wstecz od L, gdzie wchodzi film), tekst pisze się od razu
+    # i znika przed następnym etapem. Potrzebne P przed planem, więc z zapisu tykania.
+    _tp = sorted(e[0] for e in json.load(open(os.path.join(TICK, "zdarzenia.json"))) if e[1] == "pulse")
+    BAR = 4 * float(np.median(np.diff(_tp)))
+    TK = ETAPY["takty"]
+    assert len(TK) == len(TEXTS), "tyle etapów w „takty”, ile plansz"
+    TP = START
+    S_ = [START + 0.15 + sum(TK[:k]) * BAR for k in range(len(TK) + 1)]
+    plan = []
+    for k in range(len(TK)):
+        a_, b_, _ = timing(TEXTS[k][0], S_[k] + 0.05)
+        e_ = S_[k + 1] - FADE - 0.15
+        assert e_ > b_ + 0.6, f"etap {k}: za mało czasu na przeczytanie"
+        plan.append((a_, b_, e_))
+    L = S_[-1]
+    STAGE = S_
+elif ETAPY:
     TP = START
     plan = [timing(TEXTS[0][0], START + 0.15)]
     for i_ in range(1, len(TEXTS)):
@@ -99,15 +116,18 @@ else:
 # INTRO_EXT=<s>: niebo z pulsarem trwa jeszcze tyle po L (Short przenika je z pierwszą stacją, autor, 28.12.2026: „płynnie”).
 EXT = float(os.environ.get("INTRO_EXT", "0") or 0)
 LE = L + EXT
-T2 = plan[ETAPY.get("melodia_od", 2) if ETAPY else 2][0]  # melodia
-TB = plan[ETAPY.get("bit_od", 1)][0] if ETAPY else None  # bit (tylko w etapach)
+WARSTWY = ETAPY.get("warstwy") if ETAPY else None  # [{"solo": …, "od": numer etapu}], rendery w INTRO_WARSTWY/w<k>
+T2 = 1e9 if WARSTWY else plan[ETAPY.get("melodia_od", 2) if ETAPY else 2][0]  # melodia (przy warstwach jest jedną z nich)
+TB = plan[ETAPY.get("bit_od", 1)][0] if ETAPY and not WARSTWY else None  # bit (tylko w etapach)
 print(f"intro {L:.2f} s, hasło od {plan[0][0]:.2f}, pulsar od ok. {TP:.2f}, tekst o pulsarze od {plan[1][0]:.2f}, melodia od {T2:.2f}")
 
 # ---------- Dźwięk ----------
 tp, fp = pulses(os.path.join(TICK, "zdarzenia.json")), pulses(os.path.join(FULL, "zdarzenia.json"))
 P = float(np.median(np.diff(tp)))
 sK = next(x for x in tp if x >= L + 0.05)
-if ETAPY:  # film wchodzi na pierwszym błysku taktu (błysk = ćwierćnuta), żeby bit w intro i w filmie szedł bez skoku
+if ETAPY and ETAPY.get("takty"):  # siatka etapów liczona od L: L musi być błyskiem taktu
+    sK = next(x for k_, x in enumerate(tp) if x >= L + 0.05 and k_ % 4 == 0)
+elif ETAPY:  # film wchodzi na pierwszym błysku taktu (błysk = ćwierćnuta), żeby bit w intro i w filmie szedł bez skoku
     sK = next(x for k_, x in enumerate(tp) if x >= L + 0.05 and k_ % 4 == 0)
 off = sK - L  # czas renderu = czas intro + off; następny błysk po intro to pierwszy błysk filmu
 f0 = fp[0]
@@ -138,6 +158,30 @@ if os.environ.get("TICK_OD_POCZATKU") == "1":  # przy długiej stopie (B0329); p
     tick *= gain
 else:  # jak w intro filmów (B0626, autorowi pasowało): to samo miejsce nagrania co film
     tick = seg(tick_raw) * gain
+# Surowy sygnał (Short „warstwa po warstwie”, autor 2.01.2027: „nie ma dźwięku, jak pulsar miga na początku”): w wolnych stacjach
+# bez warstwy z samym błyskiem (B2255: stopa tylko na 2 z 4 błysków, „Impuls pulsara” gra tylko w szybkich) tykanie liczone tu,
+# na prawdziwych czasach błysków, jak nagrania pulsarów z radioteleskopu: krótki klik z szumu i głuche uderzenie, pod nim cichy
+# szum odbiornika. Od wejścia pierwszej warstwy ciszej (zostaje jako puls pod muzyką), szum gaśnie.
+if ETAPY and ETAPY.get("sygnal"):
+    rs = np.random.default_rng(3)
+    sig = np.zeros(n)
+    ln = int(0.09 * SR)
+    u = np.arange(ln) / SR
+    for x in tick_t:
+        if x < T1 - 0.001 or x >= L:
+            continue
+        z = np.diff(rs.standard_normal(ln), prepend=0) * np.exp(-u / 0.006) * 0.5
+        ph = 2 * np.pi * np.cumsum(55 + 110 * np.exp(-u / 0.012)) / SR
+        th = np.sin(ph) * np.exp(-u / 0.03) * np.minimum(1, u / 0.0015)
+        k = int(round(x * SR))
+        sig[k:k + ln] += (z + th)[: max(0, n - k)]
+    hiss = np.convolve(rs.standard_normal(n), np.ones(8) / 8, "same")
+    hiss *= 0.02 / (np.sqrt(np.mean(hiss ** 2)) or 1)
+    first = STAGE[min(w["od"] for w in WARSTWY)] if WARSTWY else L
+    duck_ = np.clip((tt - first) / 0.3, 0, 1)
+    sig = sig / (np.max(np.abs(sig)) or 1) * 0.75 * (1 - 0.55 * duck_)
+    sig += hiss * np.clip((tt - (T1 - 0.2)) / 0.2, 0, 1) * (1 - np.clip((tt - first) / 1.5, 0, 1))
+    tick = np.stack([sig, sig], 1).astype(np.float32)
 env_in = np.clip((tt - (T1 - 0.025)) / 0.02, 0, 1)  # ogon wcześniejszego uderzenia wyciszony, zanim pulsar się pojawi
 env_mel = np.clip((tt - T2) / 0.4, 0, 1)
 music = tick * env_in[:, None] + mel * env_mel[:, None]
@@ -146,6 +190,12 @@ if ETAPY and os.environ.get("INTRO_BEAT"):
     TBk = next(x for x in tick_t if x >= TB - 0.05)  # bit wchodzi na błysku
     music += beat * np.clip((tt - (TBk - 0.01)) / 0.01, 0, 1)[:, None]
     print(f"bit od {TBk:.2f} s")
+if WARSTWY:  # warstwy wchodzą po kolei na początku swojego etapu (błysk taktu), łagodnie, bo trzymane nuty wchodzą w trakcie
+    for k_, w in enumerate(WARSTWY):
+        st_ = STAGE[w["od"]]
+        lay = seg(read_wav(wav_of(os.path.join(os.environ["INTRO_WARSTWY"], f"w{k_}")))) * gain
+        music += lay * np.clip((tt - (st_ - 0.03)) / 0.03, 0, 1)[:, None]
+        print(f"warstwa {w['solo']} od {st_:.2f} s")
 
 # Stukanie przy każdym znaku: krótki szum (6 ms) z ostrym narastaniem, każdy trochę inny; przy nowej linii niżej i dłużej.
 rng = np.random.default_rng(7)

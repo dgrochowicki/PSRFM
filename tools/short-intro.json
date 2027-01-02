@@ -1,23 +1,28 @@
 {
- "stacje": [
-  { "psr": "B2255", "styl": "strings", "sekundy": 8 }
- ],
- "etapy": {
-  "teksty": [
-   ["This is a pulsar", "PSR B2255+58"],
-   ["It spins 163 times a minute", "and flashes on every turn"],
-   ["We turn its flashes into a beat"],
-   ["The melody comes from the solar wind"]
-  ],
-  "bit": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker",
-  "bit_od": 2,
-  "melodia_od": 3,
-  "czytanie": 1.4
- },
- "intro_z": 0,
- "tick": "Impuls pulsara",
- "przejscie": 0.4,
- "koniec": ["PSR B2255+58 · Liquid drum and bass", "Full 15-min set on the channel"],
- "klik": 1.8,
- "uwaga": "1.01.2027: Short do filmu B2255+58 Liquid drum and bass wg planu autora: niebo z pulsarem i nazwą, sam impuls pulsara (tykanie, nie buczenie: 2,7 obrotu na s), potem bit, potem melodia z wiatru, pulsar rozbłyska na cały ekran i wchodzą pełne Struny z muzyką, chwila bez napisów, napisy końcowe. Poprzednie zamówienie (Short_04 „odległość”) w historii gita."
+  "stacje": [{ "psr": "B2255", "styl": "strings", "sekundy": 7 }],
+  "min0": 0.9,
+  "zaczepka": { "blysk": 128, "sekundy": 4, "tekst": ["This music is played", "by the Sun and a dead star"] },
+  "etapy": {
+    "teksty": [
+      ["This is pulsar PSR B2255+58", "It flashes 163 times a minute"],
+      ["+ Drums", "in time with its flashes"],
+      ["+ Melody", "written by the solar wind"],
+      ["+ Bass"],
+      ["+ Chords", "Rhodes and strings"]
+    ],
+    "takty": [3, 2, 2, 2, 2],
+    "sygnal": true,
+    "warstwy": [
+      { "solo": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker", "od": 1 },
+      { "solo": "Melodia", "od": 2 },
+      { "solo": "Bas,Bas niski", "od": 3 },
+      { "solo": "Akordy,Tło", "od": 4 }
+    ]
+  },
+  "intro_z": 0,
+  "tick": "Impuls pulsara",
+  "przejscie": 0.4,
+  "koniec": ["PSR B2255+58 · Liquid drum and bass", "Full 15-min set on the channel"],
+  "klik": 1.8,
+  "uwaga": "2.01.2027: Short DnB, plan autora: zaczepka z pełną muzyką (powrót perkusji po przerwie), cięcie w ciszę, surowy sygnał pulsara na niebie, potem warstwa po warstwie (perkusja, melodia, bas, akordy) i błysk w pełne Struny."
 }

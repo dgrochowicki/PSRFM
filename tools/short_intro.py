@@ -61,6 +61,19 @@ for i, d in enumerate(DIRS):
     segs.append((video_of(d), a, b))
     print(f"{ST[i]['psr']}: {a:.3f}–{b:.3f} s ({b - a:.2f} s)")
 
+# Zaczepka (autor, 2.01.2027: „mocniejszy, atrakcyjniejszy początek, muzyka z wizualką, i po chwili się wyłącza i wyjaśniamy, co
+# to było”): kilka sekund pełnej muzyki i obrazu pierwszej stacji od błysku „blysk” (B2255: 128 = powrót perkusji po przerwie),
+# z tekstem na górze, potem twarde cięcie w ciszę intro. Kończy się na błysku.
+ZA = cfg.get("zaczepka")
+if ZA:
+    fl0 = flashes(DIRS[0])
+    za = fl0[int(ZA["blysk"])]
+    zb = next(x for x in fl0 if x >= za + float(ZA.get("sekundy", 4)))
+    vd0 = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video_of(DIRS[0])],
+                               capture_output=True, text=True, check=True).stdout)
+    assert zb <= vd0 - 0.05, f"zaczepka do {zb:.2f} s, a render ma {vd0:.2f} s"
+    print(f"zaczepka: {za:.3f}–{zb:.3f} s ({zb - za:.2f} s)")
+
 # Informacja po lewej (jak lewy blok na filmach: pierwsza linijka biała, reszta lekko szara), w miejscu napisów intro.
 font = ImageFont.truetype(FONT, round(22 * U))
 X, Y, LH = 40 * U, (729 - 3 * 29) * U, 29 * U
@@ -90,6 +103,17 @@ for i, st in enumerate(ST):
     p = os.path.join(os.path.dirname(os.path.abspath(OUT)), f"info-{i}.png")
     Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im).save(p)
     pngs.append(p)
+
+ZPNG = None
+if ZA:  # tekst zaczepki jak pytanie na górze (Short_03)
+    im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
+    for k, t in enumerate(ZA.get("tekst", [])):
+        y = 330 * U + k * 50 * U
+        ds.text((W / 2, y + 3 * U), t, font=hookF, fill=(0, 0, 0, 170), anchor="mm")
+        d.text((W / 2, y), t, font=hookF, fill=(255, 255, 255, 255), anchor="mm")
+    ZPNG = os.path.join(os.path.dirname(os.path.abspath(OUT)), "zaczepka.png")
+    Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im).save(ZPNG)
 
 # Układ „odległość” (projekt autora z Figmy, ramka „First”, 30.12.2026, druga wersja; ramka 540×960, tu razy 2): blok po lewej od
 # x 72, od y 1000; trzy pary: mały opis (34 px, biel 70–80%, „Distance” półgrubo) nad wartością: nazwa (Medium 34, 90%),
@@ -227,6 +251,10 @@ OIN = None
 if LAYOUT and OSEQ:
     OIN = io + 1 + len(pngs)
     args += ["-framerate", str(FPS), "-i", OSEQ]
+ZIN = None
+if ZA:
+    ZIN = len([a for a in args if a == "-i"])
+    args += ["-i", video_of(DIRS[0]), "-loop", "1", "-i", ZPNG]
 V = "fps=30,format=yuv420p,setsar=1,settb=AVTB"
 A = "aresample=48000,aformat=channel_layouts=stereo"
 fc = [f"[0:v]{V},split[ia][ib]", f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0]",
@@ -277,7 +305,14 @@ else:
 fc.append(f"[v{lastk}][ov]xfade=transition=fade:duration={XO}:offset={ldur - XO:.4f}[vend]")
 fc.append(f"[{io}:a]{A}[oa]")
 fc.append(f"[a{lastk}][oa]acrossfade=d={XO}:c1=nofade:c2=nofade[aend]")
-ks = range(1, n) if BEZ else range(n)
+ks = list(range(1, n) if BEZ else range(n))
+if ZA:
+    zd = zb - za
+    fc.append(f"[{ZIN}:v]trim=start={za:.4f}:end={zb:.4f},setpts=PTS-STARTPTS,{V}[zs]")
+    fc.append(f"[{ZIN + 1}:v]trim=duration={zd:.4f},format=rgba[zt]")
+    fc.append(f"[zs][zt]overlay=0:0:shortest=1,{V}[vz]")
+    fc.append(f"[{ZIN}:a]atrim=start={za:.4f}:end={zb:.4f},asetpts=PTS-STARTPTS,{A},afade=t=in:d=0.004,afade=t=out:st={zd - 0.03:.4f}:d=0.03[az]")
+    ks = ["z"] + ks
 fc.append("".join(f"[v{k}][a{k}]" for k in ks) + f"[vend][aend]concat=n={len(ks) + 1}:v=1:a=1[v][ac]")
 fc.append("[ac]alimiter=limit=0.72:attack=5:release=50:level=false[a]")  # 0,84 dało +0,3 dBFS (Short „odległość”, 30.12.2026)  # 0,89 dawało przy twardych cięciach +0,2 dBFS po AAC (29.12.2026)
 args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow",
