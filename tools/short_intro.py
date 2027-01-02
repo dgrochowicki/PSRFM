@@ -120,7 +120,9 @@ if ZA:  # tekst zaczepki jak pytanie na górze (Short_03)
 # odległość (Medium 94, 90%, jednostka w opisie), epoka (Medium 54, 90%); odstęp w parze 6, między parami 24, światło liter −2%.
 # Pierwszy pulsar: pary piszą się po kolei na błysk (autor: „szybko pisać”); kolejne: opisy stoją, nazwa i epoka piszą się od
 # nowa, a odległość odlicza się jak licznik od poprzedniej (autor, 30.12.2026). Każda stacja to sekwencja klatek PNG nad filmem.
-LAYOUT = cfg.get("uklad") == "odleglosc"
+# „blok” (Short DnB, autor 2.01.2027: „mamy już układy, więc trzymajmy się, nie twórzmy nowych”): ten sam blok, ale napisy są na
+# niebie z intro (plansze z intro.py, INTRO_BEZ_TEKSTU) i w zakończeniu, a stacje bez napisów.
+LAYOUT = cfg.get("uklad") in ("odleglosc", "blok")
 SEQ = {}  # stacja → wzór plików klatek napisów
 if LAYOUT:
     FM, FR = FONT.replace("Regular", "Medium"), FONT
@@ -160,7 +162,7 @@ if LAYOUT:
     CPS = 1 / 0.028  # liter na sekundę przy pisaniu
     dirp = os.path.dirname(os.path.abspath(OUT))
     prev = None
-    for i, st in enumerate(ST):
+    for i, st in enumerate(ST if cfg.get("uklad") == "odleglosc" else []):
         v, a_, b_ = segs[i]; dur = b_ - a_
         fdir = os.path.join(dirp, f"napisy-{i}"); os.makedirs(fdir, exist_ok=True)
         dist = float(st["liczba"].replace(",", ""))
@@ -224,6 +226,39 @@ if LAYOUT:
         OSEQ = os.path.join(fdir, "%05d.png")
         print(f"napisy zakończenia: {int(LO * FPS) + 3} klatek")
 
+    # Plansze intro w bloku (układ „blok”): każda plansza to pary opis i wartość, pisane w czasie pisania w dźwięku intro, potem
+    # znikają przed następnym etapem. „rozmiary” w etapach: wielkość wartości w każdej parze (jak w Short_04: nazwa 34, liczba 94).
+    ISEQ = None
+    if cfg.get("uklad") == "blok" and meta.get("intro_plan"):
+        IP, IL, ICPS, IFD = meta["intro_plan"], meta["intro_lines"], meta["cps"], meta["fade"]
+        SZ = cfg.get("etapy", {}).get("rozmiary", [])
+        def lab_parts(x):  # „Distance” półgrubo jak w Short_04
+            return [(M34, "Distance"), (L34, x[8:])] if x.startswith("Distance") else [(L34, x)]
+        fdir = os.path.join(dirp, "napisy-intro"); os.makedirs(fdir, exist_ok=True)
+        last_png, last_key = None, None
+        for f in range(int(L * FPS) + 3):
+            t = f / FPS
+            rows, key = [], None
+            for k, (a0, b0, e0) in enumerate(IP):
+                if not (a0 <= t < e0 + IFD):
+                    continue
+                ln_ = IL[k]
+                assert len(ln_) % 2 == 0, "plansze w bloku: pary opis i wartość"
+                st0 = [sum(len(x) + 1 for x in ln_[:j]) for j in range(len(ln_))]
+                c = int((t - a0) * ICPS)
+                mul = 1.0 if t <= e0 else max(0.0, 1 - (t - e0) / IFD)
+                sz = SZ[k] if k < len(SZ) else [54] * (len(ln_) // 2)
+                for j in range(0, len(ln_), 2):
+                    vf = ft(FM, sz[j // 2])
+                    rows.append((typed(lab_parts(ln_[j]), c - st0[j]), typed([(vf, ln_[j + 1])], c - st0[j + 1]), 179 if k == 0 and j == 0 else 204, vf))
+                key = repr((k, c if t <= b0 + 0.1 else -1, round(mul, 3)))
+            q = os.path.join(fdir, f"{f:05d}.png")
+            if key == last_key and last_png: os.link(last_png, q)
+            else:
+                (draw(rows, mul) if rows else Image.new("RGBA", (W, H), (0, 0, 0, 0))).save(q, compress_level=1); last_png, last_key = q, key
+        ISEQ = os.path.join(fdir, "%05d.png")
+        print(f"napisy intro: {int(L * FPS) + 3} klatek")
+
 # Rozmyty błysk (autor 30.12.2026: „jak odległość przekłada się na muzykę”): im dalej pulsar, tym więcej gazu między gwiazdami
 # i tym bardziej błysk rozciąga się w opadający ton: f(t) = 2000/√(1/1,96 + t/K) Hz, K = 4,15 ms × DM (pasmo 1,4 → 0,4 GHz
 # przeniesione na 2800 → 800 Hz), faza to całka z f. Raz na początku odcinka (cięcie jest na błysku), z krótkim echem.
@@ -251,15 +286,20 @@ OIN = None
 if LAYOUT and OSEQ:
     OIN = io + 1 + len(pngs)
     args += ["-framerate", str(FPS), "-i", OSEQ]
+IIN = None
+if LAYOUT and ISEQ:
+    IIN = len([a for a in args if a == "-i"])
+    args += ["-framerate", str(FPS), "-i", ISEQ]
 ZIN = None
 if ZA:
     ZIN = len([a for a in args if a == "-i"])
     args += ["-i", video_of(DIRS[0]), "-loop", "1", "-i", ZPNG]
 V = "fps=30,format=yuv420p,setsar=1,settb=AVTB"
 A = "aresample=48000,aformat=channel_layouts=stereo"
-fc = [f"[0:v]{V},split[ia][ib]", f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0]",
+fc = [f"[0:v]{V},split[ia][ib]", f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0]" if IIN is None else
+      f"[ia]trim=end={L:.4f},setpts=PTS-STARTPTS[v0p];[{IIN}:v]format=rgba[itx];[v0p][itx]overlay=0:0:shortest=1,{V}[v0]",
       f"[ib]trim=start={L:.4f},setpts=PTS-STARTPTS,format=yuva420p,fade=t=out:st=0:d={XF:.3f}:alpha=1[itail]",
-      f"[0:a]{A},asplit[aa][ab]", f"[aa]atrim=end={L:.4f},asetpts=PTS-STARTPTS[a0]",
+      f"[0:a]{A},asplit[aa][ab]", f"[aa]atrim=end={L:.4f},asetpts=PTS-STARTPTS[{'a0p' if ZA and ZA.get('przyduszenie') else 'a0'}]",
       f"[ab]atrim=start={L:.4f},asetpts=PTS-STARTPTS,afade=t=out:d={XF:.3f}[atail]"]
 if BEZ:  # intro nieużywane (wejście 0 zostaje tylko dla numeracji)
     fc = []
@@ -311,7 +351,18 @@ if ZA:
     fc.append(f"[{ZIN}:v]trim=start={za:.4f}:end={zb:.4f},setpts=PTS-STARTPTS,{V}[zs]")
     fc.append(f"[{ZIN + 1}:v]trim=duration={zd:.4f},format=rgba[zt]")
     fc.append(f"[zs][zt]overlay=0:0:shortest=1,{V}[vz]")
-    fc.append(f"[{ZIN}:a]atrim=start={za:.4f}:end={zb:.4f},asetpts=PTS-STARTPTS,{A},afade=t=in:d=0.004,afade=t=out:st={zd - 0.03:.4f}:d=0.03[az]")
+    PD = ZA.get("przyduszenie")
+    fc.append(f"[{ZIN}:a]asplit[zA][zB]")
+    fc.append(f"[zA]atrim=start={za:.4f}:end={zb:.4f},asetpts=PTS-STARTPTS,{A},afade=t=in:d=0.004" + ("[az]" if PD else f",afade=t=out:st={zd - 0.03:.4f}:d=0.03[az]"))
+    if PD:  # przyduszenie (autor, 2.01.2027: „nie całkowite odcięcie, by było gdzieś głęboko w tle cicho, jakby ktoś wyciął na mikserze”):
+        # muzyka gra dalej pod surowym sygnałem przez dolnoprzepustowy i ciszej, a gaśnie, gdy wchodzi pierwsza warstwa
+        ET = meta.get("etapy_t") or [0, 4.0]
+        mend = ET[1] + 1.6
+        fc.append(f"[zB]atrim=start={zb:.4f}:end={zb + mend:.4f},asetpts=PTS-STARTPTS,{A},lowpass=f={PD.get('hz', 350)},lowpass=f={PD.get('hz', 350)},"
+                  f"volume={PD.get('db', -14)}dB,afade=t=out:st={ET[1] - 0.2:.4f}:d=1.6[mu]")
+        fc.append("[a0p][mu]amix=inputs=2:normalize=0:duration=first[a0]")
+    else:
+        fc.append("[zB]anullsink")
     ks = ["z"] + ks
 fc.append("".join(f"[v{k}][a{k}]" for k in ks) + f"[vend][aend]concat=n={len(ks) + 1}:v=1:a=1[v][ac]")
 fc.append("[ac]alimiter=limit=0.72:attack=5:release=50:level=false[a]")  # 0,84 dało +0,3 dBFS (Short „odległość”, 30.12.2026)  # 0,89 dawało przy twardych cięciach +0,2 dBFS po AAC (29.12.2026)

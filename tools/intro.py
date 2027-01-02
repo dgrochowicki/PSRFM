@@ -48,6 +48,7 @@ ETAPY = json.load(open(os.environ["INTRO_ETAPY"])) if os.environ.get("INTRO_ETAP
 if ETAPY:
     TEXTS = [(l, Y) for l in ETAPY["teksty"]]
     HOLD = float(ETAPY.get("czytanie", HOLD))
+BEZ_TEKSTU = os.environ.get("INTRO_BEZ_TEKSTU") == "1"
 LH = 29 * U  # wysokość linii przy 22 px (jak napisy filmu)
 
 
@@ -378,11 +379,12 @@ def new_dust():
     return [x, y, z]
 
 
-def sky_frame(t, span, dust, fadein):
-    """Niebo w chwili t z obrotem i przybliżeniem rozłożonym na span sekund, w Shorcie z pyłem (dust zmienia się w miejscu)."""
+def sky_frame(t, span, dust, fadein, boost=0.0):
+    """Niebo w chwili t z obrotem i przybliżeniem rozłożonym na span sekund, w Shorcie z pyłem (dust zmienia się w miejscu).
+    boost 0–1: najazd na pulsar przed błyskiem w film (niebo przybliża się coraz szybciej, pył przyspiesza)."""
     # Niebo wolno obraca się wokół pulsara (autor: „ruch nieba wokół pulsara”) i przybliża; od 1,30, żeby przy obrocie
     # rogi kadru nie wychodziły poza niebo (1,30 > cos 10° + 16/9 · sin 10° = 1,294).
-    z, th = 1.30 + Z1 * t / span, math.radians(ROT * t / span)
+    z, th = (1.30 + Z1 * t / span) * (1 + 5 * boost ** 3), math.radians(ROT * t / span)
     k = 1 / z  # piksele nieba (S2) na piksel klatki S2
     a_, b_ = k * math.cos(th), k * math.sin(th)
     cx, cy = W * S2 / 2, H * S2 / 2
@@ -391,7 +393,7 @@ def sky_frame(t, span, dust, fadein):
         dx, dy, dz = dust
         dd = ImageDraw.Draw(fr)
         z0 = dz.copy()
-        dz -= DSPD / FPS
+        dz -= DSPD * (1 + 14 * boost ** 2) / FPS
         back = dz < 0.06
         dz[back] += 0.94
         z0[back] = dz[back]
@@ -412,7 +414,10 @@ dust = new_dust()
 NF = int(round(LE * FPS))
 for f in range(NF):
     t = f / FPS
-    fr = sky_frame(t, LE, dust, FADEIN)
+    # Najazd na pulsar (autor, 2.01.2027: „szybko lecimy w stronę pulsara, aż ekran jest biały na ułamek sekundy, jakby to był
+    # jednocześnie zoom na pulsara i jego błysk, po czym szybko fejdujemy do muzyki”): ostatnie 0,8 s przed L.
+    bo = min(1.0, max(0.0, (t - (L - 0.8)) / 0.8)) if ETAPY else 0.0
+    fr = sky_frame(t, LE, dust, FADEIN, bo)
     fr = fr.resize((W, H), Image.BILINEAR)
     vis = 0 if t < T1 - 0.01 else min(1, (t - T1 + 0.01) / 0.12)  # pulsar pojawia się na pierwszym błysku
     last = max([x for x in tick_t if x <= t], default=-9)
@@ -422,8 +427,9 @@ for f in range(NF):
         a = dl.point(lambda v: int(v * vis))
         fr.paste((255, 255, 255), (W // 2 - DOT // 2, H // 2 - DOT // 2, W // 2 + DOT // 2, H // 2 + DOT // 2), a)
     fr = fr.convert("RGBA")
-    for (lines, y0), (a0, b0, e0) in zip(TEXTS, plan):
-        fr = text_at(fr, lines, y0, (a0, b0, e0), t)
+    if not BEZ_TEKSTU:  # INTRO_BEZ_TEKSTU=1: plansze w bloku z Figmy dokłada tools/short_intro.py (jak zakończenie)
+        for (lines, y0), (a0, b0, e0) in zip(TEXTS, plan):
+            fr = text_at(fr, lines, y0, (a0, b0, e0), t)
     fade = min(1, t / FADEIN)
     pe = math.exp(-(t - last) / 0.18) * vis  # błysk na cały ekran
     arr = np.asarray(fr.convert("RGB"), np.float32) * (1 + 0.10 * pe) + RADIAL * pe
@@ -474,7 +480,8 @@ if os.environ.get("OUTRO"):
     print(f"zakończenie {LO:.2f} s")
 if os.environ.get("INTRO_ONLY"):
     json.dump({"intro": iv, "f0": f0, "L": L, "ext": EXT, "outro": outro, "outro_plan": list(opl) if outro else None,
-               "outro_len": LO if outro else None, "outro_lines": olines if outro else None, "cps": CPS, "fade": FADE},
+               "outro_len": LO if outro else None, "outro_lines": olines if outro else None, "cps": CPS, "fade": FADE,
+               "intro_plan": [list(x) for x in plan], "intro_lines": [x[0] for x in TEXTS], "etapy_t": STAGE if ETAPY and ETAPY.get("takty") else None},
               open(os.environ["INTRO_ONLY"], "w"))
     print(f"samo intro: {iv}, film od {f0:.3f} s")
     sys.exit(0)

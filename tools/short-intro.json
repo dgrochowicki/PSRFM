@@ -1,16 +1,18 @@
 {
   "stacje": [{ "psr": "B2255", "styl": "strings", "sekundy": 7 }],
-  "min0": 0.9,
-  "zaczepka": { "blysk": 128, "sekundy": 4, "tekst": ["This music is played", "by the Sun and a dead star"] },
+  "uklad": "blok",
+  "min0": 1.1,
+  "zaczepka": { "blysk": 128, "sekundy": 4, "tekst": ["This music is played", "by the Sun and a dead star"], "przyduszenie": { "hz": 350, "db": -14 } },
   "etapy": {
     "teksty": [
-      ["This is pulsar PSR B2255+58", "It flashes 163 times a minute"],
-      ["+ Drums", "in time with its flashes"],
-      ["+ Melody", "written by the solar wind"],
-      ["+ Bass"],
-      ["+ Chords", "Rhodes and strings"]
+      ["This is a pulsar", "PSR B2255+58", "Distance from Earth (light years)", "9,785", "It spins", "163 times a minute"],
+      ["We turn its flashes", "into drums"],
+      ["Then we add a melody", "from the solar wind"],
+      ["We add a bass", "that follows the wind"],
+      ["And chords", "Rhodes and strings"]
     ],
-    "takty": [3, 2, 2, 2, 2],
+    "rozmiary": [[34, 94, 54]],
+    "takty": [4, 2, 2, 2, 2],
     "sygnal": true,
     "warstwy": [
       { "solo": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker", "od": 1 },
@@ -22,7 +24,7 @@
   "intro_z": 0,
   "tick": "Impuls pulsara",
   "przejscie": 0.4,
-  "koniec": ["PSR B2255+58 · Liquid drum and bass", "Full 15-min set on the channel"],
+  "koniec": ["Liquid drum and bass · 15 min", "Full set on the channel"],
   "klik": 1.8,
-  "uwaga": "2.01.2027: Short DnB, plan autora: zaczepka z pełną muzyką (powrót perkusji po przerwie), cięcie w ciszę, surowy sygnał pulsara na niebie, potem warstwa po warstwie (perkusja, melodia, bas, akordy) i błysk w pełne Struny."
+  "uwaga": "2.01.2027, druga wersja „warstwa po warstwie”: napisy w bloku z Short_04 („uklad”: „blok”), pierwsza plansza jak tam (nazwa, odległość z ATNF 3,0 kpc, obrót), dalej „we add…”; po zaczepce muzyka przyduszona w tle (dolnoprzepustowy, −14 dB) do wejścia perkusji; przed błyskiem najazd na pulsar i biel, z której szybko wychodzą Struny."
 }
