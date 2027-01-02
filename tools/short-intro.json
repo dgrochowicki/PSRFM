@@ -3,7 +3,7 @@
     {
       "psr": "B2255",
       "styl": "strings",
-      "sekundy": 9
+      "sekundy": 8
     }
   ],
   "uklad": "blok",
@@ -78,12 +78,12 @@
       "lbb"
     ],
     "takty": [
-      4,
+      3,
       3,
       4,
       4,
-      3,
-      3
+      2,
+      2
     ],
     "start": 0.8,
     "pulsar_y": -100,
@@ -127,5 +127,5 @@
   "przejscie": 0.5,
   "biel": 0.12,
   "klik": 1.8,
-  "uwaga": "2.01.2027, czwarta wersja wg klatek autora z Figmy (strona YouTube, rząd „First”): narracja w pierwszej osobie („I turn…”, autor: „ma być wiadomo, że stoi za tym osoba”), duże słowa to instrumenty, pod melodią i basem prawdziwe nuty z renderu (--nuty); zaczepka z nagłówkiem u góry i danymi w bloku, obraz przygaszony do 70%; zaczepka przenika się w niebo, a muzyka płynnie przechodzi w przyduszoną; pulsar 100 px nad środkiem, przed błyskiem rośnie poświata; napisy końcowe na Strunach, muzyka gra do końca. Piąta wersja: etapy przed basem +6 dB (przyduszenie −8 zamiast −14), dłuższe etapy (melodia i bas po 4 takty: cała fraza z wiatru raz), „Full set on @psrfm”."
+  "uwaga": "2.01.2027, czwarta wersja wg klatek autora z Figmy (strona YouTube, rząd „First”): narracja w pierwszej osobie („I turn…”, autor: „ma być wiadomo, że stoi za tym osoba”), duże słowa to instrumenty, pod melodią i basem prawdziwe nuty z renderu (--nuty); zaczepka z nagłówkiem u góry i danymi w bloku, obraz przygaszony do 70%; zaczepka przenika się w niebo, a muzyka płynnie przechodzi w przyduszoną; pulsar 100 px nad środkiem, przed błyskiem rośnie poświata; napisy końcowe na Strunach, muzyka gra do końca. Piąta wersja: etapy przed basem +6 dB (przyduszenie −8 zamiast −14), dłuższe etapy (melodia i bas po 4 takty: cała fraza z wiatru raz), „Full set on @psrfm”. Potem (autor: „utnij delikatnie w przejściach”): pulsar 3 takty, akordy i błysk po 2, Struny na końcu 8 s; melodia i bas zostają po 4."
 }
