@@ -203,6 +203,11 @@ if WARSTWY:  # warstwy wchodzą po kolei na początku swojego etapu (błysk takt
     for k_, w in enumerate(WARSTWY):
         st_ = STAGE[w["od"]]
         lay = seg(read_wav(wav_of(os.path.join(os.environ["INTRO_WARSTWY"], f"w{k_}")))) * gain
+        PB = ETAPY.get("podbicie")  # {"db": 6, "do": 3}: warstwy głośniej, dopóki nie wejdzie etap „do” (autor, 2.01.2027: same bębny
+        # i melodia były o ok. 11 dB cichsze niż pełna muzyka); przy wejściu etapu „do” wracają do miksu stacji w 0,3 s
+        if PB and w["od"] < PB["do"]:
+            g_ = 10 ** (PB["db"] / 20)
+            lay *= (1 + (g_ - 1) * (1 - np.clip((tt - (STAGE[PB["do"]] - 0.05)) / 0.3, 0, 1)))[:, None]
         music += lay * np.clip((tt - (st_ - 0.03)) / 0.03, 0, 1)[:, None]
         print(f"warstwa {w['solo']} od {st_:.2f} s")
 
@@ -237,7 +242,12 @@ cscale = 0.32 * float(os.environ.get("KLIK", "1") or 1) * ref / (np.sqrt(np.mean
 clicks *= cscale
 intro_audio = music + np.stack([clicks, clicks], 1) * np.array([0.95, 1.0])
 pk = float(np.max(np.abs(intro_audio))) or 1
-if pk > 0.84:  # szczyt najwyżej −1,5 dBFS (próba 26.12.2026: +0,5 dBFS po wyrównaniu głośności)
+if ETAPY and ETAPY.get("podbicie"):  # podbite etapy: szczyty miękko obcięte powyżej 0,84 zamiast ściszania całego intro
+    a_ = np.abs(intro_audio)
+    over = a_ > 0.84
+    intro_audio[over] = np.sign(intro_audio[over]) * (0.84 + 0.16 * np.tanh((a_[over] - 0.84) / 0.16))
+    print(f"podbicie: szczyt przed {20 * math.log10(pk):+.1f} dBFS, obcięte próbki {int(over.sum())}")
+elif pk > 0.84:  # szczyt najwyżej −1,5 dBFS (próba 26.12.2026: +0,5 dBFS po wyrównaniu głośności)
     intro_audio *= 0.84 / pk
 tmp = os.path.join(os.path.dirname(os.path.abspath(OUT)), "intro-tmp")
 os.makedirs(tmp, exist_ok=True)

@@ -327,9 +327,15 @@ if LAYOUT:
                     row = []
                     for st, x in g:
                         if x.startswith("{"):
-                            ns = [nm for tn, nm in NUT.get(x[1:-1], []) if ET[k] - 0.05 <= tn <= t and tn < ET[k + 1]][:8]
+                            ns = [nm for tn, nm in NUT.get(x[1:-1], []) if ET[k] - 0.05 <= tn <= t and tn < ET[k + 1]]
                             nn.append(len(ns))
-                            row.append((st, [(sfont(st), " ".join(ns))]))
+                            ln_ = [""]  # nuty zawijane w linijki do 28 znaków (szerokość bloku przy 54 px)
+                            for nm in ns:
+                                if ln_[-1] and len(ln_[-1]) + 1 + len(nm) > 28:
+                                    ln_.append("")
+                                ln_[-1] = (ln_[-1] + " " + nm).strip()
+                            for l_ in ln_:
+                                row.append((st, [(sfont(st), l_)]))
                             continue
                         parts = lab_parts(x) if st == "l" else [(sfont(st), x)]
                         row.append((st, typed(parts, c - pos)))

@@ -1,44 +1,131 @@
 {
-  "stacje": [{"psr": "B2255", "styl": "strings", "sekundy": 9}],
+  "stacje": [
+    {
+      "psr": "B2255",
+      "styl": "strings",
+      "sekundy": 9
+    }
+  ],
   "uklad": "blok",
   "min0": 1.1,
+  "min_warstwy": 0.75,
   "zaczepka": {
     "blysk": 128,
     "sekundy": 5,
     "przejscie": 0.8,
-    "tekst": ["This music", "is played by the Sun", "and a dead star", "from real data"],
-    "dane": ["PSR B2255+58", "Rotation 368.2 ms", "Flashes 2.7 a second", "Liquid drum and bass", "163 BPM"],
+    "tekst": [
+      "This music",
+      "is played by the Sun",
+      "and a dead star",
+      "from real data"
+    ],
+    "dane": [
+      "PSR B2255+58",
+      "Rotation 368.2 ms",
+      "Flashes 2.7 a second",
+      "Liquid drum and bass",
+      "163 BPM"
+    ],
     "dane_styl": "M|ll|ll",
     "przygaszenie": 0.3,
-    "przyduszenie": {"hz": 350, "db": -14}
+    "przyduszenie": {
+      "hz": 350,
+      "db": -8
+    }
   },
   "etapy": {
     "teksty": [
-      ["This is a pulsar", "PSR B2255+58", "Distance from Earth (light years)", "9,785", "It spins", "163 times a minute"],
-      ["I turn its spins into", "drums", "163 BPM"],
-      ["Then I use solar wind data to create a", "melody", "{Melodia}"],
-      ["Following the wind, I add", "bass", "{Bas}"],
-      ["And chords played on", "Rhodes and", "strings"],
-      ["And here it is", "Drum and bass", "from space"]
+      [
+        "This is a pulsar",
+        "PSR B2255+58",
+        "Distance from Earth (light years)",
+        "9,785",
+        "It spins",
+        "163 times a minute"
+      ],
+      [
+        "I turn its spins into",
+        "drums",
+        "163 BPM"
+      ],
+      [
+        "Then I use solar wind data to create a",
+        "melody",
+        "{Melodia}"
+      ],
+      [
+        "Following the wind, I add",
+        "bass",
+        "{Bas}"
+      ],
+      [
+        "And chords played on",
+        "Rhodes and",
+        "strings"
+      ],
+      [
+        "And here it is",
+        "Drum and bass",
+        "from space"
+      ]
     ],
-    "style": ["ln|lb|lm", "lbm", "lbm", "lbm", "lbb", "lbb"],
-    "takty": [4, 2, 2, 2, 2, 3],
+    "style": [
+      "ln|lb|lm",
+      "lbm",
+      "lbm",
+      "lbm",
+      "lbb",
+      "lbb"
+    ],
+    "takty": [
+      4,
+      3,
+      4,
+      4,
+      3,
+      3
+    ],
     "start": 0.8,
     "pulsar_y": -100,
     "poswiata_od": 5,
     "sygnal": true,
     "warstwy": [
-      {"solo": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker", "od": 1},
-      {"solo": "Melodia", "od": 2},
-      {"solo": "Bas,Bas niski", "od": 3},
-      {"solo": "Akordy,Tło", "od": 4}
-    ]
+      {
+        "solo": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker",
+        "od": 1
+      },
+      {
+        "solo": "Melodia",
+        "od": 2
+      },
+      {
+        "solo": "Bas,Bas niski",
+        "od": 3
+      },
+      {
+        "solo": "Akordy,Tło",
+        "od": 4
+      }
+    ],
+    "podbicie": {
+      "db": 6,
+      "do": 3
+    }
   },
-  "koniec_blok": {"tekst": ["Liquid drum and bass", "Full set on my", "channel", "15 min"], "styl": "M|bb|l", "czas": 6},
+  "koniec_blok": {
+    "tekst": [
+      "Liquid drum and bass",
+      "Full set on",
+      "@psrfm",
+      "15 min"
+    ],
+    "styl": "M|bb|l",
+    "czas": 6
+  },
   "intro_z": 0,
   "tick": "Impuls pulsara",
   "przejscie": 0.5,
   "biel": 0.12,
   "klik": 1.8,
-  "uwaga": "2.01.2027, czwarta wersja wg klatek autora z Figmy (strona YouTube, rząd „First”): narracja w pierwszej osobie („I turn…”, autor: „ma być wiadomo, że stoi za tym osoba”), duże słowa to instrumenty, pod melodią i basem prawdziwe nuty z renderu (--nuty); zaczepka z nagłówkiem u góry i danymi w bloku, obraz przygaszony do 70%; zaczepka przenika się w niebo, a muzyka płynnie przechodzi w przyduszoną; pulsar 100 px nad środkiem, przed błyskiem rośnie poświata; napisy końcowe na Strunach, muzyka gra do końca."
+  "uwaga": "2.01.2027, czwarta wersja wg klatek autora z Figmy (strona YouTube, rząd „First”): narracja w pierwszej osobie („I turn…”, autor: „ma być wiadomo, że stoi za tym osoba”), duże słowa to instrumenty, pod melodią i basem prawdziwe nuty z renderu (--nuty); zaczepka z nagłówkiem u góry i danymi w bloku, obraz przygaszony do 70%; zaczepka przenika się w niebo, a muzyka płynnie przechodzi w przyduszoną; pulsar 100 px nad środkiem, przed błyskiem rośnie poświata; napisy końcowe na Strunach, muzyka gra do końca. Piąta wersja: etapy przed basem +6 dB (przyduszenie −8 zamiast −14), dłuższe etapy (melodia i bas po 4 takty: cała fraza z wiatru raz), „Full set on @psrfm”."
 }
