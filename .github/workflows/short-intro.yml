@@ -26,7 +26,7 @@ jobs:
           ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
           pip install -q pillow numpy
           curl -sL -o jbm.zip https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip
-          unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Medium.ttf fonts/ttf/JetBrainsMono-Regular.ttf -d font
+          unzip -q -j jbm.zip fonts/ttf/JetBrainsMono-Medium.ttf fonts/ttf/JetBrainsMono-Regular.ttf fonts/ttf/JetBrainsMono-Light.ttf -d font
       - name: Stacje w pionie (styl z zamówienia, te same dane)
         shell: bash
         run: |

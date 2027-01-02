@@ -2,7 +2,7 @@
   "stacje": [{ "psr": "B2255", "styl": "strings", "sekundy": 7 }],
   "uklad": "blok",
   "min0": 1.1,
-  "zaczepka": { "blysk": 128, "sekundy": 4, "tekst": ["This music is played", "by the Sun and a dead star"], "przyduszenie": { "hz": 350, "db": -14 } },
+  "zaczepka": { "blysk": 128, "sekundy": 4, "tekst": ["This music is", "played by the Sun", "and a dead star"], "dane": ["PSR B2255+58", "Liquid drum and bass · 163 BPM", "9,785 light years away"], "przyduszenie": { "hz": 350, "db": -14 } },
   "etapy": {
     "teksty": [
       ["This is a pulsar", "PSR B2255+58", "Distance from Earth (light years)", "9,785", "It spins", "163 times a minute"],
@@ -26,5 +26,5 @@
   "przejscie": 0.4,
   "koniec": ["Liquid drum and bass · 15 min", "Full set on the channel"],
   "klik": 1.8,
-  "uwaga": "2.01.2027, druga wersja „warstwa po warstwie”: napisy w bloku z Short_04 („uklad”: „blok”), pierwsza plansza jak tam (nazwa, odległość z ATNF 3,0 kpc, obrót), dalej „we add…”; po zaczepce muzyka przyduszona w tle (dolnoprzepustowy, −14 dB) do wejścia perkusji; przed błyskiem najazd na pulsar i biel, z której szybko wychodzą Struny."
+  "uwaga": "2.01.2027, trzecia wersja: zaczepka cienkim napisem jak na miniaturach, na dole nazwa pulsara z danymi. Druga wersja „warstwa po warstwie”: napisy w bloku z Short_04 („uklad”: „blok”), pierwsza plansza jak tam (nazwa, odległość z ATNF 3,0 kpc, obrót), dalej „we add…”; po zaczepce muzyka przyduszona w tle (dolnoprzepustowy, −14 dB) do wejścia perkusji; przed błyskiem najazd na pulsar i biel, z której szybko wychodzą Struny."
 }

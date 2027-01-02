@@ -105,15 +105,22 @@ for i, st in enumerate(ST):
     pngs.append(p)
 
 ZPNG = None
-if ZA:  # tekst zaczepki jak pytanie na górze (Short_03)
+if ZA:  # tekst zaczepki jak cienki napis na miniaturach (autor, 2.01.2027: „do lewej, cienki, jak robimy w miniaturach, a na dole
+    # nazwa pulsara z danymi”): JetBrains Mono Light 74 px od x 72, y 250, co 100 px, z rozmytym cieniem; na dole blok: nazwa
+    # (Medium 34) i dane (Regular 34, lekko szare), nad paskiem YouTube.
     im, sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
+    thin = ImageFont.truetype(FONT.replace("Regular", "Light"), 74)
     for k, t in enumerate(ZA.get("tekst", [])):
-        y = 330 * U + k * 50 * U
-        ds.text((W / 2, y + 3 * U), t, font=hookF, fill=(0, 0, 0, 170), anchor="mm")
-        d.text((W / 2, y), t, font=hookF, fill=(255, 255, 255, 255), anchor="mm")
+        ds.text((72, 250 + k * 100 + 3), t, font=thin, fill=(0, 0, 0, 190))
+        d.text((72, 250 + k * 100), t, font=thin, fill=(255, 255, 255, 255))
+    dm_, dr_ = ImageFont.truetype(FONT.replace("Regular", "Medium"), 34), ImageFont.truetype(FONT, 34)
+    for k, t in enumerate(ZA.get("dane", [])):
+        y = int(ZA.get("dane_y", 1420)) + k * 46
+        ds.text((72, y + 3), t, font=dm_ if k == 0 else dr_, fill=(0, 0, 0, 170))
+        d.text((72, y), t, font=dm_ if k == 0 else dr_, fill=(255, 255, 255, 230 if k == 0 else 204))
     ZPNG = os.path.join(os.path.dirname(os.path.abspath(OUT)), "zaczepka.png")
-    Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4 * U)), im).save(ZPNG)
+    Image.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)), im).save(ZPNG)
 
 # Układ „odległość” (projekt autora z Figmy, ramka „First”, 30.12.2026, druga wersja; ramka 540×960, tu razy 2): blok po lewej od
 # x 72, od y 1000; trzy pary: mały opis (34 px, biel 70–80%, „Distance” półgrubo) nad wartością: nazwa (Medium 34, 90%),
