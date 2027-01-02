@@ -37,6 +37,9 @@ const DUR = Math.round(MIN * 60);
 const AUDIO_ONLY = process.argv.includes("--audio-only"), MUTE = arg("mute", "").split(",").filter(Boolean); // do szukania stuków: sam WAV, wybrane warstwy wyciszone
 // --solo Stopa: gra tylko ta warstwa (lub kilka po przecinku), reszta, także wspólne, wyciszona (intro filmów, 26.12.2026).
 const SOLO = arg("solo", "").split(",").filter(Boolean);
+// --nuty Bas: nuty tych warstw zapisane w zdarzenia.json jako [czas, "nuta", [warstwa, nazwa]] (nazwy jak w panelu aplikacji, bez
+// oktawy), dla napisów Shorta z prawdziwymi nutami (autor, 2.01.2027). Dźwięku nie zmienia.
+const NUTY = arg("nuty", "").split(",").filter(Boolean);
 const LUFS = arg("lufs", "-14"); // głośność całego nagrania jak w YouTube (−14 LUFS); --lufs off = surowy wynik silnika
 const KEEP = parseInt(arg("keep", "0"), 10);
 // Dane na ekranie (projekt autora z Figmy, 10.12.2026, docs/research/Youtube _test): pulsar na dole po lewej, pomiary na dole
@@ -254,7 +257,7 @@ fs.writeFileSync(path.join(DIR, "opis.txt"), description(info));
 let audio = null;
 if (!EVENTS) {
 log("dźwięk: liczenie…");
-audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
+audio = await page.evaluate(async ([dur, mute, lufs, tl, seed, nuty]) => {
   window.__rec = true;
   if (seed) window.__reseed(seed); // to samo losowanie w każdym kawałku
   // Kontekst przeglądarki bez pośrednika (standardized-audio-context): tylko on ma suspend(), potrzebne do liczenia po kawałku.
@@ -296,6 +299,17 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   }
   const solo = mute[0] === "__solo__";
   for (const [key, name, node] of layerEntries()) if (solo ? !mute.includes(name) : mute.includes(name)) node.output.volume.value = -Infinity;
+  for (const [, name, node] of layerEntries()) {
+    if (!nuty.includes(name) || typeof node.triggerAttackRelease !== "function") continue;
+    const orig = node.triggerAttackRelease.bind(node);
+    node.triggerAttackRelease = (n, d, t, v) => {
+      for (const x of [].concat(n)) {
+        const midi = Math.round(Tone.Frequency(x).toMidi());
+        window.__events.push([t ?? Tone.now(), Object.assign(() => {}, { lay: [name, FLAT_NAMES[((midi % 12) + 12) % 12]] })]);
+      }
+      return orig(n, d, t, v);
+    };
+  }
   Tone.Transport.start(0);
   const t0 = performance.now();
   // Liczenie po kawałku (7.12.2026). ctx.render() Tone najpierw planuje nuty całego nagrania, a dopiero potem przeglądarka liczy
@@ -324,7 +338,7 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
   let at = 0;
   for (const n of names) { keep[n] = vis[n]; vis[n] = (...a) => list.push([at, n, a]); }
   const uiMel = UI.mel; UI.mel = (i, name) => list.push([at, "uimel", [i, name]]); // zapalenie nuty melodii (napisy na filmie)
-  for (const [t, fn] of window.__events) { at = t; if (fn.data) list.push([t, "data", [fn.data]]); else if (fn.ov) list.push([t, "ov", [fn.ov]]); else try { fn(); } catch (e) {} }
+  for (const [t, fn] of window.__events) { at = t; if (fn.data) list.push([t, "data", [fn.data]]); else if (fn.ov) list.push([t, "ov", [fn.ov]]); else if (fn.lay) list.push([t, "nuta", fn.lay]); else try { fn(); } catch (e) {} }
   Object.assign(vis, keep); UI.mel = uiMel;
   window.__ev = list;
   // Przeplecione próbki 16-bit do pobrania kawałkami (WAV) i do odtworzenia przez MediaRecorder (Opus).
@@ -378,7 +392,7 @@ audio = await page.evaluate(async ([dur, mute, lufs, tl, seed]) => {
       L[i] *= gain * g; R[i] *= gain * g;
     }
   }
-}, [DUR, SOLO.length ? ["__solo__", ...SOLO] : MUTE, LUFS, TL, SEED]);
+}, [DUR, SOLO.length ? ["__solo__", ...SOLO] : MUTE, LUFS, TL, SEED, NUTY]);
 }
 if (audio) log(`etapy dźwięku: zegar Tone ${audio.phases.clock.toFixed(1)} s, liczenie przeglądarki ${audio.phases.native.toFixed(1)} s, po liczeniu ${audio.phases.post.toFixed(1)} s (strona: ${audio.phases.vis})`);
 if (audio) log(`dźwięk: ${audio.secs.toFixed(1)} s liczenia, szczyt ${(20 * Math.log10(audio.peak || 1e-9)).toFixed(1)} dBFS, głośność ${audio.loud.before.toFixed(1)}${audio.loud.after != null ? " → " + audio.loud.after.toFixed(1) : ""} LUFS, ${audio.events} zdarzeń obrazu, ${audio.fed} pomiarów NOAA`);

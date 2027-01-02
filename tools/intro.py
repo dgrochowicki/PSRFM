@@ -48,6 +48,13 @@ ETAPY = json.load(open(os.environ["INTRO_ETAPY"])) if os.environ.get("INTRO_ETAP
 if ETAPY:
     TEXTS = [(l, Y) for l in ETAPY["teksty"]]
     HOLD = float(ETAPY.get("czytanie", HOLD))
+    START = float(ETAPY.get("start", START))  # Short DnB: niebo wychodzi spod zaczepki przez przenikanie, pulsar dopiero po nim
+# Linijka w nawiasach klamrowych („{Melodia}”) to miejsce na nuty tej warstwy, które tools/short_intro.py wpisuje, gdy grają: nie
+# pisze się i nie stuka.
+def typed_lines(lines):
+    return [l for l in lines if not l.startswith("{")]
+PY = float(ETAPY.get("pulsar_y", 0)) if ETAPY else 0.0  # pulsar wyżej niż środek (px filmu; Figma „First”, 2.01.2027: −50 przy 960)
+GLOW_OD = ETAPY.get("poswiata_od") if ETAPY else None  # od tego etapu wokół pulsara rośnie poświata aż do błysku w film
 BEZ_TEKSTU = os.environ.get("INTRO_BEZ_TEKSTU") == "1"
 LH = 29 * U  # wysokość linii przy 22 px (jak napisy filmu)
 
@@ -81,6 +88,7 @@ def lufs(path, ss, dur):
 
 # ---------- Plan w czasie ----------
 def timing(lines, t):
+    lines = typed_lines(lines)
     n = sum(len(l) for l in lines) + len(lines) - 1
     return (t, t + n / CPS, t + n / CPS + HOLD)  # start, koniec pisania, koniec planszy
 
@@ -205,6 +213,7 @@ rng = np.random.default_rng(7)
 def clicks_for(items, n):
     out = np.zeros(n)
     for lines, (a, b, _) in items:
+        lines = typed_lines(lines)
         i = 0
         for li, line in enumerate(lines):
             for ch in line + ("\n" if li < len(lines) - 1 else ""):
@@ -315,7 +324,9 @@ def dot_layer(q):
 # Błysk na cały ekran jak w Marmurze (autor: „delikatne pulsowanie na cały ekran”): przy każdym tyknięciu cały obraz na chwilę
 # lekko jaśnieje, a od pulsara rozchodzi się szeroka, słaba poświata.
 ry, rx = np.mgrid[0:H, 0:W].astype(np.float32)
-RADIAL = (np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2) ** 2) / (620.0 * min(W, H) / 1080) ** 2)) * 16)[..., None] * np.array([1.0, 1.0, 1.06], np.float32)
+RADIAL = (np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2 - PY) ** 2) / (620.0 * min(W, H) / 1080) ** 2)) * 16)[..., None] * np.array([1.0, 1.0, 1.06], np.float32)
+# Poświata przed błyskiem (Figma „First”, plansza „Drum and bass from space”): miękka biała kula wokół pulsara, ok. 300 px promienia.
+HALO = np.exp(-(((rx - W / 2) ** 2 + (ry - H / 2 - PY) ** 2) / (230.0 * min(W, H) / 1080) ** 2))[..., None] * np.array([1.0, 1.0, 1.03], np.float32)
 del rx, ry
 
 dot_cache = {}
@@ -388,7 +399,9 @@ def sky_frame(t, span, dust, fadein, boost=0.0):
     k = 1 / z  # piksele nieba (S2) na piksel klatki S2
     a_, b_ = k * math.cos(th), k * math.sin(th)
     cx, cy = W * S2 / 2, H * S2 / 2
-    fr = base.transform((W * S2, H * S2), Image.AFFINE, (a_, b_, cx - a_ * cx - b_ * cy, -b_, a_, cy + b_ * cx - a_ * cy), Image.BILINEAR)
+    oy = cy + PY * S2  # pulsar (środek nieba) w kadrze na tej wysokości
+    fr = base.transform((W * S2, H * S2), Image.AFFINE, (a_, b_, cx - a_ * cx - b_ * oy, -b_, a_, cy + b_ * cx - a_ * oy), Image.BILINEAR)
+    cy = oy
     if SHORT:
         dx, dy, dz = dust
         dd = ImageDraw.Draw(fr)
@@ -425,7 +438,8 @@ for f in range(NF):
         q = round(1 + 1.6 * math.exp(-(t - last) / 0.12), 2)
         dl = dot_cache.setdefault(q, dot_layer(q))
         a = dl.point(lambda v: int(v * vis))
-        fr.paste((255, 255, 255), (W // 2 - DOT // 2, H // 2 - DOT // 2, W // 2 + DOT // 2, H // 2 + DOT // 2), a)
+        yc = H // 2 + round(PY)
+        fr.paste((255, 255, 255), (W // 2 - DOT // 2, yc - DOT // 2, W // 2 + DOT // 2, yc + DOT // 2), a)
     fr = fr.convert("RGBA")
     if not BEZ_TEKSTU:  # INTRO_BEZ_TEKSTU=1: plansze w bloku z Figmy dokłada tools/short_intro.py (jak zakończenie)
         for (lines, y0), (a0, b0, e0) in zip(TEXTS, plan):
@@ -433,6 +447,10 @@ for f in range(NF):
     fade = min(1, t / FADEIN)
     pe = math.exp(-(t - last) / 0.18) * vis  # błysk na cały ekran
     arr = np.asarray(fr.convert("RGB"), np.float32) * (1 + 0.10 * pe) + RADIAL * pe
+    if GLOW_OD is not None and vis > 0:  # poświata rośnie od początku etapu do najazdu, z każdym błyskiem lekko jaśnieje
+        g = min(1.0, max(0.0, (t - STAGE[GLOW_OD]) / max(0.1, (L - 0.8) - STAGE[GLOW_OD])))
+        if g > 0:
+            arr = arr + HALO * (175 * g ** 1.6 + 45 * pe * g)
     if ETAPY:  # pulsar rozbłyska na cały ekran: poświata rośnie, obraz przechodzi w biel, z której wychodzi film
         w = min(1.0, max(0.0, (t - (L - 0.35)) / 0.35))
         if w > 0:
@@ -481,7 +499,8 @@ if os.environ.get("OUTRO"):
 if os.environ.get("INTRO_ONLY"):
     json.dump({"intro": iv, "f0": f0, "L": L, "ext": EXT, "outro": outro, "outro_plan": list(opl) if outro else None,
                "outro_len": LO if outro else None, "outro_lines": olines if outro else None, "cps": CPS, "fade": FADE,
-               "intro_plan": [list(x) for x in plan], "intro_lines": [x[0] for x in TEXTS], "etapy_t": STAGE if ETAPY and ETAPY.get("takty") else None},
+               "intro_plan": [list(x) for x in plan], "intro_lines": [x[0] for x in TEXTS], "etapy_t": STAGE if ETAPY and ETAPY.get("takty") else None,
+               "off": off, "full": FULL, "cscale": cscale, "klik_seed": 11},
               open(os.environ["INTRO_ONLY"], "w"))
     print(f"samo intro: {iv}, film od {f0:.3f} s")
     sys.exit(0)

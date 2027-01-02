@@ -1,30 +1,44 @@
 {
-  "stacje": [{ "psr": "B2255", "styl": "strings", "sekundy": 7 }],
+  "stacje": [{"psr": "B2255", "styl": "strings", "sekundy": 9}],
   "uklad": "blok",
   "min0": 1.1,
-  "zaczepka": { "blysk": 128, "sekundy": 4, "tekst": ["This music is", "played by the Sun", "and a dead star"], "dane": ["PSR B2255+58", "Liquid drum and bass · 163 BPM", "9,785 light years away"], "przyduszenie": { "hz": 350, "db": -14 } },
+  "zaczepka": {
+    "blysk": 128,
+    "sekundy": 5,
+    "przejscie": 0.8,
+    "tekst": ["This music", "is played by the Sun", "and a dead star", "from real data"],
+    "dane": ["PSR B2255+58", "Rotation 368.2 ms", "Flashes 2.7 a second", "Liquid drum and bass", "163 BPM"],
+    "dane_styl": "M|ll|ll",
+    "przygaszenie": 0.3,
+    "przyduszenie": {"hz": 350, "db": -14}
+  },
   "etapy": {
     "teksty": [
       ["This is a pulsar", "PSR B2255+58", "Distance from Earth (light years)", "9,785", "It spins", "163 times a minute"],
-      ["We turn its flashes", "into drums"],
-      ["Then we add a melody", "from the solar wind"],
-      ["We add a bass", "that follows the wind"],
-      ["And chords", "Rhodes and strings"]
+      ["I turn its spins into", "drums", "163 BPM"],
+      ["Then I use solar wind data to create a", "melody", "{Melodia}"],
+      ["Following the wind, I add", "bass", "{Bas}"],
+      ["And chords played on", "Rhodes and", "strings"],
+      ["And here it is", "Drum and bass", "from space"]
     ],
-    "rozmiary": [[34, 94, 54]],
-    "takty": [4, 2, 2, 2, 2],
+    "style": ["ln|lb|lm", "lbm", "lbm", "lbm", "lbb", "lbb"],
+    "takty": [4, 2, 2, 2, 2, 3],
+    "start": 0.8,
+    "pulsar_y": -100,
+    "poswiata_od": 5,
     "sygnal": true,
     "warstwy": [
-      { "solo": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker", "od": 1 },
-      { "solo": "Melodia", "od": 2 },
-      { "solo": "Bas,Bas niski", "od": 3 },
-      { "solo": "Akordy,Tło", "od": 4 }
+      {"solo": "Stopa,Werbel,Werbel cichy,Hi-hat,Otwarty hi-hat,Shaker", "od": 1},
+      {"solo": "Melodia", "od": 2},
+      {"solo": "Bas,Bas niski", "od": 3},
+      {"solo": "Akordy,Tło", "od": 4}
     ]
   },
+  "koniec_blok": {"tekst": ["Liquid drum and bass", "Full set on my", "channel", "15 min"], "styl": "M|bb|l", "czas": 6},
   "intro_z": 0,
   "tick": "Impuls pulsara",
-  "przejscie": 0.4,
-  "koniec": ["Liquid drum and bass · 15 min", "Full set on the channel"],
+  "przejscie": 0.5,
+  "biel": 0.12,
   "klik": 1.8,
-  "uwaga": "2.01.2027, trzecia wersja: zaczepka cienkim napisem jak na miniaturach, na dole nazwa pulsara z danymi. Druga wersja „warstwa po warstwie”: napisy w bloku z Short_04 („uklad”: „blok”), pierwsza plansza jak tam (nazwa, odległość z ATNF 3,0 kpc, obrót), dalej „we add…”; po zaczepce muzyka przyduszona w tle (dolnoprzepustowy, −14 dB) do wejścia perkusji; przed błyskiem najazd na pulsar i biel, z której szybko wychodzą Struny."
+  "uwaga": "2.01.2027, czwarta wersja wg klatek autora z Figmy (strona YouTube, rząd „First”): narracja w pierwszej osobie („I turn…”, autor: „ma być wiadomo, że stoi za tym osoba”), duże słowa to instrumenty, pod melodią i basem prawdziwe nuty z renderu (--nuty); zaczepka z nagłówkiem u góry i danymi w bloku, obraz przygaszony do 70%; zaczepka przenika się w niebo, a muzyka płynnie przechodzi w przyduszoną; pulsar 100 px nad środkiem, przed błyskiem rośnie poświata; napisy końcowe na Strunach, muzyka gra do końca."
 }
